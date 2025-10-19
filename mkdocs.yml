@@ -1,0 +1,22 @@
+site_name: Autonomous Driving - An Introduction to Robotics
+site_description: A comprehensive guide to the fundamentals of autonomous driving and robotics.
+site_author: Nathan Tsoi
+theme:
+  name: material
+  palette:
+    primary: teal
+    accent: deep_orange
+  font:
+    text: Roboto
+    code: Roboto Mono
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Configuring Your Computer: configure_your_computer.md
+  - Building your own Autonomous Vehicle:
+    - Hardware: hardware/index.md
+    - Software: software/index.md
+  - Tools:
+    - Vim: tools/vim.md
+    - SSH: tools/ssh.md
+    - WireGuard: tools/wireguard.md
