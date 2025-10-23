@@ -63,20 +63,28 @@ SSH keys are a pair of cryptographic keys used for secure authentication. The pa
 
     Use the vim editor to update your ssh configuration file on your local computer, which is at the path `~/.ssh/config`, to add the lines, replacing the XX with the ID if your car. For example, for car 3 use `03`:
 
-    ```
-    Host *
-    ForwardAgent yes
+        Host *
+            ForwardAgent yes
 
-    Host orinXX
-    User orin
-    HostName 10.1.0.1XX
-    ```
+        Host orinXX
+            User orin
+            HostName 10.1.0.1XX
 
     > Explanation: The first block, starting with `Host *`, will ensure that your local ssh key is sent to the car when you connect via ssh, so that you can use git on the car. The second block, starting with `Host orinXX`, configures your computer to connect to the correct IP address using the given User when you type in the Host name. For example, instead of typing `ssh orin@10.1.0.103`, you can run the simpler command: `ssh orin03`.
 
 6. Add your ssh key to your github account
 
     Following the github instructions: [https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)
+
+7. Add your key to the robot car
+
+    Copy your public ssh key to the robot car by running the following command in your terminal, replacing `XX` with your car's ID:
+
+    ```bash
+    ssh-copy-id orinXX
+    ```
+
+    > Note: If you get a "ssh-copy-id: command not found" error, you can manually copy the contents of your public key file (usually located at `~/.ssh/id_ed25519.pub`) and append it to the `~/.ssh/authorized_keys` file on the robot car. You can do this by first connecting to the car using `ssh orinXX`, then using a text editor like `vim` or `nano` to open (or create) the `~/.ssh/authorized_keys` file and pasting in your public key.
 
 ## Connecting to your robot car via SSH
 

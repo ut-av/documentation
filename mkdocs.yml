@@ -17,6 +17,11 @@ nav:
     - Hardware: hardware/index.md
     - Software: software/index.md
   - Tools:
+    - Terminal: tools/terminal.md
     - Vim: tools/vim.md
     - SSH: tools/ssh.md
     - WireGuard: tools/wireguard.md
+    - git: tools/git.md
+    - tmux: tools/tmux.md
+    - networking: tools/networking.md
+    - Robot Operating System (ROS): tools/ros.md

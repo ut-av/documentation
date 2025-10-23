@@ -14,13 +14,12 @@
 
 3. Wait for your WireGuard IP address.
 
-    >Note: Curious about what an IP address is? Read the [Networking guide](/tools/networking).
+    >Note: Curious about what an IP address is? Read the [Networking guide](networking.md).
 
 4. Paste the following configuration into WireGuard.
 
     Replace `<IP ADDRESS>` with the IP address on the row of the sheet. Replace the `<PRIVATE KEY>` with the private key in your generated empty tunnel.
 
-        ```
         [Interface]
         Address = <IP ADDRESS>
         PrivateKey = <PRIVATE KEY>
@@ -33,7 +32,6 @@
         # Use the following line instead of the above on robots, to bypass host lookups:
         # Endpoint = 128.83.143.97:51820
         PersistentKeepalive = 10
-        ```
     
     Save the configuration.
 
