@@ -6,18 +6,20 @@ Your car is composed of several hardware components that work together to enable
 
 Read more about each of these components in their respective documentation pages.
 
-- [**Power System**](power_system.md): The power system includes the battery, voltage regulator, and power distribution components that supply electrical power to all the hardware components of the car.
+- [**Car Bring-Up**](car_bringup.md): Step-by-step guide to flashing the Orin, checking out the workspace, and preparing a new car for its first run.
 
-- [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main computing unit of the car, responsible for running the ROS2 software stack, processing sensor data, and executing autonomous driving algorithms. This single board computer is equipped with a powerful NVIDIA Ampere architecture GPU, making it suitable for real-time computer vision and machine learning tasks.
+- [**HDMI Display**](hdmi_display.md): Connect and configure the HDMI display for monitoring status, viewing camera feeds, and debugging software directly on the car.
 
-- [**Raspberry Pi Camera**](pi_camera.md): The Raspberry Pi v2 camera module with a Sony IMX219 8-megapixel sensor is used for capturing video and images of the car's surroundings, enabling computer vision tasks.
+- [**Hokuyo LiDAR**](hokuyo_lidar.md): Details on the UST-10LX 270-degree single-line laser scanner, including wiring, configuration, and usage for mapping and localization.
 
-- [**LiDAR Sensor**](hokuyo_lidar.md): A Hokuyo UST-10LX 270-degree single-line laser scanner uses light-ranging to measure distances which allows mapping, localization, obstacle detection, and navigation.
+- [**Joystick**](joystick.md): Instructions for pairing and configuring the PS4 joystick for teleoperation, testing, and manual control.
 
-- [**IMU (Inertial Measurement Unit)**](mpu6050_imu.md): The MPU6050 is an 6-axis accelerometer and gyroscope that provides data on the car's acceleration and angular velocity, helping to determine its position and orientation.
+- [**MPU6050 IMU**](mpu6050_imu.md): Overview of the 6-axis accelerometer and gyroscope, including mounting, calibration, and interpreting orientation data.
 
-- [**Joystick**](joystick.md): A PS4 joystick is used for manual control of the car during teleoperation, allowing a human driver to control the car's movements. Teleoperation is useful for testing, data collection, and as a fallback option when autonomous driving is not feasible.
+- [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main compute platform responsible for running ROS 2, processing sensor data, and executing autonomy stacks, with setup and maintenance notes.
 
-- [**HDMI Display**](hdmi_display.md): An HDMI display is connected to the Jetson Orin Nano to provide a visual interface for monitoring the car's status, viewing camera feeds, and debugging software.
+- [**Raspberry Pi Camera**](pi_camera.md): Configuration steps and best practices for the Sony IMX219 module used for vision-based perception.
 
-- [**Motor Driver**](vesc_motor_driver.md): The motor driver controls the speed and direction of the car's motors, allowing for precise movement and maneuvering.
+- [**Power System**](power_system.md): Components of the battery, regulation, and distribution subsystem that deliver stable power throughout the vehicle.
+
+- [**VESC Motor Driver**](vesc_motor_driver.md): Guide to configuring the motor controller for precise throttle and steering actuation.

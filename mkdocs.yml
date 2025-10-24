@@ -1,6 +1,17 @@
 site_name: Autonomous Driving - An Introduction to Robotics
 site_description: A comprehensive guide to the fundamentals of autonomous driving and robotics.
 site_author: Nathan Tsoi
+copyright: Copyright &copy; 2025 Nathan Tsoi
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/nathantsoi
+    - icon: fontawesome/brands/x-twitter
+      link: https://twitter.com/nathantsoi
+    - icon: fontawesome/solid/paper-plane
+      link: mailto:nathan.tsoi@utexas.edu
+
 theme:
   name: material
   palette:
@@ -9,19 +20,46 @@ theme:
   font:
     text: Roboto
     code: Roboto Mono
+  features:
+    - navigation.footer
 nav:
   - Home: index.md
   - Getting Started:
     - Configuring Your Computer: configure_your_computer.md
-  - Building your own Autonomous Vehicle:
-    - Hardware: hardware/index.md
-    - Software: software/index.md
+  - Hardware:
+    - Overview: hardware/index.md
+    - Car Bring-Up: hardware/car_bringup.md
+    - HDMI Display: hardware/hdmi_display.md
+    - Hokuyo LiDAR: hardware/hokuyo_lidar.md
+    - Joystick: hardware/joystick.md
+    - MPU6050 IMU: hardware/mpu6050_imu.md
+    - NVIDIA Jetson Orin Nano: hardware/orin_nano.md
+    - Raspberry Pi Camera: hardware/pi_camera.md
+    - Power System: hardware/power_system.md
+    - VESC Motor Driver: hardware/vesc_motor_driver.md
+  - Software: software/index.md
+  - Tutorials:
+    - Overview: tutorials/index.md
+    - GitHub Team Tutorial: tutorials/git_tutorial.md
+    - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
+    - Data Collection Track Drive: tutorials/data_collection_track_drive.md
+    - Using Your Car: tutorials/hello_car.md
+    - IMU Kalman Filter: tutorials/imu_kalman_filter.md
+    - Intro to Car Hardware: tutorials/intro_car_hardware.md
+    - Rule-Based Lane Following: tutorials/lane_following_rule_based.md
+    - MLP Steering Policy: tutorials/mlp_steering_policy.md
+    - Obstacle Avoidance with AMCL: tutorials/obstacle_avoidance_amcl.md
+    - RL Lane Following (Sim): tutorials/rl_lane_following_sim.md
   - Tools:
-    - Terminal: tools/terminal.md
-    - Vim: tools/vim.md
-    - SSH: tools/ssh.md
-    - WireGuard: tools/wireguard.md
-    - git: tools/git.md
-    - tmux: tools/tmux.md
-    - networking: tools/networking.md
+    - Overview: tools/index.md
+    - Build System: tools/build_system.md
+    - Containers: tools/containers.md
+    - Foxglove Studio: tools/foxglove.md
+    - Git: tools/git.md
+    - Networking Basics: tools/networking.md
     - Robot Operating System (ROS): tools/ros.md
+    - Secure Shell (SSH): tools/ssh.md
+    - Terminal and Shell: tools/terminal.md
+    - tmux: tools/tmux.md
+    - Vim: tools/vim.md
+    - WireGuard VPN Setup: tools/wireguard.md
