@@ -1,6 +1,8 @@
 # Autonomous Driving
 
-Welcome to the Autonomous Driving documentation! This site provides documentation for the Autonomous Driving Platform and related tools. The corresponding course material for [the University of Texas at Austin Freshman Research Initiative Stream is available here]().
+Welcome to the Autonomous Driving documentation! This site provides documentation for the Autonomous Driving Platform and related tools.
+
+![RoboRacer 1/10th Scale Autonomous Driving Platform](img/car-perspective.jpg)
 
 ## Getting Started
 

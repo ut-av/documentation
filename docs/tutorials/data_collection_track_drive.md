@@ -15,6 +15,9 @@ Gather synchronized sensor streams and control commands while manually driving t
 - Execute a consistent driving protocol across multiple laps
 - Annotate datasets with metadata for reproducibility
 
+
+## Tutorial Steps
+
 ## 1. Plan the Recording Session
 - Choose a track layout with clear lane markers.
 - Decide on driving modes (e.g., clockwise, counter-clockwise) and durations.

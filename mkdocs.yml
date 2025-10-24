@@ -62,4 +62,5 @@ nav:
     - Terminal and Shell: tools/terminal.md
     - tmux: tools/tmux.md
     - Vim: tools/vim.md
+    - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md

@@ -15,11 +15,17 @@ Calibrate the onboard camera, undistort captured imagery, and overlay lidar poin
 - Generate undistorted images using ROS 2 image pipelines
 - Transform lidar points into the camera optical frame using known extrinsics
 
-## 1. Prepare the Calibration Board
+## Deliverables
+- Camera calibration files saved under `~/roboracer_ws/params/cameras/`
+- A video of the live visualization of projected lidar points overlaid on rectified images
+
+## Tutorial Steps
+
+### 1. Prepare the Calibration Board
 1. Download the 8×6 checkerboard with 25 mm squares: [Checkerboard-A4-25mm-8x6.pdf](https://markhedleyjones.com/media/calibration-checkerboard-collection/Checkerboard-A4-25mm-8x6.pdf). If you generate a custom target, ensure the dimensions match the calibration script configuration.
 2. Print at 100% scale and secure the sheet to a rigid, flat surface such as a book or clipboard so it stays perfectly planar during data collection.
 
-## 2. Launch the Calibration Session
+### 2. Launch the Calibration Session
 1. Power on the car and confirm the camera is connected to the desired Orin CAM port.
 2. Start the publisher and calibration GUI using the tmuxinator profile:
    ```bash
@@ -28,12 +34,12 @@ Calibrate the onboard camera, undistort captured imagery, and overlay lidar poin
    ```
    Use `SENSOR_ID=0` for CAM0 or `SENSOR_ID=1` for CAM1 to match the physical connector you are calibrating.
 
-## 3. Collect Calibration Views
+### 3. Collect Calibration Views
 1. Watch the calibration GUI and move the checkerboard across the field of view.
 2. Tilt the board, vary its distance, and reach all image corners. The progress bars above the **Calibrate** button will turn green once enough diverse samples are captured.
 3. Maintain even lighting and avoid motion blur; pause briefly at each pose so the detector locks onto the corners.
 
-## 4. Compute and Persist Intrinsics
+### 4. Compute and Persist Intrinsics
 1. Click **Calibrate** and wait several minutes for the solver to finish.
 2. When the results appear, copy the reported matrices directly into `~/roboracer_ws/params/cameras/0/calibration.txt` (or `.../1/` for CAM1). A representative output looks like:
    ```
@@ -44,10 +50,10 @@ Calibrate the onboard camera, undistort captured imagery, and overlay lidar poin
    ```
 3. Commit calibration files to version control so the intrinsics travel with the project.
 
-## 5. Calibrate Additional Cameras
+### 5. Calibrate Additional Cameras
 If the platform has a second camera, repeat steps 2–4 with `SENSOR_ID=1` and save the output under `~/roboracer_ws/params/cameras/1/calibration.txt`.
 
-## 6. Publish Rectified Images
+### 6. Publish Rectified Images
 1. Update the camera launch file to load the new calibration:
    ```yaml
    # fri_bringup/config/camera.yaml
@@ -61,7 +67,7 @@ If the platform has a second camera, repeat steps 2–4 with `SENSOR_ID=1` and s
    ```
 3. Confirm `/camera/image_rect` exists and looks undistorted in Foxglove.
 
-## 7. Determine Camera↔Lidar Extrinsics
+### 7. Determine Camera and Lidar Extrinsics
 1. Measure the static transform between the lidar and camera frames, or use an optimization tool like `lidar_camera_calib`.
 2. Publish the transform via a static broadcaster:
    ```bash
@@ -69,7 +75,7 @@ If the platform has a second camera, repeat steps 2–4 with `SENSOR_ID=1` and s
    ```
 3. Validate the TF using `ros2 run tf2_tools view_frames` to ensure the tree is connected.
 
-## 8. Project Lidar into the Image
+### 8. Project Lidar into the Image
 1. Run the projection node:
    ```bash
    ros2 run fri_perception lidar_to_camera_projection --ros-args -p point_topic:=/scan -p image_topic:=/camera/image_rect
@@ -77,7 +83,7 @@ If the platform has a second camera, repeat steps 2–4 with `SENSOR_ID=1` and s
 2. Watch the `/camera/overlay` topic in Foxglove. Points should align with physical obstacles.
 3. Adjust color mapping and clipping distance in the node parameters for clarity.
 
-## 9. Sanity Checks
+### 9. Sanity Checks
 - Move a flat board through the scene and confirm projected points trace its edges.
 - Check latency; overlays should follow live motion without noticeable lag.
 - Log metrics (projection error, number of points) for future comparisons.
