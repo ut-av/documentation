@@ -24,3 +24,16 @@ If you want to update the dependencies for your car, you can install them in the
 
 > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:orin@orin03:~/roboracer_ws$`, where `orin03` is the hostname of the car.
 .
+
+## Troubleshooting
+
+### Docker command not found
+
+If you see the following error when trying to run the `./container` script, reinstall Docker using the command: `sudo apt install -y docker-ce`.
+
+```bash
+orin@orin12:~/roboracer_ws$ ./container shell
+./container: line 56: docker: command not found
+./container: line 108: docker: command not found
+./container: line 121: docker: command not found
+```

@@ -1,6 +1,6 @@
 # PS4 Controller Setup
 
-A PS4 is used for car control and teleoperation. This guide describes how to set up the controller to work with the car.
+A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. This guide describes how to set up the controller to work with the car.
 
 ## Pair the Controller
 
@@ -12,7 +12,13 @@ A PS4 is used for car control and teleoperation. This guide describes how to set
 
 3. Put the PS4 controller into pairing mode by holding the "Share" button and the "PS" button until the light bar starts flashing quickly.
 
-4. In the bluetooth settings on the car, look for the PS4 controller in the list of available devices and select it to pair. Choose the device and click pair.
+4. In the bluetooth settings on the car, look for the PS4 controller in the list of available devices.
+
+    ![Bluetooth Settings Disconnected Joystick](../img/bluetooth_1.jpg)
+
+5. Select the Wireless Controller to pair. Choose the device and click pair.
+
+    ![Bluetooth Settings Connected Joystick](../img/bluetooth_2.jpg)
 
 5. Close the bluetooth settings app.
 

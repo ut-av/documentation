@@ -36,3 +36,9 @@
     Save the configuration.
 
 5. Connect to the tunnel.
+
+After you connect, you should see data flowing in both directions in the tunnel management interface. If there is no "Data received" after waiting a minute, double-check your configuration for typos.
+
+![WireGuard Connection](../img/wireguard_connected.png)
+
+You can now access your car using its WireGuard IP address.

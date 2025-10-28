@@ -7,7 +7,7 @@ Combine reactive obstacle avoidance with probabilistic localization. You will im
 - Completed [IMU Processing with a 1D Kalman Filter](imu_kalman_filter.md)
 - 2D occupancy grid map (PGM/YAML pair) for your test track
 - Lidar publishing `/scan` at ≥10 Hz
-- Differential drive or ackermann vehicle with velocity command topic `/cmd_vel`
+- The roboracer publishing velocity on the topic `/cmd_vel`
 
 ## Learning Objectives
 - Students can implement a complete autonomous behavior and use a standard algorithm to know where their car is.
@@ -91,5 +91,3 @@ Combine reactive obstacle avoidance with probabilistic localization. You will im
 
 ## Wrap-Up
 Commit the avoidance node and AMCL configuration files. Record localization errors for baseline metrics.
-
-**Next Tutorial:** Move on to [Rule-Based Lane Following](lane_following_rule_based.md).

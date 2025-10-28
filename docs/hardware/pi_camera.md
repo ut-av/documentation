@@ -1,6 +1,8 @@
 # Raspberry Pi Camera Setup
 
-A Raspberry Pi Camera Module is a popular camera option for the Autonomous Driving Platform due to its compact size, ease of use, and compatibility with the Raspberry Pi Compute Module used in the car.
+The [Raspberry Pi Camera Module 2](https://amzn.to/48KRgrH) is a popular camera option for the Autonomous Driving Platform due to its compact size, ease of use, and compatibility with the Raspberry Pi Compute Module used in the car.
+
+![Raspberry Pi Camera](../img/pi_camera.jpg)
 
 ## Setup
 
@@ -31,6 +33,12 @@ After setting up the camera hardware, you can run the camera processing node usi
 ```bash
 ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -p framerate:=30 -p display_mode:="none"
 ```
+
+## Stereoscopic Camera Setup
+
+![Stereoscopic Camera Setup](../img/stereo_pi_camera.jpg)
+
+We have several stereoscopic camera setups available for the Autonomous Driving Platform that use two Raspberry Pi Camera Modules. These setups provide the hardware to compute depth. While the pi camera nodes have the framework for computing stereo depth, it is not tested. Students interested in computational geometry and computer vision is welcome to implement and test this functionality.
 
 ## Troubleshooting
 

@@ -1,16 +1,20 @@
 # Camera Calibration and Lidar Projection
 
-Calibrate the onboard camera, undistort captured imagery, and overlay lidar points onto the rectified view. The calibration lets you fuse vision and range data for perception tasks like obstacle detection.
+In this tutorial, you will calibrate the onboard camera, undistort captured imagery, and overlay lidar points onto the rectified view. The calibration lets you fuse vision and range data for perception tasks like obstacle detection.
+
+## Background
+
+Camera calibration has two parts, intrinsic calibration and extrinsic calibration. Intrinsic calibration is the process of estimating the parameters of the camera matrix. The camera matrix includes focal length, optical center, and distortion coefficients.
+This information is essential for correcting image distortion.
+The second part, extrinsic calibration is the process of identifying the relative positions of sensors in order to accurately fuse information from those sensors.
+In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hokuyo_lidar.md), into the camera's image plane.
 
 ## Prerequisites
 - Completed [Intro to Car Hardware and Sensor Bring-Up](intro_car_hardware.md)
-- Access to `~/roboracer_ws` with the camera calibration tmuxinator profiles
-- `camera_calibration` ROS 2 package installed and camera sensor cabled to CAM0/CAM1 on the Orin
-- Recorded bag with synchronized `/camera/image_raw` and `/scan` topics or live access to the car
 
 ## Learning Objectives
-- Students can process and combine data from the camera and laser scanner in a spatially correct way.
-- Capture a calibration dataset with good coverage
+- Students can process and combine data from the camera and laser scanner
+- Capture a calibration dataset
 - Compute intrinsic and distortion coefficients for the camera
 - Generate undistorted images using ROS 2 image pipelines
 - Transform lidar points into the camera optical frame using known extrinsics
@@ -26,7 +30,7 @@ Calibrate the onboard camera, undistort captured imagery, and overlay lidar poin
 2. Print at 100% scale and secure the sheet to a rigid, flat surface such as a book or clipboard so it stays perfectly planar during data collection.
 
 ### 2. Launch the Calibration Session
-1. Power on the car and confirm the camera is connected to the desired Orin CAM port.
+1. Power on the car and confirm the camera is connected to the desired Orin `cam0` port.
 2. Start the publisher and calibration GUI using the tmuxinator profile:
    ```bash
    cd ~/roboracer_ws/tmux/camera_calibration/mono/

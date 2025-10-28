@@ -7,7 +7,6 @@ Convert raw IMU acceleration data into a stable estimate of the car's distance t
 - Completed [Camera Calibration and Lidar Projection](camera_lidar_projection.md)
 - IMU publishing `/imu/data_raw` (MPU6050 or equivalent)
 - Range sensor providing wall distance (lidar, ultrasonic, or depth camera)
-- Python workspace within `fri_ws/src`
 
 ## Learning Objectives
 - Students can fuse and filter noisy sensor data to get a robust estimate of the car's state.
@@ -130,5 +129,3 @@ Run `colcon build`, source the workspace, and launch both nodes.
 
 ## Wrap-Up
 Commit the Kalman filter node, add launch file entries, and document tuning values. These estimates feed into the upcoming obstacle avoidance controller.
-
-**Next Tutorial:** Continue to [Obstacle Avoidance and AMCL Localization](obstacle_avoidance_amcl.md).

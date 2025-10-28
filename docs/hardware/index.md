@@ -8,7 +8,11 @@ Read more about each of these components in their respective documentation pages
 
 - [**Car Bring-Up**](car_bringup.md): Step-by-step guide to flashing the Orin, checking out the workspace, and preparing a new car for its first run.
 
+- [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main compute platform responsible for running ROS 2, processing sensor data, and executing autonomy stacks, with setup and maintenance notes.
+
 - [**HDMI Display**](hdmi_display.md): Connect and configure the HDMI display for monitoring status, viewing camera feeds, and debugging software directly on the car.
+
+- [**Power System**](power_system.md): Components of the battery, regulation, and distribution subsystem that deliver stable power throughout the vehicle.
 
 - [**Hokuyo LiDAR**](hokuyo_lidar.md): Details on the UST-10LX 270-degree single-line laser scanner, including wiring, configuration, and usage for mapping and localization.
 
@@ -16,10 +20,6 @@ Read more about each of these components in their respective documentation pages
 
 - [**MPU6050 IMU**](mpu6050_imu.md): Overview of the 6-axis accelerometer and gyroscope, including mounting, calibration, and interpreting orientation data.
 
-- [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main compute platform responsible for running ROS 2, processing sensor data, and executing autonomy stacks, with setup and maintenance notes.
-
 - [**Raspberry Pi Camera**](pi_camera.md): Configuration steps and best practices for the Sony IMX219 module used for vision-based perception.
-
-- [**Power System**](power_system.md): Components of the battery, regulation, and distribution subsystem that deliver stable power throughout the vehicle.
 
 - [**VESC Motor Driver**](vesc_motor_driver.md): Guide to configuring the motor controller for precise throttle and steering actuation.

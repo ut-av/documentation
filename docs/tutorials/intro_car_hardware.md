@@ -1,79 +1,184 @@
 # Intro to Car Hardware and Sensor Bring-Up
 
 ## Overview
-Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, run a simple "hello world" ROS 2 script, and visualize the camera, lidar, and robot state in Foxglove Studio.
+Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, teleoperate the car, and visualize the camera, lidar, and robot state in Foxglove Studio.
 
 ## Prerequisites
 - Install WireGuard on your computer by following the [WireGuard setup guide](../tools/wireguard.md)
+- Set up your SSH keys for accessing the car by following the [SSH key setup guide](../tools/ssh.md)
 - Install the Foxglove visualization tool on your computer by following the [Foxglove installation guide](../tools/foxglove.md)
-- The car powered off, on a stand, with batteries charged
+- The car powered off, with a charged battery
 
 ## Learning Objectives
 - Be able to identify core components and run scripts to interact with the platform
-- Establish a secure WireGuard VPN link to the car
+- Establish an [ssh](../tools/ssh.md) connection over [WireGuard](../tools/wireguard.md) to the car
 - Identify major compute, sensing, and actuation subsystems
-- Deploy and confirm a minimal ROS 2 node on the vehicle
+- Teleoperate the car
 - Stream camera, lidar, and robot TF data into Foxglove Studio
 
-## 1. Prepare the Car
-1. Inspect cabling: confirm power leads, Ethernet, and sensor connectors are seated.
-2. Mount the car on blocks so the wheels can spin freely.
-3. Turn on the master power and wait for the onboard compute (Jetson/Orin) to boot.
+## Tutorial
 
-> ⚠️ **Safety**: Always keep the vehicle on stands during bench bring-up. Disable the motor controller (`vesc_tool --motor-disable`) if you need to work near the wheels.
+### 1. Identifying the Physical Components
 
-## 2. Join the WireGuard VPN
-1. Copy the WireGuard profile to your laptop and import it (`wg-quick up fri-car`).
-2. Verify the tunnel:
+Familiarize yourself with the main hardware components on the car by reviewing the [Hardware Overview](../hardware/index.md) documentation.
+
+Important components include:
+
+1. The onboard computer ([NVIDIA Jetson Orin Nano](../hardware/orin_nano.md)) which runs the Robot Operating System (ROS2) and all autonomy software
+
+    ![Orin](../img/orin.jpg)
+
+2. [HDMI display](../hardware/hdmi_display.md) and touchscreen used to monitor system status and interact with the car
+
+    ![Display](../img/display.jpg)
+
+3. The [power system](../hardware/power_system.md) which distributes power from the battery to the various components on the car
+
+    ![Power Board](../img/power_board.jpg)
+
+4. [Hokuyo LiDAR UST-10LX](../hardware/lidar.md), which has a 270-degree field of view
+
+    ![Lidar](../img/lidar.jpg)
+
+5. IMU (Inertial Measurement Unit) mounted near the center of the car to measure acceleration and angular velocity
+
+    ![IMU](../img/imu.jpg)
+
+6. Raspberry PI camera module 2 with an IMX219 sensor plugged into the CSI port `CAM0` of the Jetson Orin
+
+    ![Camera](../img/pi_camera.jpg)
+
+7. The [VESC motor driver](../hardware/vesc_motor_driver.md) which controls the throttle and steering actuators on the car
+
+    ![VESC](../img/vesc.jpg)
+
+8. The two power switches on the car, the motor enable switch (top) and the master power switch (bottom). The motor enable switch allows power to the motor driver to be enabled or disabled, while the master power switch controls power to the entire vehicle. The motor enable switch should be left in the ON (up) position during normal operation. If you need to quickly stop the car, you can flip the motor enable switch to the OFF (down) position to cut power to the motor driver without turning off the onboard computer.
+
+    ![Switches](../img/power_switches.jpg)
+
+    > Note that the top switch enables or disables the motor driver, providing a way to emergency stop the car if it goes out of control without turning off the onboard computer. The bottom switch is the master power switch that controls power to the entire vehicle.
+
+9. Battery placed properly in the compartment located on the left side of the car
+
+    ![Battery Compartment](../img/battery.jpg)
+
+### 2. Safety
+
+It is critical that you understand the potential safety risks of operating the autonomous racecar platform.
+
+#### Battery Safety
+
+Your car uses a lithium polymer (LiPo) battery to power the onboard computer and sensors. LiPo batteries can be dangerous if mishandled, overcharged, punctured, shorted, or over-discharged. Always follow these safety guidelines:
+
+- Never leave the battery unattended while charging or discharging. This means:
+      - Do not leave the battery unattended while it is connected to a charger.
+      - Do not leave the car unattended while it is powered on.
+- Charge the battery on a non-flammable surface away from flammable materials.
+
+> To ensure your car is not left unattended while powered on, it will beep periodically as a reminder. When the battery voltage drops below a safe threshold, the car will emit a continuous alarm until powered off. When this occurs, first shut down the car via the power button on the display or the `sudo shutdown -h now` command if connected to the car via an SSH session, then flip the master power switch to the off position. When the master power switch is turned off, the car _can_ be left unattended, even if there is a battery plugged in.
+
+Your car uses a 3-cell (called a "3S") LiPo battery. The safe voltage range for the 3S LiPo battery used in the car is 9.6V to 12.6V. The car is designed to protect the battery from over-discharge by monitoring the voltage and alerting the user when the voltage drops below a safe threshold.
+
+#### Battery Emergency Procedures
+
+LiPo batteries can swell, emit smoke, or catch fire if they are damaged or improperly handled. Should they catch fire, they emit toxic fumes and can be very difficult to extinguish. Therefore, the [Battery Safety](#battery-safety) guidelines must be followed at all times.
+
+Should your battery begin to swell, emit smoke, or catch fire, follow these emergency procedures:
+
+1. If safe to do so, immediately disconnect the battery from the car.
+2. If safe to do so, move the battery to a safe location, away from flammable materials. If a battery bag is available, place the battery in the battery bag and seal the bag. If possible, place the battery outdoors on a non-flammable surface such as concrete.
+3. Move away from the battery and call emergency services if necessary.
+
+> Note that LiPo battery fires cannot be extinguished with water or a standard fire extinguisher. Use a Class D fire extinguisher if available.
+
+### 3. Charging your Battery
+
+1. Plug the battery charger into a wall outlet.
+2. Connect the battery to the charger. There is only one way to connect the battery to the charger, so ensure the connectors are aligned properly.
+3. Press and hold the power button on the charger for 2 seconds to start charging. The charger will indicate that the battery is charging by blinking the middle, green color LED.
+4. When the battery is fully charged, the charger will make a chime noise and the middle LED will turn solid green.
+
+> Do not leave the battery charging unattended. Should you need to leave, disconnect the battery from the charger first.
+
+!!! Question "Quiz"
+    [Complete the graded Car Safety Quiz]().
+
+### 4. Enable your WireGuard VPN
+
+On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and configured with the profile for your car. Then, enable the tunnel. If the tunnel is properly configured and connected, you will see data flowing in both directions.
+
+
+### 5. Starting up Your Car
+
+1. With your charged battery, slide it into the battery compartment with the battery leads facing towards the front of the car. There is no latch for the battery, it should just rest in this slot.
+2. Plug in the battery connector to the power distribution board.
+3. Turn on the master power and wait for the onboard computer (Jetson Orin) to boot.
+
+### 6. Use the Container Shell to build your Workspace
+
+1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
+> Read the [SSH guide](../tools/ssh.md) if you are unfamiliar with SSH.
+2. Change directory into the `roboracer_ws` folder:
    ```bash
-   wg show
-   ping -c 3 10.10.0.2  # Replace with the car's VPN IP
+   cd ~/roboracer_ws
    ```
-3. Add the car's hostname to `/etc/hosts` for convenience (e.g., `car-01`).
-
-## 3. Identify Onboard Components
-Create a quick reference table of hardware you see on the car. Fill in the worksheet below as you trace wiring and labels.
-
-| Subsystem | Hardware | Notes |
-|-----------|----------|-------|
-| Compute   | NVIDIA Orin Nano | Runs ROS 2 nodes and perception |
-| Motor Control | VESC | Interfaces with drivetrain |
-| Sensors | Realsense / ZED, Hokuyo UST-10LX, MPU6050 | Camera, lidar, IMU |
-| Networking | Ethernet switch, Wi-Fi AP | Provides robot-local network |
-
-Take pictures or diagram the harness so future debugging is faster.
-
-## 4. Run the Hello World Node
-1. SSH into the car (`ssh fri@car-01`).
-2. Source the workspace: `source ~/fri_ws/install/setup.zsh`.
-3. Launch the sample publisher:
+3. Start the container shell:
    ```bash
-   ros2 run demos hello_world
+   ./container shell
    ```
-4. On your laptop, listen for the topic:
-   ```bash
-   ros2 topic echo /hello
+> If you have questions about the container, read more in the guide on [Containers](../tools/containers.md).
+4. Inside the container, build the workspace:
+   ```bash-container
+   make
    ```
-5. Stop the node with `Ctrl+C` once you confirm messages are flowing.
+> Note that `make` runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
 
-## 5. Stream Sensors into Foxglove
-1. Start the standard sensor bring-up launch file on the car:
+
+### 7. Run the Teleoperation Node via SSH
+
+
+Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
+
+> These instructions show example commands for car `07`. Adjust your commands accordingly if you are working with a different car.
+
+1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
+2. Change directory into teleop tmux configuration folder:
    ```bash
-   ros2 launch fri_bringup sensors.launch.py
+   cd ~/roboracer_ws/tmux/teleop/
    ```
-2. On your laptop, forward the Foxglove WebSocket port:
+3. Start the teleop tmux session:
    ```bash
-   ssh -N -L 8765:localhost:8765 fri@car-01
+   tmuxinator
    ```
-3. Open Foxglove Studio, add a ROS 2 connection to `ws://localhost:8765`.
-4. Add panels for:
-   - Camera (select `/camera/image_rect`)
-   - Lidar (select `/scan`)
-   - Transform Tree (confirm `/base_link` broadcasts)
+4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
+
+This will open a tmux session with multiple panes. One pane will open for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yml`.
+
+You will also see the [GUI](../tools/gui.md) launch on the car's display showing the controller inputs. You should see all of the boxes in the GUI turn green if all of the nodes are running correctly and the controller is connected.
+
+!!! success "Lab Notebook"
+    Include a photo of the GUI in your lab notebook titled "On-car GUI".
+
+To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
+
+### 8. Stream Sensors into Foxglove
+1. The tmuxinator configuration you launched in the previous step should already started foxglove bridge. You'll need this node running to stream data to foxglove:
+   ```bash
+   ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+   ```
+2. Open Foxglove Studio on your laptop and connect to `ws://10.1.0.107:8765`. (substitute `07` for your car's id, if different)
+    - Open Foxglove Studio on your computer.
+    - Create a new connection and select "ROS 2".
+    - Enter the wireguard ip address of your car (e.g., `10.1.0.107`).
+3. Add panels for:
+    - Camera (select `/camera_0/`)
+    - Lidar (select `/scan`)
+    - Transform Tree (confirm `/base_link` broadcasts)
 
 Take screenshots for your lab notebook.
 
-## 6. Validate Sensor Health
+### 9. Validate Sensor Health
+
 - Check framerates in Foxglove (camera ≥ 15 FPS, lidar 10 Hz).
 - Inspect TF tree for warnings.
 - Run diagnostics:
@@ -81,7 +186,12 @@ Take screenshots for your lab notebook.
   ros2 topic echo /diagnostics --qos-reliability best_effort
   ```
 
-## Wrap-Up
-Document any anomalies (e.g., intermittent lidar readings) and file tickets if hardware needs service. Before moving on, shut down running nodes and power-cycle the car cleanly.
+!!! success "Lab Notebook"
+    Include screenshots of the Foxglove Studio panels showing camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in Foxglove".
 
-**Next Tutorial:** Proceed to [Camera Calibration and Lidar Projection](camera_lidar_projection.md).
+### 10. Safe Shutdown
+
+Perform a safe shutdown of the car by closing the GUI and pressing the red power button on the display. Wait for the car to fully power down (the display will turn off) before flipping the master power switch to the off position.
+
+!!! success "Lab Notebook"
+    Include a photo of the power-off car in your lab notebook titled "Powered-Off Car".
