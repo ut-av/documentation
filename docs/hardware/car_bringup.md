@@ -2,7 +2,7 @@
 
 This document describes the steps required to bring up a new car for the first time after assembling the hardware.
 
-!!! warning "These steps have been completed for you"
+!!! warning "These steps may have been completed for you"
     Prior to the FRI course, these steps have been completed for you, but are included here for completeness.
 
 ## Flash the Orin
