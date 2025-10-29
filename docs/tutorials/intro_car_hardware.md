@@ -36,7 +36,7 @@ Important components include:
 
     ![Power Board](../img/power_board.jpg)
 
-4. [Hokuyo LiDAR UST-10LX](../hardware/lidar.md), which has a 270-degree field of view
+4. [Hokuyo LiDAR UST-10LX](../hardware/hokuyo_lidar.md), which has a 270-degree field of view
 
     ![Lidar](../img/lidar.jpg)
 
@@ -136,62 +136,97 @@ On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and confi
 
 ### 7. Run the Teleoperation Node via SSH
 
-
 Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
 > These instructions show example commands for car `07`. Adjust your commands accordingly if you are working with a different car.
 
 1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
-2. Change directory into teleop tmux configuration folder:
+2. Enter the container shell:
+   ```bash
+   cd ~/roboracer_ws
+   ./container shell
+   ```
+3. Change directory into teleop tmux configuration folder:
    ```bash
    cd ~/roboracer_ws/tmux/teleop/
    ```
-3. Start the teleop tmux session:
+4. Start the teleop tmux session:
    ```bash
    tmuxinator
    ```
-4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
+5. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
 
-This will open a tmux session with multiple panes. One pane will open for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yml`.
+    > This will open a tmux session with multiple panes. One pane will open for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yml`.
 
-You will also see the [GUI](../tools/gui.md) launch on the car's display showing the controller inputs. You should see all of the boxes in the GUI turn green if all of the nodes are running correctly and the controller is connected.
+    ![Teleop tmux session](../img/tmuxinator_teleop.png)
 
-!!! success "Lab Notebook"
-    Include a photo of the GUI in your lab notebook titled "On-car GUI".
 
-To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
+    You will also see the [GUI](../tools/gui.md) launch on the car's display showing the controller inputs. You should see all of the boxes in the GUI turn green if all of the nodes are running correctly and the controller is connected.
+
+    ![On-car GUI](../img/gui_green_ps4.jpg)
+
+    !!! success "Lab Notebook"
+        Include a photo of the GUI in your lab notebook titled "On-car GUI".
+
+    To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
+
+> Note that you can also manage the teleop tmux session directly on the car by using the [touchscreen GUI](../tools/gui.md).
 
 ### 8. Stream Sensors into Foxglove
 1. The tmuxinator configuration you launched in the previous step should already started foxglove bridge. You'll need this node running to stream data to foxglove:
    ```bash
    ros2 launch foxglove_bridge foxglove_bridge_launch.xml
    ```
-2. Open Foxglove Studio on your laptop and connect to `ws://10.1.0.107:8765`. (substitute `07` for your car's id, if different)
+2. Open Foxglove Studio on your laptop and connect to `ws://orin07:8765`. (substitute `07` for your car's id, if different)
     - Open Foxglove Studio on your computer.
-    - Create a new connection and select "ROS 2".
-    - Enter the wireguard ip address of your car (e.g., `10.1.0.107`).
-3. Add panels for:
-    - Camera (select `/camera_0/`)
-    - Lidar (select `/scan`)
-    - Transform Tree (confirm `/base_link` broadcasts)
+    - Create a new websocket connection
+    - Enter the websocket url using the hostname (e.g. `orin07`) or wireguard ip address of your car (e.g., `10.1.0.107`).
+    ![Foxglove Connection](../img/foxglove_connection.png)
+3. View the topics being published by the car.
 
-Take screenshots for your lab notebook.
+    ![Foxglove Topics](../img/foxglove_topics.png)
+
+!!! success "Lab Notebook"
+    Include screenshots of the Foxglove Studio panels showing camera and lidar in your lab notebook with the title "Sensor Streams in Foxglove".
 
 ### 9. Validate Sensor Health
 
-- Check framerates in Foxglove (camera ≥ 15 FPS, lidar 10 Hz).
-- Inspect TF tree for warnings.
-- Run diagnostics:
-  ```bash
-  ros2 topic echo /diagnostics --qos-reliability best_effort
-  ```
+You can also check the publishing rate of the lidar and camera in the shell.
+
+- Check the lidar is publishing at the expected rate (~40 Hz), in your container shell:
+    ```bash
+    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /scan
+    average rate: 39.971
+            min: 0.017s max: 0.034s std dev: 0.00190s window: 41
+    average rate: 39.956
+            min: 0.017s max: 0.034s std dev: 0.00138s window: 81
+    average rate: 39.951
+            min: 0.017s max: 0.034s std dev: 0.00114s window: 121
+    ```
+
+- Check the camera is publishing images at the expected rate (~30 Hz), in your container shell:
+    ```bash
+    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /camera_0/image_raw
+    average rate: 29.969
+            min: 0.031s max: 0.036s std dev: 0.00116s window: 31
+    average rate: 29.784
+            min: 0.029s max: 0.046s std dev: 0.00221s window: 61
+    average rate: 29.988
+            min: 0.027s max: 0.046s std dev: 0.00214s window: 92
+    ```
+
+- Inspect TF tree. In foxglove, click on the "3D" view, then select the "Transforms" tab on the left panel. Confirm that the `camera_frame` and `laser` frames are connected.
+
+![TF Tree camera_frame to laser](../img/tf_tree_camera_laser.png)
 
 !!! success "Lab Notebook"
     Include screenshots of the Foxglove Studio panels showing camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in Foxglove".
 
 ### 10. Safe Shutdown
 
-Perform a safe shutdown of the car by closing the GUI and pressing the red power button on the display. Wait for the car to fully power down (the display will turn off) before flipping the master power switch to the off position.
+Perform a safe shutdown of the car by closing the [GUI](../tools/gui.md) and pressing the red power button on the display. Wait for the car to fully power down (the display will turn off) before flipping the master power switch to the off position.
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/pLYVHZlN2k0?si=eu9gdP9aXuxaqnHQ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 !!! success "Lab Notebook"
     Include a photo of the power-off car in your lab notebook titled "Powered-Off Car".

@@ -33,7 +33,7 @@ nav:
     - Overview: tutorials/index.md
     - Intro to Car Hardware: tutorials/intro_car_hardware.md
     - Building Robots in Teams: tutorials/building_robots_in_teams.md
-    # - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
+    - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
     # - IMU Kalman Filter: tutorials/imu_kalman_filter.md
     # - Localization and Obstacle Avoidance via AMCL: tutorials/localization_amcl.md
     # - Rule-Based Lane Following: tutorials/lane_following_rule_based.md

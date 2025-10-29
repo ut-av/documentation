@@ -11,7 +11,7 @@ Using NVIDIA's SDK Manager, flash the Jetson Orin module with the appropriate Je
 
 ## Checkout the Workspace on the Car
 
-> Note: Prior to using git on the car, ensure you have your SSH keys set up for [GitHub access](../tools/github.md) and [Key Forwarding](../tools/ssh.md).
+> Note: Prior to using git on the car, ensure you have your SSH keys set up for [GitHub access](../tools/ssh.md) and [Key Forwarding](../tools/ssh.md).
 
 ```bash
 cd
@@ -49,3 +49,23 @@ sudo /opt/nvidia/jetson-io/jetson-io.py
 ```
 
 > For more details, see the camera setup instructions in [Raspberry Pi Camera Setup](pi_camera.md).
+
+## Increasing Swap Space
+
+The Jetson Orin Nano comes with limited RAM, and building the workspace may require more memory than is available.
+
+To avoid out-of-memory errors during the build process, you may increase the swap space.
+
+First check the current swap space size using the `jtop` command and looking for the "SWAP" line in the top left portion of the display.
+
+If the swap space is less than 16G, increase it as follows:
+
+```bash
+sudo fallocate -l 16G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+free -h
+sudo cp /etc/fstab /etc/fstab.bak
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
