@@ -44,3 +44,7 @@ Edit your computer's `/etc/hosts` file and add the lines:
 10.1.0.113   orin13
 10.1.0.114   orin14
 ```
+
+## Start Using the Platform
+
+Now that you've configured your computer, start on [the tutorials](tutorials/index.md) to begin working with the Autonomous Driving Platform!

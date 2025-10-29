@@ -11,11 +11,20 @@ Using NVIDIA's SDK Manager, flash the Jetson Orin module with the appropriate Je
 
 ## Checkout the Workspace on the Car
 
+The code for your car is organized into multiple repositories. The main workspace repository is `roboracer_ws`, which contains scripts to checkout, build, and run the various components. Note that while the `roboracer_ws` repository contains the main workspace structure, it does not contain any ROS packages; these are  checked out separately using the `checkout.sh` script (run in a later step). In fact, the entire `~/roboracer_ws/src` directory is initially empty and files in this folder should not be committed directly to the `roboracer_ws` repository. Folders in the `src` directory are managed separately as their own git repositories.
+
 > Note: Prior to using git on the car, ensure you have your SSH keys set up for [GitHub access](../tools/ssh.md) and [Key Forwarding](../tools/ssh.md).
 
 ```bash
 cd
 git clone git@github.com:ut-av/roboracer_ws.git
+```
+
+Pull the latest changes from the main branch.
+
+```bash
+cd roboracer_ws/
+git pull
 ```
 
 > Note: this public repository tracks an upstream repository: [github.com/ut-amrl/roboracer_ws](https://github.com/ut-amrl/roboracer_ws). For course developers: to pull updates from the upstream, `git remote add upstream git@github.com:ut-amrl/roboracer_ws.git` and then `git merge upstream/main`.
