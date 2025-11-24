@@ -13,7 +13,7 @@ uv sync
 To build the documentation locally, run:
 
 ```bash
-uv run mkdocs serve --live-reload
+uv run mkdocs serve --livereload
 ```
 
 ## Deployment

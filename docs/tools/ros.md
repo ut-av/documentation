@@ -51,37 +51,27 @@ source /opt/ros/humble/setup.bash
 
 ## Install ROS 2 on MacOS
 
-You can install ROS2 Humble on MacOS using the `pixi` package manager and the [robostack](https://robostack.github.io/GettingStarted.html#__tabbed_1_3) project. 
+You have several options for running ROS2 on MacOS. You can run ros using the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository via docker.  Alternatively, you can run ROS2 in a virtual machine.
 
-> If you don't have `pixi` installed, first run `curl -fsSL https://pixi.sh/install.sh | sh`
+The instructions in this guide will focus on using the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository via docker, as it is the most convenient option. Follow the instructions in the [Simulation](simulation.md) guide to set up the docker container.
 
-Then, install ROS2 Humble with the following commands:
+### ROS2 on MacOS using a Virtual Machine
 
-```bash
-cd
-pixi init robostack
-cd robostack
-curl -L https://gist.githubusercontent.com/nathantsoi/460cbfa3a75d9d6f751852f703b92650/raw/pixi.toml -o pixi.toml
-pixi install
-```
-
-Then, start a shell with ROS2 Humble sourced:
-
-```bash
-pixi shell -e humble
-```
-
-### Using ROS2 on MacOS
-
-> Before running ROS2 commands, ensure that you are in the pixi shell with the correct environment by running `cd ~/robostack && pixi shell -e humble`, then standard ROS2 commands will work as expected:
-
-```bash
-rviz2
-```
+Install the free [VMWare Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) and create a new virtual machine using the [Ubuntu 22.04 Desktop image](https://releases.ubuntu.com/jammy/). Follow the same installation instructions as for Ubuntu 22.04 above to install ROS2 Humble inside the virtual machine.
 
 ## Install ROS 2 on Windows
 
+The best way to install ROS2 on Windows is to use WSL2 (Windows Subsystem for Linux). Follow the official ROS 2 Humble installation instructions for Windows using WSL2: [Install ROS2 on Windows](https://docs.ros.org/en/humble/Tutorials/Advanced/Simulators/Webots/Installation-Windows.html#install-wsl2).
+
+Be sure to use the [Ubuntu 22.04 distribution for WSL2](https://apps.microsoft.com/detail/9pn20msr04dw?hl=en-US&gl=US), as that is the only version that ROS2 Humble supports.
+
 ### Using ROS2 on Windows
+
+Launch the Ubuntu 22.04 WSL2 terminal, then source the ROS2 setup script in each terminal session by running the following command:
+
+```bash
+source /opt/ros/humble/setup.bash
+```
 
 ### ROS2 Concepts
 
@@ -90,6 +80,23 @@ rviz2
 - [**Messages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Custom-ROS2-Interfaces.html): The data structures used for communication between nodes.
 - [**Services**](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html): A request/reply messaging system that allows nodes to communicate synchronously.
 - [**Packages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Creating-Your-First-ROS2-Package.html): A collection of nodes, messages, services, and other resources that are organized together.
+
+
+#### TF (Transform) Tree
+
+The TF (Transform) library in ROS2 is used to keep track of multiple coordinate frames over time. It allows you to transform data between different coordinate frames, which is essential for tasks such as sensor fusion, localization, and navigation.
+
+#### What is a coordinate frame?
+
+A coordinate frame is a reference system that defines the position and orientation of objects in space. In robotics, we often have multiple coordinate frames, such as the robot's base frame, the camera frame, and the world frame.
+
+#### Debugging and Viewing the TF Tree
+
+To visualize the TF tree, you can use the `view_frames` tool from the `tf2_tools` package:
+
+```bash
+ros2 run tf2_tools view_frames
+```
 
 ### Working with ROS2
 

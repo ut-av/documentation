@@ -33,12 +33,10 @@ nav:
     - Intro to Car Hardware: tutorials/intro_car_hardware.md
     - Building Robots in Teams: tutorials/building_robots_in_teams.md
     - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
-    # - IMU Kalman Filter: tutorials/imu_kalman_filter.md
-    # - Localization and Obstacle Avoidance via AMCL: tutorials/localization_amcl.md
-    # - Rule-Based Lane Following: tutorials/lane_following_rule_based.md
-    # - Data Collection for Imitation Learning: tutorials/data_collection_imitation_learning.md
-    # - MLP Steering Policy: tutorials/mlp_steering_policy.md
-    # - RL Lane Following (Sim): tutorials/rl_lane_following_sim.md
+    - Localization: tutorials/localization.md
+    - Target Following: tutorials/target_following.md
+    - Imitation Learning: tutorials/imitation_learning.md
+    - RL Lane Following (Sim): tutorials/rl_lane_following_sim.md
   - Hardware:
     - Overview: hardware/index.md
     - Car Bring-Up: hardware/car_bringup.md
@@ -50,6 +48,7 @@ nav:
     - MPU6050 IMU: hardware/mpu6050_imu.md
     - Raspberry Pi Camera: hardware/pi_camera.md
     - VESC Motor Driver: hardware/vesc_motor_driver.md
+    - Troubleshooting: hardware/troubleshooting.md
   - Tools:
     - Overview: tools/index.md
     - Build System: tools/build_system.md
@@ -64,5 +63,6 @@ nav:
     - Git: tools/git.md
     - Python: tools/python.md
     - Vim: tools/vim.md
+    - VNC: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md

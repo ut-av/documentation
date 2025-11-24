@@ -6,7 +6,7 @@ Develop a simple hand-engineered policy that keeps the vehicle centered between 
 ## Prerequisites
 - Completed [Obstacle Avoidance and AMCL Localization](obstacle_avoidance_amcl.md)
 - Camera calibrated and publishing `/camera/image_rect`
-- Binary lane mask or segmentation model providing `/perception/lane_mask`
+
 - Vehicle accepts steering commands on `/drive` (`ackermann_msgs/AckermannDriveStamped`)
 
 ## Learning Objectives

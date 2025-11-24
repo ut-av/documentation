@@ -1,101 +1,128 @@
 # Reinforcement Learning for Lane Following
 
-## Overview
-Train a reinforcement learning (RL) policy in simulation to keep a virtual racecar centered in its lane using a lightweight environment such as Donkey Car Gym or a custom Gazebo world. You will configure the simulator, implement a simple reward function, train the agent, and evaluate transfer potential to the real vehicle.
+In this tutorial, you will learn how to use the Reinforcement Learning algorithm Proximal Policy Optimization (PPO) to train a lane following policy.
 
-## Prerequisites
-- Completed [Train and Deploy an MLP Steering Policy](mlp_steering_policy.md)
-- Python RL stack installed (`uv pip install stable-baselines3[extra] gymnasium`)
-- Donkey Car Gym environment or equivalent ROS 2-compatible simulator
-- GPU recommended for faster policy training
+## Introduction: Why Reinforcement Learning?
 
-## Learning Objectives
-- Students can set up and run a basic reinforcement learning training loop in simulation.
-- Formulate lane following as a Markov Decision Process (MDP)
-- Implement a reward function balancing lane centering and speed
-- Train an RL agent (e.g., PPO) and monitor convergence
-- Evaluate policy robustness and plan sim-to-real transfer steps
+Classical control methods, such as PID controllers, rely on explicitly designed mathematical models and control theory principles. They are highly interpretable, stable, and computationally efficient, making them ideal for simple, well-understood systems. However, they require significant domain expertise to tune and often struggle with high-dimensional observations like camera images or complex, changing environments where the system dynamics are hard to model perfectly.
 
-## 1. Set Up the Simulator
-1. Install Donkey Car Gym:
-   ```bash
-   git clone https://github.com/tawnkramer/donkey_gym.git
-   cd donkey_gym
-   pip install -e .
-   ```
-2. Launch the simulator:
-   ```bash
-   python scripts/donkey_sim.py --headless 0 --level 1
-   ```
-3. Confirm control loop frequency (~20 Hz) and observation structure.
+Behavior cloning, or imitation learning, bypasses the need for manual controller design by training a neural network to mimic expert demonstrations. This approach is sample-efficient and can handle complex inputs like visual data, leveraging standard supervised learning techniques. The downside is that the agent is limited by the quality of the expert data and cannot exceed the expert's performance. It also suffers from distribution shift, where small errors compound over time, leading the agent into states it has never seen and does not know how to recover from.
 
-## 2. Define the Environment Wrapper
-Create `fri_rl/envs/donkey_lane.py`:
+Reinforcement learning (RL) addresses these limitations by allowing an agent to learn through trial and error interactions with the environment, optimizing for long-term cumulative rewards. Unlike classical control, it can handle complex sensory inputs without explicit models, and unlike behavior cloning, it can discover novel strategies that exceed human performance. While RL is computationally expensive and can be unstable to train, it is powerful for solving complex tasks where expert data is unavailable or where the optimal strategy is unknown.
 
-```python
-import gymnasium as gym
-import numpy as np
-from donkey_gym.envs.donkey_env import DonkeyEnv
+RL problems are typically formulated as **Markov Decision Processes (MDPs)**. A Markov Decision Process is a mathematical framework for modeling sequential decision-making problems. It consists of a set of states, a set of actions, a transition probability function, and a reward function. The agent's goal is to learn a policy that maximizes the expected cumulative reward.
 
-class LaneFollowEnv(gym.Env):
-    metadata = {'render_modes': ['human']}
+**Components of an MDP:**
 
-    def __init__(self):
-        self.env = DonkeyEnv(level=1, frame_skip=1, camera_height=80, camera_width=160)
-        self.observation_space = gym.spaces.Box(low=0, high=255, shape=(80, 160, 3), dtype=np.uint8)
-        self.action_space = gym.spaces.Box(low=np.array([-1.0, 0.0]), high=np.array([1.0, 1.0]), dtype=np.float32)
+1. **State (s)**: Current observation of the environment
+   - Example: Camera image showing the track ahead
+   - Can be fully observable (you see everything) or partially observable (you only see recent history)
 
-    def step(self, action):
-        obs, reward, done, info = self.env.step(action)
-        lane_error = info.get('cte', 0.0)
-        speed = info.get('speed', 0.0)
-        reward = lane_reward(lane_error, speed)
-        return obs, reward, done, info
+2. **Action (a)**: What the agent can do
+   - Example: `[steering_angle, throttle]` for an autonomous vehicle 
+   - Can be discrete (left/right/straight) or continuous (real-valued steering angle)
 
-    def reset(self, *, seed=None, options=None):
-        return self.env.reset(), {}
+3. **Reward (r)**: Feedback signal indicating how good the current state-action pair is
+   - Example: `+1.0` for staying on track, `-10.0` for crashing, `+100.0` for completing a lap
+   - **Critical**: The reward function shapes what the agent learns!
 
-    def render(self):
-        return self.env.viewer.render(return_rgb_array=True)
+4. **Policy (π)**: The agent's strategy - a function mapping states to actions
+   - Deterministic: `a = π(s)` (always same action for same state)
+   - Stochastic: `a ~ π(·|s)` (samples action from a probability distribution)
 
-    def close(self):
-        self.env.close()
+5. **Value Functions**: Estimate how good states or actions are
+   - **V(s)**: Expected cumulative reward from state s following policy π
+   - **Q(s,a)**: Expected cumulative reward from taking action a in state s, then following π
+
+**The RL Loop:**
+
+The interaction between the agent and the environment happens in a continuous cycle:
+
+```mermaid
+graph LR
+    Agent[Agent] -- Action a_t --> Env[Environment]
+    Env -- State s_{t+1} --> Agent
+    Env -- Reward r_t --> Agent
+    style Agent fill:#f9f,stroke:#333,stroke-width:2px
+    style Env fill:#bbf,stroke:#333,stroke-width:2px
 ```
 
-Add helper function `lane_reward(cte, speed)` returning `1.0 - abs(cte) - 0.1 * (1.0 - speed / speed_ref)`.
+1.  **Observation**: At time step $t$, the agent observes the current state of the environment, $s_t$.
+2.  **Decision**: The agent's policy $\pi$ selects an action $a_t$ based on this observation. This can be deterministic or sampled from a distribution.
+3.  **Action**: The agent executes action $a_t$ in the environment.
+4.  **Transition**: The environment changes in response to the action, transitioning to a new state $s_{t+1}$.
+5.  **Feedback**: The environment provides a reward signal $r_t$, indicating the immediate quality of the action.
+6.  **Learning**: The agent uses the experience tuple $(s_t, a_t, r_t, s_{t+1})$ to update its policy, aiming to maximize future cumulative rewards.
 
-## 3. Train a PPO Agent
-1. Script `train_ppo.py`:
-   ```python
-   import gymnasium as gym
-   from stable_baselines3 import PPO
-   from stable_baselines3.common.callbacks import EvalCallback
-   from fri_rl.envs.donkey_lane import LaneFollowEnv
+During training, the agent gathers many of these interaction tuples into trajectories. These trajectories are then processed by the algorithm to compute advantage estimates and perform policy updates. Repeating this loop over many episodes gradually improves the policy's performance.
 
-   env = LaneFollowEnv()
-   model = PPO('CnnPolicy', env, learning_rate=3e-4, n_steps=2048, batch_size=256, verbose=1)
-   eval_env = LaneFollowEnv()
-   callback = EvalCallback(eval_env, best_model_save_path='artifacts/', eval_freq=10000, deterministic=True)
-   model.learn(total_timesteps=1_000_000, callback=callback)
-   model.save('artifacts/ppo_lane_follow')
-   ```
-2. Monitor training with TensorBoard (`tensorboard --logdir logs/`).
-3. Expect convergence within 0.5–1.0 million steps depending on reward shaping.
+### Types of RL Algorithms
 
-## 4. Evaluate and Visualize
-- Run scripted evaluations to calculate mean cross-track error (CTE) and episode length.
-- Record videos (`model.get_env().render()`) to present qualitative results.
-- Analyze failure cases (sharp turns, lighting changes) and adjust reward or curriculum.
+1. **Value-based**: Learn Q(s,a), then derive policy (e.g., Q-learning, DQN)
+2. **Policy-based**: Directly learn π(·|s) (e.g., REINFORCE, PPO)
+3. **Actor-Critic**: Combine both - learn both policy and value function (e.g., PPO, A3C)
 
-## 5. Plan Sim-to-Real Transfer
-- Compare observation modalities: if the real car uses grayscale images, replicate in sim.
-- Apply domain randomization (textures, lighting) during training to improve robustness.
-- Export the policy (`model.policy`) and convert it to TorchScript for ROS 2 deployment.
+**On-policy vs Off-policy:**
+- **On-policy** (PPO): Learn from data collected by current policy. Must collect fresh data each update.
+- **Off-policy** (DQN, SAC): Can learn from data collected by old policies. Can reuse past experience.
 
-## 6. Safety Considerations
-- Before real-world trials, test the RL policy in a hardware-in-the-loop setup with velocity caps.
-- Keep manual override ready and limit gains to reduce aggressive maneuvers.
-- Use the MLP policy as a fallback if the RL controller diverges.
+### Why PPO?
 
-## Wrap-Up
-Archive training logs, best-performing checkpoints, and environment configuration files. Document lesson learned on reward shaping and domain randomization to inform future sim-to-real experiments.
+PPO is particularly well-suited for continuous control tasks (like autonomous racing) because:
+
+1. **Handles continuous actions naturally**: Unlike value-based methods that require discretization, PPO directly outputs continuous action distributions.
+
+2. **Stable learning**: The clipping mechanism prevents the policy from changing too drastically, which is crucial for continuous control where small changes can have large effects.
+
+3. **Sample efficient (for on-policy)**: While not as efficient as off-policy methods, PPO is more sample efficient than simpler policy gradient methods like REINFORCE.
+
+4. **Works with high-dimensional observations**: The actor-critic architecture with neural networks can process camera images, lidar, etc.
+
+5. **Industry standard**: Widely used in practice (OpenAI, DeepMind, robotics companies) with proven results.
+
+**Trade-offs compared to other RL methods:**
+- vs **DQN**: PPO handles continuous actions, but DQN is off-policy (more sample efficient)
+- vs **SAC**: SAC is off-policy (more sample efficient), but PPO is simpler and more stable
+- vs **TRPO**: PPO is simpler (no second-order optimization), but slightly less stable theoretically
+
+## Tutorial Steps
+
+First, setup the [simulation](../tools/simulation.md) environment on your computer or a lab machine.
+
+### 1. Training a PPO Policy
+
+Once your simulation environment is ready, you can train a PPO policy to follow the lane with the command:
+
+```bash
+cd ~/simulator
+uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --visualize
+```
+
+You'll first see the simulator window open, then you'll see the visualization window open.
+
+- The simulator window shows a 3rd person view of the car.
+- The visualization window shows the car's camera view, the steering and throttle values, and the reward.
+
+As you train, the associated data will be saved in 3 folders within the `output` directory. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
+
+- `models`: Contains the latest checkpoint of the policy.
+- `tensorboard`: Contains the training metrics.
+- `videos`: Contains the videos of the car following the lane.
+
+As the policy begins to train, launch tensorboard to view the training metrics:
+
+```bash
+uv run tensorboard --logdir ./output/tensorboard/ --host 0.0.0.0
+```
+
+And open `http://localhost:6006` in your browser to view the training metrics.
+
+After a period of time, you should start to see the car follow the lane and make it further along the race track.
+
+### 2. Testing the Policy
+
+Once the policy is trained, you can test it by running:
+
+```bash
+cd ~/simulator
+uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --visualize --load-checkpoint ./output/models/

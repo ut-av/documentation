@@ -78,3 +78,7 @@ free -h
 sudo cp /etc/fstab /etc/fstab.bak
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
+
+## Troubleshooting
+
+A variety of issues may arise on any robot. Please refer to the [Troubleshooting Guide](troubleshooting.md) for common problems and solutions.
