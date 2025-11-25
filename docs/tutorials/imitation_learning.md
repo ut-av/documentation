@@ -99,3 +99,92 @@ Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_145208_mlp
 Training finished.
 ```
 
+Once the test training run successfully completes, you can train the policy for a longer duration by setting the `--epochs` flag to a higher value and the `--batch-size` flag to a higher value.
+
+You'll want to pick a number of epochs greater than you will reach before early stopping. Set the `--batch-size` to a value that will allow the policy training to fit on your GPU, utilizing as much memory as possible, but not exceeding the available memory.
+
+For example, to train using your car's Orin GPU:
+
+> Note: Training will use almost all the memory available on the Orin, so be sure to close any unnecessary processes. Use `htop` to check what is running and `kill [pid]` to stop any unnecessary processes. You can also reduce the batch size to fit on your GPU, however, this will slow down training and possibly reduce the performance of your model.
+
+- Start a new tmux session outside of the container
+
+- Split the window into 2 vertical panes
+
+- In the left pane, run:
+
+```bash
+./container shell
+python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 6
+```
+
+- Split the right pane and in the top window run:
+
+```bash
+jtop
+```
+
+- In the bottom window run:
+
+```bash
+./container shell
+tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
+```
+
+It will look like this:
+
+
+> Note: An error like this indicates the GPU is out of memory. Try reducing the batch size.
+
+```bash
+$ python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8
+Starting experiment: 20251124_235734_mlp_outdoor_v1
+Using device: cuda
+Loading dataset...
+Input Channels: 27
+Output Steps: 2
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+Traceback (most recent call last):
+  File "/home/orin/roboracer_ws/src/av_imitation/av_imitation/src/main.py", line 147, in <module>
+    train(args)
+  File "/home/orin/roboracer_ws/src/av_imitation/av_imitation/src/main.py", line 88, in train
+    optimizer.step()
+  File "/usr/local/lib/python3.10/dist-packages/torch/optim/optimizer.py", line 487, in wrapper
+    out = func(*args, **kwargs)
+  File "/usr/local/lib/python3.10/dist-packages/torch/optim/optimizer.py", line 90, in _use_grad
+    ret = func(self, *args, **kwargs)
+  File "/usr/local/lib/python3.10/dist-packages/torch/optim/adam.py", line 216, in step
+    has_complex = self._init_group(
+  File "/usr/local/lib/python3.10/dist-packages/torch/optim/adam.py", line 160, in _init_group
+    state["exp_avg_sq"] = torch.zeros_like(
+RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at "/opt/pytorch/pytorch/c10/cuda/CUDACachingAllocator.cpp":838, please report a bug to PyTorch.
+```
+
+
+### 4. Evaluate the Policy
+
+In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
+
+While the policy is training, you can examine the training curves by running tensorboard:
+
+```bash
+tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
+```
+
+With tensorboard running, open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
+
+You'll see a view like this:
+
+![aia_tensorboard.png](../img/aia_tensorboard.png)
+
+Compare the training and validation loss curves.
+

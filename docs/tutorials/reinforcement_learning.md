@@ -95,8 +95,47 @@ Once your simulation environment is ready, you can train a PPO policy to follow 
 
 ```bash
 cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --visualize
+uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --num-steps 1000 --visualize --env-name donkey-roboracingleague-track-v0
 ```
+
+> Note: There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options.
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py --help
+usage: ppo_pufferlib.py [-h] [--playback] [--model-path MODEL_PATH] [--num-episodes NUM_EPISODES] [--deterministic] [--stochastic]
+                        [--env-name ENV_NAME] [--num-envs NUM_ENVS] [--start-port START_PORT]
+                        [--backend {serial,multiprocessing,ray}] [--total-timesteps TOTAL_TIMESTEPS] [--learning-rate LEARNING_RATE]
+                        [--num-steps NUM_STEPS] [--device DEVICE] [--seed SEED] [--visualize]
+
+PPO training/playback with PufferLib
+
+options:
+  -h, --help            show this help message and exit
+  --playback            run playback mode instead of training
+  --model-path MODEL_PATH
+                        path to saved model checkpoint (required for playback)
+  --num-episodes NUM_EPISODES
+                        number of episodes to run in playback mode
+  --deterministic       use deterministic policy (mean action) in playback
+  --stochastic          use stochastic policy (sample actions) in playback
+  --env-name ENV_NAME
+  --num-envs NUM_ENVS
+  --start-port START_PORT
+  --backend {serial,multiprocessing,ray}
+  --total-timesteps TOTAL_TIMESTEPS
+  --learning-rate LEARNING_RATE
+  --num-steps NUM_STEPS
+  --device DEVICE
+  --seed SEED
+  --visualize           enable pygame visualization window
+```
+
+The available environments you can try are, although only the roboracingleague and circuitlaunch environments have been tested: 
+
+- donkey-roboracingleague-track-v0
+- donkey-avc-sparkfun-v0 
+- donkey-warehouse-v0
+- donkey-circuit-launch-track-v0
 
 You'll first see the simulator window open, then you'll see the visualization window open.
 
@@ -119,10 +158,80 @@ And open `http://localhost:6006` in your browser to view the training metrics.
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
+When training completes, you'll see something like the following in your terminal:
+
+```bash
+Update 487/488 | Step 997376 | SPS: 18
+  PG Loss: -0.0928 | V Loss: 2601.1689
+  Entropy: 0.0044 | KL: 4.8266
+Update 488/488 | Step 999424 | SPS: 18
+  PG Loss: -0.0772 | V Loss: 1803.9480
+  Entropy: -0.0298 | KL: 1.8249
+
+Saved final model to ./output/models/2025-11-07_16-39-57/ppo_donkey_final.pt
+
+Training complete! Total time: 55028.61s
+Average SPS: 18
+```
+
+!!! success "Lab Notebook"
+   - Paste the command you ran and the last few lines in the terminal into your lab notebook.
+
+
 ### 2. Testing the Policy
 
-Once the policy is trained, you can test it by running:
+Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder:
 
 ```bash
 cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --visualize --load-checkpoint ./output/models/
+uv run python3 src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-roboracingleague-track-v0
+```
+
+> Note: be sure to use the `--env-name donkey-roboracingleague-track-v0` flag, which matches the environment name you used in training to see how well your policy performs with the "in distribution" environment.
+
+Once the 10 runs complete, you'll see something like the following in your terminal:
+
+```bash
+============================================================
+PLAYBACK COMPLETE - AGGREGATE STATISTICS
+============================================================
+Total Episodes: 10
+Total Steps: 2259
+Total Time: 114.47s
+Average SPS: 19
+============================================================
+
+Lap Performance:
+  Total Laps Completed: 0
+  Avg Laps per Episode: 0.00
+  Episodes with Laps: 0/10
+
+Driving Performance:
+  Cross-Track Error: Mean=10.063, Std=0.047, Min=10.022, Max=10.165
+  Speed: Mean=1.38, Std=0.03, Min=1.34, Max=1.41
+  Forward Velocity: Mean=1.39, Std=0.03
+
+Collision Statistics:
+  Collision Rate: 0.0%
+  Episodes with Collisions: 0/10
+============================================================
+```
+
+!!! success "Lab Notebook"
+   - Observe how well your policy performs with the "in distribution" environment.
+   - Record the training command and the evaluation command in your lab notebook.
+   - Following this, in a "results" section, record your subjective observations of the policy's performance.
+   - Include a screenshot from the run
+
+Now, test how well your policy performs in an environment that it was _not_ trained on, by running: 
+
+```bash
+cd ~/simulator
+uv run python3 src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-circuit-launch-track-v0
+```
+
+!!! success "Lab Notebook"
+   - Observe how well your policy performs with the "out of distribution" environment.
+   - Record the training command and the evaluation command in your lab notebook.
+   - Following this, in a "results" section, record your subjective observations of the policy's performance.
+   - Include a screenshot from the run

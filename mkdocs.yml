@@ -33,10 +33,10 @@ nav:
     - Intro to Car Hardware: tutorials/intro_car_hardware.md
     - Building Robots in Teams: tutorials/building_robots_in_teams.md
     - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
-    - Localization: tutorials/localization.md
+    - Navigation: tutorials/navigation.md
     - Target Following: tutorials/target_following.md
     - Imitation Learning: tutorials/imitation_learning.md
-    - RL Lane Following (Sim): tutorials/rl_lane_following_sim.md
+    - Reinforcement Learning: tutorials/reinforcement_learning.md
   - Hardware:
     - Overview: hardware/index.md
     - Car Bring-Up: hardware/car_bringup.md

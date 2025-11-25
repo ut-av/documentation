@@ -1,14 +1,15 @@
-# Mapping and Localization
+# Navigation
 
-## Overview
 
-How does a robot know where it is in the world? Mapping and localization are fundamental problems in robotics that enable autonomous navigation. In this tutorial, you will learn how to run a Simultaneous Localization and Mapping (SLAM) algorithm to build a map of the environment while keeping track of the robot's position within that map. Then, you will use Adaptive Monte Carlo Localization (AMCL) to localize the robot on the map you've collected.
+How does a robot know where it is in the world? Mapping and localization are fundamental problems in robotics that enable autonomous navigation. In this tutorial, you will learn how to run a Simultaneous Localization and Mapping (SLAM) algorithm to build a map of the environment while keeping track of the robot's position within that map. Then, you will use Adaptive Monte Carlo Localization (AMCL) to localize the robot on the map you've collected and then use the [ROS2 Navigation Stack](https://docs.nav2.org/) to navigate the robot to a goal.
 
 ## Prerequisites
+
+> These are all provided in the navigation launch file.
+
 - Lidar publishing `/scan` at ≥10 Hz
-- The roboracer description node publishing the robot's static transoform for the lidar
+- The roboracer description node publishing the robot's static transforms
 - The vesc driver node publishing odometry on the topic `/odom`
-- The roboracer publishing velocity on the topic `/cmd_vel`
 
 ## Learning Objectives
 - Students can build a map using SLAM and then use this map to allow their car to localize in the environment.
@@ -298,7 +299,7 @@ MAP=track tmuxinator
 
 Once the nodes are running, connect to the car using the TurboVNC Client:
 
-![TurboVNC Client](../img/turbovnc.png)
+![TurboVNC Client](../../img/turbo_vnc.png)
 
 You should see an `rviz2` window when you connect to the car via TurboVNC. 
 
@@ -326,6 +327,8 @@ After setting the goal pose, hold the R1 button on the PS4 Joystick to allow the
     Record several videos of the car moving to different locations on the map. Observe the car as it moves and identify any issues with the localization or navigation behavior. Try moving to some locations in front of the car and some locations behind the car. How does the car perform in these different scenarios? Write down your observations in your lab notebook.
 
 ## Follow-up Questions
+
+Respond to the following questions in your lab notebook:
 
 1. Now that your car can localize and navigate to specific points on a pre-recorded map, how would you make the car navigate a racetrack autonomously using the classical navigation stack? What would a python script that could do this look like?
 

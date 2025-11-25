@@ -1,13 +1,10 @@
-# Rule-Based Lane Following
+# Target Following
 
-## Overview
-Develop a simple hand-engineered policy that keeps the vehicle centered between lane markers. This tutorial demonstrates a deterministic control loop before you transition to learning-based methods.
+In this tutorial we will write a simple navigation algorithm that finds a visual target and drives the vehicle towards it.
 
 ## Prerequisites
-- Completed [Obstacle Avoidance and AMCL Localization](obstacle_avoidance_amcl.md)
-- Camera calibrated and publishing `/camera/image_rect`
-
-- Vehicle accepts steering commands on `/drive` (`ackermann_msgs/AckermannDriveStamped`)
+- Camera calibrated and publishing rectified images on the topic `/camera_0/image_rect`
+- Vehicle accepts steering commands on the topic `/drive` (`ackermann_msgs/AckermannDriveStamped`)
 
 ## Learning Objectives
 - Students can write a program that maps sensor inputs directly to actions (a policy).
