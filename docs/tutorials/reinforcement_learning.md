@@ -4,7 +4,7 @@ In this tutorial, you will learn how to use the Reinforcement Learning algorithm
 
 ## Introduction: Why Reinforcement Learning?
 
-Classical control methods, such as PID controllers, rely on explicitly designed mathematical models and control theory principles. They are highly interpretable, stable, and computationally efficient, making them ideal for simple, well-understood systems. However, they require significant domain expertise to tune and often struggle with high-dimensional observations like camera images or complex, changing environments where the system dynamics are hard to model perfectly.
+Classical control methods rely on explicitly designed mathematical models and control theory principles. They are highly interpretable, stable, and computationally efficient, making them ideal for simple, well-understood systems. However, they require significant domain expertise to tune and often struggle with high-dimensional observations like camera images or complex, changing environments where the system dynamics are hard to model perfectly.
 
 Behavior cloning, or imitation learning, bypasses the need for manual controller design by training a neural network to mimic expert demonstrations. This approach is sample-efficient and can handle complex inputs like visual data, leveraging standard supervised learning techniques. The downside is that the agent is limited by the quality of the expert data and cannot exceed the expert's performance. It also suffers from distribution shift, where small errors compound over time, leading the agent into states it has never seen and does not know how to recover from.
 
@@ -23,16 +23,16 @@ RL problems are typically formulated as **Markov Decision Processes (MDPs)**. A 
     - Can be discrete (left/right/straight) or continuous (real-valued steering angle)
  
 3. **Reward (r)**: Feedback signal indicating how good the current state-action pair is
-    - Example: `+1.0` for staying on track, `-10.0` for crashing, `+100.0` for completing a lap
+    - Example: $+1.0$ for staying on track, $-10.0$ for crashing, $+100.0$ for completing a lap
     - Critically, the reward function determines what the agent learns!
 
 4. **Policy (π)**: The agent's strategy - a function mapping states to actions
-    - Deterministic: `a = π(s)` (always same action for same state)
-    - Stochastic: `a ~ π(·|s)` (samples action from a probability distribution)
+    - Deterministic: $a = \pi(s)$ (always same action for same state)
+    - Stochastic: $a \sim \pi(\cdot|s)$ (samples action from a probability distribution)
 
 5. **Value Functions**: Estimate how good states or actions are
-    - **V(s)**: Expected cumulative reward from state s following policy π
-    - **Q(s,a)**: Expected cumulative reward from taking action a in state s, then following π
+    - **V(s)**: Expected cumulative reward from state $s$ following policy $\pi$
+    - **Q(s,a)**: Expected cumulative reward from taking action $a$ in state $s$, then following $\pi$
 
 **The RL Loop:**
 
@@ -58,8 +58,8 @@ During training, the agent gathers many of these interaction tuples into traject
 
 ### Types of RL Algorithms
 
-1. **Value-based**: Learn Q(s,a), then derive policy (e.g., Q-learning, DQN)
-2. **Policy-based**: Directly learn π(·|s) (e.g., REINFORCE, PPO)
+1. **Value-based**: Learn $Q(s,a)$, then derive policy (e.g., Q-learning, DQN)
+2. **Policy-based**: Directly learn $\pi(\cdot|s)$ (e.g., REINFORCE, PPO)
 3. **Actor-Critic**: Combine both - learn both policy and value function (e.g., PPO, A3C)
 
 **On-policy vs Off-policy:**
