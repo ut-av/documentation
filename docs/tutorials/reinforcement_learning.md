@@ -166,86 +166,13 @@ Average SPS: 18
    - Record the name of the machine you used and the command you ran to train the model.
    - When training completes, record the last few lines in the terminal into your lab notebook.
 
-### 3. Improving the Policy
-
-#### Curriculum Learning
-
-When training the policy with the comma
-
-Curriculum learning is a technique that allows the policy to learn at different speeds, which can be useful for training policies that are sensitive to the speed of the car.
-
-```bash
-uv run python src/algorithms/ppo_pufferlib.py \
-  --curriculum-learning \
-  --curriculum-initial-speed 0.25 \
-  --curriculum-target-speed 2.5 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
-```
-
-#### Varying the starting position
-
-```bash
-uv run python src/algorithms/ppo_pufferlib.py \
-  --random-spawn \
-  --random-spawn-max-cte-offset 0.8 \
-  --random-spawn-max-rotation-offset 10.0
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
-```
-
-#### Reward Shaping
-
-There are two main components of the reward used for training the car:
-
-1. The speed reward
-2. The centering reward
-
-You can adjust these rewards in two ways. First, you can apply a linear transformation to the reward. For example, to make the centering reward twice as important than the speed reward, you would set:
-
-```bash
-  --reward-speed-weight 1.0 \
-  --reward-centering-weight 2.0 \
-```
-
-Secondly, you can adjust how the centering reward is calculated. Instead of just using the linear distance from the car's center to the centerline of the track, we can use a 5-point spline to define the reward. For example, if we set:
-
-```bash
-  --centering-setpoint-x 0.4 \
-  --centering-setpoint-y 0.7 \
-```
-
-#### Putting it all together
-
-```bash
-uv run python src/algorithms/ppo_pufferlib.py \
-  --curriculum-learning \
-  --curriculum-initial-speed 0.25 \
-  --curriculum-target-speed 2.5 \
-  --random-spawn \
-  --random-spawn-max-cte-offset 0.8 \
-  --random-spawn-max-rotation-offset 10.0 \
-  --reward-speed-weight 1.0 \
-  --reward-centering-weight 2.0 \
-  --centering-setpoint-x 0.3 \
-  --centering-setpoint-y 0.8 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
-```
-
 ### 2. Testing the Policy
 
 Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder:
 
 ```bash
 cd ~/simulator
-uv run python3 src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-roboracingleague-track-v0
+uv run python src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-roboracingleague-track-v0
 ```
 
 > Note: be sure to use the `--env-name donkey-roboracingleague-track-v0` flag, which matches the environment name you used in training to see how well your policy performs with the "in distribution" environment.
@@ -288,7 +215,7 @@ Now, test how well your policy performs in an environment that it was _not_ trai
 
 ```bash
 cd ~/simulator
-uv run python3 src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-circuit-launch-track-v0
+uv run python src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-circuit-launch-track-v0
 ```
 
 !!! success "Lab Notebook"
@@ -296,3 +223,80 @@ uv run python3 src/algorithms/ppo_pufferlib.py --playback --model-path ./output/
    - Record the training command and the evaluation command in your lab notebook.
    - Following this, in a "results" section, record your subjective observations of the policy's performance.
    - Include a screenshot from the run
+
+### 3. Improving the Policy
+
+#### Curriculum Learning
+
+Curriculum learning is a technique that gradually increases the difficulty of the task as the policy learns. We'll use this technique to gradually increase the speed of the car as the policy learns. 
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --curriculum-learning \
+  --curriculum-initial-speed 0.25 \
+  --curriculum-target-speed 2.5 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
+
+#### Varying the starting position
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
+
+#### Reward Shaping
+
+There are two main components of the reward used for training the car:
+
+1. The speed reward
+2. The centering reward
+
+You can adjust these rewards in two ways. First, you can apply a linear transformation to the reward. For example, to make the centering reward twice as important as the speed reward, you would set:
+
+```bash
+  --reward-speed-weight 1.0 \
+  --reward-centering-weight 2.0 \
+```
+
+Secondly, you can adjust how the centering reward is calculated. Instead of just using the linear distance from the car's center to the centerline of the track, we can use a 5-point spline to define the reward. For example, if we set:
+
+```bash
+  --centering-setpoint-x 0.4 \
+  --centering-setpoint-y 0.7 \
+```
+
+#### Putting it all together
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --curriculum-learning \
+  --curriculum-initial-speed 0.25 \
+  --curriculum-target-speed 2.5 \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0 \
+  --reward-speed-weight 1.0 \
+  --reward-centering-weight 2.0 \
+  --centering-setpoint-x 0.3 \
+  --centering-setpoint-y 0.8 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
+
+!!! success "Lab Notebook"
+   - Observe your new policy and record your subjective observations of the policy's performance.
+   - Has it improved? If so, how?
+   - Does it generalize to an out-of-distribution environment?
+   - How could you improve it further?

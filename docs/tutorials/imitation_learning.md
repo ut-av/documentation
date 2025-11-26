@@ -188,6 +188,10 @@ On the car, run:
 
 ```bash
 [TODO] tmuxinator config
+ros2 run av_imitation inference --ros-args \
+    -p model_path:=/path/to/model.onnx \
+    -p image_topic:=/camera/image_raw \
+    -p drive_topic:=/drive
 ```
 
 
