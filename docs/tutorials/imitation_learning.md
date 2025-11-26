@@ -159,19 +159,36 @@ Training finished.
   - Include a screenshot of the training and validation loss curves.
     
 
-### 4. Evaluate the Policy
+### 4. Check the Training Curves
 
-1. Check the training curves to ensure the model converged.
+Check the training curves to ensure the model converged.
 
-    In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
+In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
 
-    With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
+With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
 
-    You'll see a view like this:
+You'll see a view like this:
 
-    ![imitation_tensorboard.png](../img/imitation_tensorboard.png)
+![imitation_tensorboard.png](../img/imitation_tensorboard.png)
 
-    Ideally, the curves should show the training loss continuing to decrease while the validation loss increases.
+Ideally, the curves should show the training loss continuing to decrease while the validation loss increases.
+
+
+### 5. Convert the policy to onnx format
+
+Convert your trained model to onnx format, replacing `20251124_235857_mlp_outdoor_v1` with the name of your experiment:
+
+```bash
+ros2 run av_imitation export_onnx --experiment-name 20251124_235857_mlp_outdoor_v1
+```
+
+### 6. Rollout the policy on the car
+
+On the car, run:
+
+```bash
+[TODO] tmuxinator config
+```
 
 
 ## Troubleshooting
