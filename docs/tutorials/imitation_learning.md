@@ -63,23 +63,23 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 
 1. In the Bags tab, you will see a list of rosbag files that were recorded on the car. 
 
-![aia_bags.png](../img/aia_bags.png)
+    ![aia_bags.png](../img/aia_bags.png)
 
-Clicking on a rosbag file will allow you to preview the recorded data.
+    Clicking on a rosbag file will allow you to preview the recorded data.
 
-Playing back the bag will allow you to view the recorded data and see what parts will be included in the dataset. The sections of the timeline marked in red are times when the L1 trigger was not depressed, and therefore will not be included in the dataset.
+    Playing back the bag will allow you to view the recorded data and see what parts will be included in the dataset. The sections of the timeline marked in red are times when the L1 trigger was not depressed, and therefore will not be included in the dataset.
 
-You can enter any comments in the metadata texbox.
+    You can enter any comments in the metadata texbox.
 
-In the Process Bag section, select the image processing options and then click "Start Processing" to extract the images and the actions from the rosbag file and save them as individual images in the dataset directory.
+    In the Process Bag section, select the image processing options and then click "Start Processing" to extract the images and the actions from the rosbag file and save them as individual images in the dataset directory.
 
 2. The Dataset tab will allow you to compile the extraced data into a dataset suitable for training a policy. Choose the sampling rates and duration of each example before and after the current timestep. Then click "Generate Dataset" to create the dataset. This will create a metadata file which references the images and actions in the dataset directory.
 
-![aia_datasets.png](../img/aia_datasets.png)
+    ![aia_datasets.png](../img/aia_datasets.png)
 
 3. The Visualize tab will allow you to visualize the dataset and check for any issues. You can select a dataset and click "Visualize" to view the dataset.
 
-![aia_annotate.png](../img/aia_annotate.png)
+    ![aia_visualizer.png](../img/aia_visualizer.png)
 
 ### 3. Neural Network Training
 
@@ -131,10 +131,55 @@ jtop
 tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
 ```
 
-It will look like this:
+Your terminal will look something like this:
+
+![imitation_tmux](../img/imitation_tmux.png)
+
+Monitor the training process by watching the tensorboard logs and the output of the training script in the terminal. When training is complete, you'll see a message like this:
+
+```bash
+Epoch [30/1000] Train Loss: 0.0047 Val Loss: 0.0128
+Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_235857_mlp_outdoor_v1/models/best_model.pth
+Epoch [31/1000] Train Loss: 0.0047 Val Loss: 0.0130
+Epoch [32/1000] Train Loss: 0.0047 Val Loss: 0.0129
+Epoch [33/1000] Train Loss: 0.0047 Val Loss: 0.0129
+Epoch [34/1000] Train Loss: 0.0047 Val Loss: 0.0129
+Epoch [35/1000] Train Loss: 0.0047 Val Loss: 0.0130
+Epoch [36/1000] Train Loss: 0.0047 Val Loss: 0.0130
+Epoch [37/1000] Train Loss: 0.0047 Val Loss: 0.0130
+Epoch [38/1000] Train Loss: 0.0047 Val Loss: 0.0130
+Epoch [39/1000] Train Loss: 0.0047 Val Loss: 0.0129
+Epoch [40/1000] Train Loss: 0.0046 Val Loss: 0.0128
+Early stopping triggered after 40 epochs.
+Training finished.
+```
+
+!!! success "Lab Notebook"
+  - Record the number of epochs until your model converged.
+  - Include a screenshot of the training and validation loss curves.
+    
+
+### 4. Evaluate the Policy
+
+1. Check the training curves to ensure the model converged.
+
+    In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
+
+    With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
+
+    You'll see a view like this:
+
+    ![imitation_tensorboard.png](../img/imitation_tensorboard.png)
+
+    Ideally, the curves should show the training loss continuing to decrease while the validation loss increases.
 
 
-> Note: An error like this indicates the GPU is out of memory. Try reducing the batch size.
+## Troubleshooting
+
+### GPU Out of Memory
+
+If you run into a GPU out of memory error (example error shown below), try reducing the batch size.
+
 
 ```bash
 $ python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8
@@ -168,23 +213,3 @@ Traceback (most recent call last):
     state["exp_avg_sq"] = torch.zeros_like(
 RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at "/opt/pytorch/pytorch/c10/cuda/CUDACachingAllocator.cpp":838, please report a bug to PyTorch.
 ```
-
-
-### 4. Evaluate the Policy
-
-In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
-
-While the policy is training, you can examine the training curves by running tensorboard:
-
-```bash
-tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
-```
-
-With tensorboard running, open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
-
-You'll see a view like this:
-
-![aia_tensorboard.png](../img/aia_tensorboard.png)
-
-Compare the training and validation loss curves.
-

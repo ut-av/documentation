@@ -15,24 +15,24 @@ RL problems are typically formulated as **Markov Decision Processes (MDPs)**. A 
 **Components of an MDP:**
 
 1. **State (s)**: Current observation of the environment
-   - Example: Camera image showing the track ahead
-   - Can be fully observable (you see everything) or partially observable (you only see recent history)
+    - Example: Camera image showing the track ahead
+    - Can be fully observable (you see everything) or partially observable (you only see recent history)
 
 2. **Action (a)**: What the agent can do
-   - Example: `[steering_angle, throttle]` for an autonomous vehicle 
-   - Can be discrete (left/right/straight) or continuous (real-valued steering angle)
-
+    - Example: `[steering_angle, throttle]` for an autonomous vehicle 
+    - Can be discrete (left/right/straight) or continuous (real-valued steering angle)
+ 
 3. **Reward (r)**: Feedback signal indicating how good the current state-action pair is
-   - Example: `+1.0` for staying on track, `-10.0` for crashing, `+100.0` for completing a lap
-   - **Critical**: The reward function shapes what the agent learns!
+    - Example: `+1.0` for staying on track, `-10.0` for crashing, `+100.0` for completing a lap
+    - Critically, the reward function determines what the agent learns!
 
 4. **Policy (π)**: The agent's strategy - a function mapping states to actions
-   - Deterministic: `a = π(s)` (always same action for same state)
-   - Stochastic: `a ~ π(·|s)` (samples action from a probability distribution)
+    - Deterministic: `a = π(s)` (always same action for same state)
+    - Stochastic: `a ~ π(·|s)` (samples action from a probability distribution)
 
 5. **Value Functions**: Estimate how good states or actions are
-   - **V(s)**: Expected cumulative reward from state s following policy π
-   - **Q(s,a)**: Expected cumulative reward from taking action a in state s, then following π
+    - **V(s)**: Expected cumulative reward from state s following policy π
+    - **Q(s,a)**: Expected cumulative reward from taking action a in state s, then following π
 
 **The RL Loop:**
 
@@ -95,52 +95,30 @@ Once your simulation environment is ready, you can train a PPO policy to follow 
 
 ```bash
 cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py --num-envs 1 --num-steps 1000 --visualize --env-name donkey-roboracingleague-track-v0
+uv run python src/algorithms/ppo_pufferlib.py  \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
 ```
 
-> Note: There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options.
+> Note: to train faster, you can use `--num-envs 4` to use 4 environments in parallel. There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options: `uv run python src/algorithms/ppo_pufferlib.py --help`.
 
-```bash
-uv run python src/algorithms/ppo_pufferlib.py --help
-usage: ppo_pufferlib.py [-h] [--playback] [--model-path MODEL_PATH] [--num-episodes NUM_EPISODES] [--deterministic] [--stochastic]
-                        [--env-name ENV_NAME] [--num-envs NUM_ENVS] [--start-port START_PORT]
-                        [--backend {serial,multiprocessing,ray}] [--total-timesteps TOTAL_TIMESTEPS] [--learning-rate LEARNING_RATE]
-                        [--num-steps NUM_STEPS] [--device DEVICE] [--seed SEED] [--visualize]
-
-PPO training/playback with PufferLib
-
-options:
-  -h, --help            show this help message and exit
-  --playback            run playback mode instead of training
-  --model-path MODEL_PATH
-                        path to saved model checkpoint (required for playback)
-  --num-episodes NUM_EPISODES
-                        number of episodes to run in playback mode
-  --deterministic       use deterministic policy (mean action) in playback
-  --stochastic          use stochastic policy (sample actions) in playback
-  --env-name ENV_NAME
-  --num-envs NUM_ENVS
-  --start-port START_PORT
-  --backend {serial,multiprocessing,ray}
-  --total-timesteps TOTAL_TIMESTEPS
-  --learning-rate LEARNING_RATE
-  --num-steps NUM_STEPS
-  --device DEVICE
-  --seed SEED
-  --visualize           enable pygame visualization window
-```
-
-The available environments you can try are, although only the roboracingleague and circuitlaunch environments have been tested: 
+The environments you can try are:
 
 - donkey-roboracingleague-track-v0
 - donkey-avc-sparkfun-v0 
 - donkey-warehouse-v0
 - donkey-circuit-launch-track-v0
 
+> Note: Only the roboracingleague and circuitlaunch environments have been tested.
+
 You'll first see the simulator window open, then you'll see the visualization window open.
 
 - The simulator window shows a 3rd person view of the car.
 - The visualization window shows the car's camera view, the steering and throttle values, and the reward.
+
+    <iframe width="560" height="315" src="https://www.youtube.com/embed/jQLP7CrZ0cs?si=9bqciYiguTA6sfEl" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 As you train, the associated data will be saved in 3 folders within the `output` directory. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
 
@@ -150,11 +128,21 @@ As you train, the associated data will be saved in 3 folders within the `output`
 
 As the policy begins to train, launch tensorboard to view the training metrics:
 
+> Note: uv commands should be run outside the container
+
 ```bash
+cd ~/roboracer_ws/simulator
 uv run tensorboard --logdir ./output/tensorboard/ --host 0.0.0.0
 ```
 
 And open `http://localhost:6006` in your browser to view the training metrics.
+
+![rl_tensorboard](../img/rl_tensorboard.png)
+
+!!! success "Lab Notebook"
+   - Explore the available evaluation metrics and losses in tensorboard and record your observations in your lab notebook.
+   - Identify the most important losses and metrics, explain how they are related to the process of learning the policy.
+   - Watch training for a while and write down your observations of the policy's behavior.
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
@@ -175,8 +163,81 @@ Average SPS: 18
 ```
 
 !!! success "Lab Notebook"
-   - Paste the command you ran and the last few lines in the terminal into your lab notebook.
+   - Record the name of the machine you used and the command you ran to train the model.
+   - When training completes, record the last few lines in the terminal into your lab notebook.
 
+### 3. Improving the Policy
+
+#### Curriculum Learning
+
+When training the policy with the comma
+
+Curriculum learning is a technique that allows the policy to learn at different speeds, which can be useful for training policies that are sensitive to the speed of the car.
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --curriculum-learning \
+  --curriculum-initial-speed 0.25 \
+  --curriculum-target-speed 2.5 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
+
+#### Varying the starting position
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
+
+#### Reward Shaping
+
+There are two main components of the reward used for training the car:
+
+1. The speed reward
+2. The centering reward
+
+You can adjust these rewards in two ways. First, you can apply a linear transformation to the reward. For example, to make the centering reward twice as important than the speed reward, you would set:
+
+```bash
+  --reward-speed-weight 1.0 \
+  --reward-centering-weight 2.0 \
+```
+
+Secondly, you can adjust how the centering reward is calculated. Instead of just using the linear distance from the car's center to the centerline of the track, we can use a 5-point spline to define the reward. For example, if we set:
+
+```bash
+  --centering-setpoint-x 0.4 \
+  --centering-setpoint-y 0.7 \
+```
+
+#### Putting it all together
+
+```bash
+uv run python src/algorithms/ppo_pufferlib.py \
+  --curriculum-learning \
+  --curriculum-initial-speed 0.25 \
+  --curriculum-target-speed 2.5 \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0 \
+  --reward-speed-weight 1.0 \
+  --reward-centering-weight 2.0 \
+  --centering-setpoint-x 0.3 \
+  --centering-setpoint-y 0.8 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0
+```
 
 ### 2. Testing the Policy
 
