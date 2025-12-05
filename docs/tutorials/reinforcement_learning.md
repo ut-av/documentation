@@ -211,7 +211,7 @@ To give you an idea of how well your policy might perform, I trained a policy un
 <iframe width="560" height="315" src="https://www.youtube.com/embed/WLiWNv4UDfk?si=TKhrlkonwEgEoC5K" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 
-If you would like to replay this trained policy, download the model weights ([update_217.pt](../models/2025-12-03_15-56-49/update_217.pt)) to your `~/roboracer_ws/simulator/output/models/2025-12-03_15-56-49` folder (which you will need to create) and run the following command:
+If you would like to replay this trained policy, download the model weights ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) to your `~/roboracer_ws/simulator/output/models/2025-12-03_15-56-49` folder (which you will need to create) and run the following command:
 
 ```bash
 cd ~/roboracer_ws/simulator
