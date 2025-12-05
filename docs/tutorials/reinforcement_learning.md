@@ -94,15 +94,20 @@ First, setup the [simulation](../tools/simulation.md) environment on your comput
 Once your simulation environment is ready, you can train a PPO policy to follow the lane with the command:
 
 ```bash
-cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py  \
+cd ~/roboracer_ws/simulator
+uv run python src/algorithms/ppo_pufferlib.py \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0 \
   --num-envs 1 \
   --total-timesteps 2000000 \
   --visualize \
   --env-name donkey-roboracingleague-track-v0
 ```
 
-> Note: to train faster, you can use `--num-envs 4` to use 4 environments in parallel. There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options: `uv run python src/algorithms/ppo_pufferlib.py --help`.
+> Note that while the total timesteps is set to 2M, you can stop the training when the policy achieves the desired level of performance.
+
+> Note: to train faster, you can try use `--num-envs 4` to use 4 environments in parallel. There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options: `uv run python src/algorithms/ppo_pufferlib.py --help`.
 
 The environments you can try are:
 
@@ -118,7 +123,17 @@ You'll first see the simulator window open, then you'll see the visualization wi
 - The simulator window shows a 3rd person view of the car.
 - The visualization window shows the car's camera view, the steering and throttle values, and the reward.
 
-    <iframe width="560" height="315" src="https://www.youtube.com/embed/jQLP7CrZ0cs?si=9bqciYiguTA6sfEl" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    As the model trains, you should see the performance of the car improve. For example, here is my car at step 37:
+
+    ```
+    Update 37/97 | Step 75776 | SPS: 19
+      CTE: 2.364 | Speed: 2.91 | Collisions: 0.00%
+      Termination: off_track: 4 | car_fully_crossed: 2
+      PG Loss: -0.0851 | V Loss: 120.2045
+      Entropy: 1.5089 | KL: 0.7787
+    ```
+
+    <iframe width="560" height="315" src="https://www.youtube.com/embed/f5kQBD96aVg?si=_RiXFX5RnAk4ik_y" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 As you train, the associated data will be saved in 3 folders within the `output` directory. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
 
@@ -139,6 +154,10 @@ And open `http://localhost:6006` in your browser to view the training metrics.
 
 ![rl_tensorboard](../img/rl_tensorboard.png)
 
+You'll also be able to view the videos of the car in tensorboard:
+
+![rl_tensorboard_videos](../img/rl_tensorboard_videos.png)
+
 !!! success "Lab Notebook"
    - Explore the available evaluation metrics and losses in tensorboard and record your observations in your lab notebook.
    - Identify the most important losses and metrics, explain how they are related to the process of learning the policy.
@@ -146,58 +165,87 @@ And open `http://localhost:6006` in your browser to view the training metrics.
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
-When training completes, you'll see something like the following in your terminal:
-
-```bash
-Update 487/488 | Step 997376 | SPS: 18
-  PG Loss: -0.0928 | V Loss: 2601.1689
-  Entropy: 0.0044 | KL: 4.8266
-Update 488/488 | Step 999424 | SPS: 18
-  PG Loss: -0.0772 | V Loss: 1803.9480
-  Entropy: -0.0298 | KL: 1.8249
-
-Saved final model to ./output/models/2025-11-07_16-39-57/ppo_donkey_final.pt
-
-Training complete! Total time: 55028.61s
-Average SPS: 18
-```
-
 !!! success "Lab Notebook"
    - Record the name of the machine you used and the command you ran to train the model.
-   - When training completes, record the last few lines in the terminal into your lab notebook.
+   - As training progresses, record your observations of the policy's behavior in your lab notebook.
 
-### 2. Testing the Policy
+#### Resuming Training
 
-Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder:
+If you are satisfied with the performance of the policy, you can stop the training. Or if you stop training and want to resume later, you can use the same command, but also include the `--model-path` flag with the checkpoint to resume training from that checkpoint, for example:
 
 ```bash
-cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-roboracingleague-track-v0
+cd ~/roboracer_ws/simulator
+uv run python src/algorithms/ppo_pufferlib.py \
+  --random-spawn \
+  --random-spawn-max-cte-offset 0.8 \
+  --random-spawn-max-rotation-offset 10.0 \
+  --num-envs 1 \
+  --total-timesteps 2000000 \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0 \
+  --model-path ./output/models/2025-12-03_15-56-49/update_217.pt
 ```
 
-> Note: be sure to use the `--env-name donkey-roboracingleague-track-v0` flag, which matches the environment name you used in training to see how well your policy performs with the "in distribution" environment.
+You'll notice that when you resume training, a new run folder is created corresponding to the time at which the run was started. The model checkpoints and tensorboard logs are also saved in the new run folder. Be sure to write down a note with both the old run name (2025-12-03_15-56-49) and the new run name (2025-12-04_10-03-27) and the associated training commands so that someone else could reproduce your results.
 
-Once the 10 runs complete, you'll see something like the following in your terminal:
+```bash
+============================================================
+Starting PPO training with PufferLib
+============================================================
+Total timesteps: 2000000
+Num environments: 1
+Steps per rollout: 2048
+Batch size: 2048
+Minibatch size: 64
+Device: cuda
+Tensorboard logs: ./output/tensorboard/2025-12-04_10-03-27
+Model checkpoints: ./output/models/2025-12-04_10-03-27
+============================================================
+```
+
+
+#### Replaying a Pretrained Policy
+
+To give you an idea of how well your policy might perform, I trained a policy until around step 200 and the car was able to make a complete lap:
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/WLiWNv4UDfk?si=TKhrlkonwEgEoC5K" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+
+If you would like to replay this trained policy, download the model weights ([update_217.pt](../models/2025-12-03_15-56-49/update_217.pt)) to your `~/roboracer_ws/simulator/output/models/2025-12-03_15-56-49` folder (which you will need to create) and run the following command:
+
+```bash
+cd ~/roboracer_ws/simulator
+uv run python src/algorithms/ppo_pufferlib.py \
+  --playback \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0 \
+  --model-path ./output/models/2025-12-03_15-56-49/update_217.pt
+```
+
+You'll see a summary of the performance once all 10 playback episodes are complete.
 
 ```bash
 ============================================================
 PLAYBACK COMPLETE - AGGREGATE STATISTICS
 ============================================================
 Total Episodes: 10
-Total Steps: 2259
-Total Time: 114.47s
+Total Steps: 3915
+Total Time: 197.25s
 Average SPS: 19
 ============================================================
 
 Lap Performance:
-  Total Laps Completed: 0
-  Avg Laps per Episode: 0.00
-  Episodes with Laps: 0/10
+  Total Laps Completed: 2
+  Avg Laps per Episode: 0.20
+  Episodes with Laps: 1/10
+  Best Lap Time: 28.71s
+  Mean Lap Time: 28.71s ± 0.00s
+  Worst Lap Time: 28.71s
 
 Driving Performance:
-  Cross-Track Error: Mean=10.063, Std=0.047, Min=10.022, Max=10.165
-  Speed: Mean=1.38, Std=0.03, Min=1.34, Max=1.41
-  Forward Velocity: Mean=1.39, Std=0.03
+  Cross-Track Error: Mean=1.767, Std=0.774, Min=0.216, Max=2.266
+  Speed: Mean=1.67, Std=0.91, Min=0.00, Max=2.65
+  Forward Velocity: Mean=1.68, Std=0.92
 
 Collision Statistics:
   Collision Rate: 0.0%
@@ -205,17 +253,39 @@ Collision Statistics:
 ============================================================
 ```
 
+### 2. Testing the Policy
+
+Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder and ppo_donkey_final.pt with the model checkpoint you want to test:
+
+```bash
+cd ~/simulator
+uv run python src/algorithms/ppo_pufferlib.py \
+  --playback \
+  --visualize \
+  --env-name donkey-roboracingleague-track-v0 \
+  --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
+```
+
+> Note: be sure to use the `--env-name donkey-roboracingleague-track-v0` flag, which matches the environment name you used in training to see how well your policy performs with the "in distribution" environment.
+
+Once the 10 runs complete, you'll see something like the following in your terminal:
+
 !!! success "Lab Notebook"
    - Observe how well your policy performs with the "in distribution" environment.
    - Record the training command and the evaluation command in your lab notebook.
    - Following this, in a "results" section, record your subjective observations of the policy's performance.
    - Include a screenshot from the run
 
+
 Now, test how well your policy performs in an environment that it was _not_ trained on, by running: 
 
 ```bash
 cd ~/simulator
-uv run python src/algorithms/ppo_pufferlib.py --playback --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt --visualize --env-name donkey-circuit-launch-track-v0
+uv run python src/algorithms/ppo_pufferlib.py \
+  --playback \
+  --visualize \
+  --env-name donkey-circuit-launch-track-v0 \
+  --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
 ```
 
 !!! success "Lab Notebook"
@@ -225,6 +295,8 @@ uv run python src/algorithms/ppo_pufferlib.py --playback --model-path ./output/m
    - Include a screenshot from the run
 
 ### 3. Improving the Policy
+
+Many different techniques can be used to improve the policy. Here are a few examples:
 
 #### Curriculum Learning
 
@@ -243,6 +315,8 @@ uv run python src/algorithms/ppo_pufferlib.py \
 
 #### Varying the starting position
 
+> This strategy is included in the default training command as its necessary to learn a reasonablly performant policy.
+
 ```bash
 uv run python src/algorithms/ppo_pufferlib.py \
   --random-spawn \
@@ -256,47 +330,204 @@ uv run python src/algorithms/ppo_pufferlib.py \
 
 #### Reward Shaping
 
-There are two main components of the reward used for training the car:
+> Note: The reward calculation is defined in `src/gym_donkeycar/envs/donkey_sim.py`. Feel free to use the flags here or directly modify the reward calculation in the source code.
 
-1. The speed reward
-2. The centering reward
+The default reward calulation encourages the robot to move quickly and stay close to the centerline of the track, which we call Cross Track Error (CTE). The reward is calculated as the product of the speed reward and the CTE reward:
 
-You can adjust these rewards in two ways. First, you can apply a linear transformation to the reward. For example, to make the centering reward twice as important as the speed reward, you would set:
+```python
+reward = (1.0 - |CTE|/max_cte) * speed_reward
+```
+
+Alternatively, you can change the reward from the product of the speed reward and the CTE reward to a linear combination of the reward elements. This is done by setting the `--reward-lin-combination` flag and the weights of the reward elements. For example, to make the centering reward twice as important as the speed reward, you would set:
 
 ```bash
+  --reward-lin-combination \
   --reward-speed-weight 1.0 \
   --reward-centering-weight 2.0 \
 ```
 
-Secondly, you can adjust how the centering reward is calculated. Instead of just using the linear distance from the car's center to the centerline of the track, we can use a 5-point spline to define the reward. For example, if we set:
+There are other elements of the reward you can change.
+
+- **Cross Track Error (CTE)**
+
+You can try to adjust how the CTE error is calculated. Instead of just using the linear distance from the car's center to the centerline of the track, we can use a 5-point spline to define the reward. For example, if we set:
 
 ```bash
   --centering-setpoint-x 0.4 \
   --centering-setpoint-y 0.7 \
 ```
 
-#### Putting it all together
+This will keep the reward high close to the centerline of the track, but make it drop off more quickly as the car moves further away from the centerline.
 
-```bash
-uv run python src/algorithms/ppo_pufferlib.py \
-  --curriculum-learning \
-  --curriculum-initial-speed 0.25 \
-  --curriculum-target-speed 2.5 \
-  --random-spawn \
-  --random-spawn-max-cte-offset 0.8 \
-  --random-spawn-max-rotation-offset 10.0 \
-  --reward-speed-weight 1.0 \
-  --reward-centering-weight 2.0 \
-  --centering-setpoint-x 0.3 \
-  --centering-setpoint-y 0.8 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
-```
+- **Reward Distance**
+
+`--reward-distance-weight` controls the weight of the distance reward. A higher weight will increase the reward when the car travels further down the track.
+
+- **Done Penalty**
+
+`--reward-done-penalty` controls the penalty when the car collides with the track or goes off the track. A higher penalty will make the car avoid collisions and going off the track.
+ 
+#### Performing Smoother Actions
+
+You can enable action smoothing to prevent the car from making jerky movements. This is useful for transferring the policy to the real world.
+
+- `--action-smoothing`: Enable action smoothing (default: False).
+- `--action-smoothing-sigma`: Controls the smoothness of the actions. A higher value will make the actions smoother. (default: 1.0)
+- `--action-history-len`: The number of past actions to use for smoothing. (default: 120)
+- `--min-throttle`: The minimum throttle value to apply. (default: 0.0)
 
 !!! success "Lab Notebook"
-   - Observe your new policy and record your subjective observations of the policy's performance.
+   - Run another training run using some of the options above.
+   - Record the training command.
+   Observe your new policy and record your subjective observations of the policy's performance.
    - Has it improved? If so, how?
    - Does it generalize to an out-of-distribution environment?
    - How could you improve it further?
+
+
+## Troubleshooting
+
+- **Missing display**
+
+If you see a parsing error, like this:
+
+```
+[docker]:ntsoi@thor:~/roboracer_ws/simulator$ uv run python src/algorithms/ppo_pufferlib.py --random-spawn --random-spawn-max-cte-offset 0.8 --random-spawn-max-rotation-offset 10.0 --num-envs 1 --total-timesteps 200000000 --visualize --env-name donkey-roboracingleague-track-v0
+/home/ntsoi/.venv/lib/python3.14/site-packages/torch/cuda/__init__.py:63: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+Creating 1 parallel environments...
+Random spawn enabled: lateral offset ±0.8m, rotation offset ±10.0°
+Reward weights: speed=1.0, centering=1.0, distance=0.0
+Done penalty: -1.0
+Reward linear combination: False
+Centering reward setpoints: x=0.3, y=0.8
+Launching simulator with command:
+  ./simulator/build/linux/sim.x86_64 --scene roboracingleague_1 --port 9091 --host 0.0.0.0 -logfile -
+Simulator process started (PID: 134)
+Logging simulator output to: /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
+Traceback (most recent call last):
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 1061, in <module>
+    main()
+    ~~~~^^
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 1051, in main
+    trainer = PPOTrainer(config)
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 385, in __init__
+    self.envs = make_vectorized_env(
+                ~~~~~~~~~~~~~~~~~~~^
+        env_name=config.env_name,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        env_config=env_config,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 194, in make_vectorized_env
+    vecenv = pufferlib.vector.make(
+        env_creators,
+    ...<3 lines>...
+        num_envs=num_envs,
+    )
+  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/vector.py", line 708, in make
+    return backend(env_creators, env_args, env_kwargs, num_envs, **kwargs)
+  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/vector.py", line 61, in __init__
+    self.driver_env = env_creators[0](*env_args[0], **env_kwargs[0])
+                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 173, in make_env
+    return pufferlib.emulation.GymnasiumPufferEnv(env_creator=env_creator, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/emulation.py", line 143, in __init__
+    self.env = make_object(env, env_creator, env_args, env_kwargs)
+               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/emulation.py", line 443, in make_object
+    return object_creator(*creator_args, **creator_kwargs)
+  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 167, in env_creator
+    env = start_sim(env_name=env_name, port=port, conf=conf)
+  File "/home/ntsoi/roboracer_ws/simulator/src/utils/sim_starter.py", line 314, in start_sim
+    proc, port = launch_simulator(scene=scene, sim_path=sim_path, port=port, debug=debug)
+                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ntsoi/roboracer_ws/simulator/src/utils/sim_starter.py", line 233, in launch_simulator
+    line = proc.stdout.readline()
+  File "<frozen codecs>", line 325, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf6 in position 78: invalid start byte
+[W1202 18:31:44.236492559 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
+```
+
+Then, check the log file, like so:
+
+```bash
+[docker]:ntsoi@thor:~/roboracer_ws/simulator$ cat  /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=4194304"
+    "memorysetup-bucket-allocator-block-count=1"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=4194304"
+    "memorysetup-profiler-bucket-allocator-block-count=1"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=4194304"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+Processor: AMD Ryzen 9 9950X 16-Core Processor, 32 core(s) @ 5582 MHz
+Available Memory: 126444 MB
+Linux Kernel and distribution: Linux 6.14 Ubuntu 22.04 64bit
+System Language: C
+System has not been booted with systemd as init system (PID 1). Can't operate.
+Failed to connect to bus: Host is down
+Keyboard Layout: default
+error: XDG_RUNTIME_DIR not set in the environment.
+Selected window backend: (null)
+Mono path[0] = '/home/ntsoi/roboracer_ws/simulator/simulator/build/linux/sim_Data/Managed'
+Mono config path = '/home/ntsoi/roboracer_ws/simulator/simulator/build/linux/sim_Data/MonoBleedingEdge/etc'
+Found 4 interfaces on host : 0) 10.254.254.1 1) 10.155.149.24 2) 172.17.0.1 3) 10.2.0.85
+Player connection [136335384637312]  Target information:
+
+Player connection [136335384637312]  * "[IP] 10.254.254.1 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
+
+Player connection [136335384637312]  * "[IP] 10.155.149.24 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
+
+Player connection [136335384637312]  * "[IP] 172.17.0.1 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
+
+Player connection [136335384637312]  * "[IP] 10.2.0.85 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
+
+Player connection [136335384637312] Started UDP target info broadcast (1) on [225.0.0.222:54997].
+
+Input System module state changed to: Initialized.
+Error getting num native displays: Video subsystem has not been initialized
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+PlayerPrefs - Creating folder: /home/ntsoi/.config/unity3d/Autonomous Mobile Robotics Laboratory (AMRL)_
+PlayerPrefs - Creating folder: /home/ntsoi/.config/unity3d/Autonomous Mobile Robotics Laboratory (AMRL)_/Roboracer Simulator
+Unable to load player prefs
+Error getting num native displays: Video subsystem has not been initialized
+Desktop is 0 x 0 @ 0 Hz
+error: XDG_RUNTIME_DIR not set in the environment.
+Error creating MainPlayerWindow: No available video device
+```
+
+To fix the error "no available video device", you need to set the `DISPLAY` environment variable to the display of your host machine. For example:
+
+```bash
+[docker]:ntsoi@thor:~/roboracer_ws/simulator$ export DISPLAY=:1
+```

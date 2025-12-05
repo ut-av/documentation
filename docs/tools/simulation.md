@@ -35,6 +35,8 @@ cd ~/roboracer_ws
 ./scripts/checkout.sh
 ```
 
+> Note: this will checkout the latest ROS code and download a copy of the simulator binary that will run inside the docker container.
+
 4. Build the docker container:
 
 ```bash
@@ -63,13 +65,13 @@ vnc
 rviz2
 ```
 
-### Setup the Simulator
+### Launch the Simulator
 
-Clone the simulator repo into the `~/roboracer_ws` directory.
+Run the simulator tmux config:
 
 ```bash
-cd ~/roboracer_ws
-git clone https://github.com/ut-av/simulator.git
+cd ~/roboracer_ws/tmux/sim_teleop
+tmuxinator
 ```
 
 ### (Optional) Setup Unity
@@ -80,12 +82,19 @@ If you want to modify the simulator, you will need to setup Unity.
 
 2. Create a free Unity account if you do not already have one. Login to Unity Hub
 
-3. Open the simulator project in Unity Hub
+3. Clone the simulator repo into the `~/roboracer_ws` directory.
+
+```bash
+cd ~/roboracer_ws
+git clone https://github.com/ut-av/simulator.git
+```
+
+4. Open the simulator project in Unity Hub
 
 - Click "Add", "Add project from disk", then choose the directory "~/simulator/simulator/unity"
 
 - When prompted, Install the latest LTS version of Unity.
 
-4. Wait for the the unity editor to download and install.
+5. Wait for the the unity editor to download and install.
 
-5. Open the simulator project in Unity Hub by double clicking the project named "unity" in the "Projects" tab of the Unity editor.
+6. Open the simulator project in Unity Hub by double clicking the project named "unity" in the "Projects" tab of the Unity editor.
