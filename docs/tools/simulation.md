@@ -11,7 +11,7 @@ First we will setup the docker container to run ROS2. Then, we will install the 
 
 ### Setup ROS2 in Docker
 
-> We'll use the docker container to run ROS2 commands. In order to allow graphical programs to run inside the container, we'll use a [TurboVNC server](https://turbovnc.org/) inside the container.
+> We'll use the docker container to run ROS2 commands. In order to allow graphical programs to run inside the container, we'll use a [TurboVNC server](turbovnc.md) inside the container.
 
 ```bash
 ./container shell
@@ -19,7 +19,7 @@ First we will setup the docker container to run ROS2. Then, we will install the 
 
 1. Install [Docker](docker.md) on your computer, if you haven't already.
 
-> NOTE: Verify docker is working in your terminal by running `docker --version`. On 
+> NOTE: Verify docker is working in your terminal by running `docker --version`.
 
 2. Clone the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository. To your home directory:
 

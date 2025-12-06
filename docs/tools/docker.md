@@ -81,6 +81,16 @@ You should see something like:
 Docker version 29.1.2, build 890dcca
 ```
 
+Finally, you need to change the credential manager. In a WSL terminal, edit the file `~/.docker/config.json`, delete any line that sets "credsStore" to "wincred" or "desktop" and save the file. Your file should look like this:
+
+```json
+{
+    "auths": {},
+    "credsStore": ""
+}
+```
+
+
 Docker is installed and you're ready to go!
 
 ### Linux

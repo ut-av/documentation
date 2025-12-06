@@ -71,7 +71,6 @@ nav:
     - Git: tools/git.md
     - Python: tools/python.md
     - Vim: tools/vim.md
-    - VNC: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md
     - GUI: tools/gui.md

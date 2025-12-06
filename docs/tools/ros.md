@@ -20,7 +20,12 @@ git clone https://github.com/ut_av/roboracer_ws.git
 # navigate to the roboracer_ws directory
 cd roboracer_ws
 
+# checkout the workspace src code
+./scripts/checkout.sh
+
 # build the docker image
+# NOTE! This will take a long time the first time you run it
+# However, you only need to build the container once
 ./container build
 
 # enter the container

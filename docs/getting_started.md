@@ -8,6 +8,7 @@ This section provides instructions on how to set up your computer for developmen
 - [WireGuard](tools/wireguard.md): A modern VPN solution that allows you to securely connect to the FRI network from anywhere.
 - [SSH](tools/ssh.md): A secure protocol for connecting to remote machines, essential for accessing your robot car remotely.
 - [Git](tools/git.md): A version control system that helps you manage changes to your code and collaborate with others.
+- [VNC](tools/vnc.md): A remote desktop protocol that allows you to connect to the simulator or car remotely.
 - [Foxglove Studio](tools/foxglove.md): A visualization tool for robotics data that allows you to monitor and debug sensor data and robot states.
 - [VSCode](tools/vscode.md): A popular code editor that supports a wide range of programming languages and extensions.
 > Students can sign up for a free [GitHub Student Developer Pack](https://education.github.com/pack) to access various development tools and services at no cost. Importantly, this includes free access to [Copilot Pro](https://github.com/github-copilot/free_signup).
