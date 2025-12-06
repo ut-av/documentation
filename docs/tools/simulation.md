@@ -11,7 +11,7 @@ First we will setup the docker container to run ROS2. Then, we will install the 
 
 ### Setup ROS2 in Docker
 
-> We'll use the docker container to run ROS2 commands. In order to allow graphical programs to run inside the container, we'll use a [TurboVNC server](turbovnc.md) inside the container.
+> We'll use the docker container to run ROS2 commands. In order to allow graphical programs to run inside the container, we'll use a [TurboVNC server](vnc.md) inside the container.
 
 ```bash
 ./container shell
@@ -55,7 +55,7 @@ cd ~/roboracer_ws
 vnc
 ```
 
-7. Download and install the [TurboVNC viewer](https://turbovnc.org/) on your computer.
+7. Download and install the [TurboVNC viewer](vnc.md) on your computer.
 
 8. Open TurboVNC and connect to the vnc server running locally on your computer, inside the docker container at `localhost:5909`.
 
