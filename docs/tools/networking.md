@@ -55,7 +55,7 @@ Add the following lines to your `/etc/hosts` file:
 
 This will allow you to connect to your car using its hostname (e.g., `orin03`) instead of its IP address (e.g., `10.1.0.103`). Anywhere you would use the IP address of the car, you can now use the hostname instead.
 
-> For more details, see the instructions in [Configuring Your Computer](../configure_your_computer.md) to set this up.
+> For more details, see the instructions in [Getting Started](../getting_started.md) to set this up.
 
 
 

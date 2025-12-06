@@ -12,7 +12,11 @@ This section provides instructions on how to set up your computer for developmen
 - [VSCode](tools/vscode.md): A popular code editor that supports a wide range of programming languages and extensions.
 > Students can sign up for a free [GitHub Student Developer Pack](https://education.github.com/pack) to access various development tools and services at no cost. Importantly, this includes free access to [Copilot Pro](https://github.com/github-copilot/free_signup).
 
+## Install Docker
 
+In order to run the ROS, the car software stack, and the simulator, you need to have Docker installed on your computer. Follow the instructions below based on your operating system.
+
+Follow the [Docker installation guide](tools/docker.md) to set up Docker on your computer.
 
 ## Install ROS 2
 
@@ -20,31 +24,10 @@ In order to develop and run software for the Autonomous Driving Platform, you ne
 
 Follow the [ROS 2 installation guide](tools/ros.md) to set up ROS 2 Humble on your computer.
 
-## Setup Your Hosts File
+## Network Configuration
 
-This will allow you to SSH into your car using a simple hostname instead of an IP address.
+Read the [Network Configuration](tools/networking.md) guide to set up your computer to connect to your car by name. Then, configure [Wireguard](tools/wireguard.md) and [SSH](tools/ssh.md) to connect to your car.
 
-> For more details on networking concepts, refer to the [Networking Basics](tools/networking.md) guide.
+## Test the simulator
 
-Edit your computer's `/etc/hosts` file and add the lines:
-
-```
-10.1.0.101   orin01
-10.1.0.102   orin02
-10.1.0.103   orin03
-10.1.0.104   orin04
-10.1.0.105   orin05
-10.1.0.106   orin06
-10.1.0.107   orin07
-10.1.0.108   orin08
-10.1.0.109   orin09
-10.1.0.110   orin10
-10.1.0.111   orin11
-10.1.0.112   orin12
-10.1.0.113   orin13
-10.1.0.114   orin14
-```
-
-## Start Using the Platform
-
-Now that you've configured your computer, start on [the tutorials](tutorials/index.md) to begin working with the Autonomous Driving Platform!
+Now that you've configured your computer, test the [simulator](tools/simulation.md) to ensure that everything is working correctly.

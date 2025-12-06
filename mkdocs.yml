@@ -34,7 +34,7 @@ theme:
     - navigation.footer
 nav:
   - Home: index.md
-  - Getting Started: configure_your_computer.md
+  - Getting Started: getting_started.md
   - Tutorials:
     - Overview: tutorials/index.md
     - Intro to Car Hardware: tutorials/intro_car_hardware.md
