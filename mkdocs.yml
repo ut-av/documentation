@@ -60,6 +60,7 @@ nav:
     - Overview: tools/index.md
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
+    - Docker: tools/docker.md
     - Simulation: tools/simulation.md
     - Foxglove Studio: tools/foxglove.md
     - Networking Basics: tools/networking.md
@@ -73,6 +74,8 @@ nav:
     - VNC: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md
+    - GUI: tools/gui.md
+    - RoboStack: tools/robostack.md
 
 extra_javascript:
   - javascripts/mathjax.js

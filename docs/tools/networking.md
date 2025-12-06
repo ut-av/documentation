@@ -20,7 +20,7 @@ A device can have multiple IP addresses. For example, your car will have a WiFi 
 
 A hostname is a human-readable label assigned to a specific IP address. The process of translating a hostname to an IP address is called DNS resolution. Hostnames are easier to remember than IP addresses, making it more convenient for users to connect to devices on a network.
 
-> Note: the first step in the DNS resolution process is to check the local `/etc/hosts` file on your computer. This file can be edited to map hostnames to IP addresses manually. See [Configuring Your Computer](../configure_your_computer.md) for instructions on setting this up for your car.
+> Note: the first step in the DNS resolution process is to check the local `/etc/hosts` file on your computer. This file can be edited to map hostnames to IP addresses manually. See [Configuring Your Computer](../getting_started.md) for instructions on setting this up for your car.
 
 ## What is a VPN?
 

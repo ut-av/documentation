@@ -299,7 +299,7 @@ MAP=track tmuxinator
 
 Once the nodes are running, connect to the car using the TurboVNC Client:
 
-![TurboVNC Client](../../img/turbo_vnc.png)
+![TurboVNC Client](../img/turbo_vnc.png)
 
 You should see an `rviz2` window when you connect to the car via TurboVNC. 
 

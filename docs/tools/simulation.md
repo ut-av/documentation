@@ -17,9 +17,9 @@ First we will setup the docker container to run ROS2. Then, we will install the 
 ./container shell
 ```
 
-1. Install [Docker](../docker.md) on your computer, if you haven't already.
+1. Install [Docker](docker.md) on your computer, if you haven't already.
 
-> NOTE: Verify docker is working in your terminal by running `docker --version`.
+> NOTE: Verify docker is working in your terminal by running `docker --version`. On 
 
 2. Clone the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository. To your home directory:
 

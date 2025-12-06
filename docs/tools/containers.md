@@ -6,7 +6,7 @@ Why use a container? Typically, when software is developed, it relies on specifi
 
 ## Using the Autonomous Driving Container
 
-The Autonomous Driving Platform provides a simple wrapper on the popular [Docker](https://www.docker.com/) containerization. The provided `./container` script is in the `~/roboracer_ws`. Prior to running any shell command related to the Autonomous Driving Platform, you should first start the container by running:
+The Autonomous Driving Platform provides a simple wrapper on the popular [Docker](docker.md) containerization. The provided `./container` script is in the `~/roboracer_ws`. Prior to running any shell command related to the Autonomous Driving Platform, you should first start the container by running:
 
 ```bash
 cd ~/roboracer_ws

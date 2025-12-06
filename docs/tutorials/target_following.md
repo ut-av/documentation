@@ -98,4 +98,4 @@ class LaneError(Node):
 ## Wrap-Up
 Document tuned gains, update the launch file, and store datasets for future learning-based comparisons.
 
-**Next Tutorial:** Continue with [Data Collection for Imitation Learning](data_collection_track_drive.md).
+**Next Tutorial:** Continue with [Data Collection for Imitation Learning](imitation_learning.md).

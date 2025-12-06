@@ -8,7 +8,7 @@ The Robot Operating System (ROS) is a flexible framework for writing robot softw
 
 The recommended way to install ROS2 is to use the [roboracer_ws](#install-ros-2) repository, which has tools for building and running a ROS2 workspace inside a Docker container.
 
-> Note: If you are using a Windows machine, first install [Docker and WSL2](tools/docker.md). Then, run the following commands inside the WSL2 terminal:
+> Note: If you are using a Windows machine, first install [Docker and WSL2](docker.md). Then, run the following commands inside the WSL2 terminal:
 
 ```bash
 # navigate to the home directory
