@@ -20,6 +20,7 @@ First we will setup the docker container to run ROS2. Then, we will install the 
 1. Install [Docker](docker.md) on your computer, if you haven't already.
 
 > NOTE: Verify docker is working in your terminal by running `docker --version`.
+> If you get an error, ensure docker is installed, and if using MacOS or Windows, ensure that the Docker Desktop app is running.
 
 2. Clone the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository. To your home directory:
 
@@ -65,9 +66,20 @@ vnc
 rviz2
 ```
 
+### Build the ROS workspace
+
+Enter the container and build the ROS workspace:
+
+```bash
+./container shell
+make
+```
+
 ### Launch the Simulator
 
 Run the simulator tmux config:
+
+> Note: install [tmuxinator](tmux.md#tmuxinator) first, if you haven't already.
 
 ```bash
 cd ~/roboracer_ws/tmux/sim_teleop

@@ -26,7 +26,20 @@ Entering command mode is done by pressing `Ctrl + b` (the default prefix key), f
 
 ## tmuxinator
 
+### Installation
+
+Install `tmuxinator` on Ubuntu (natively or in WSL) with the command `sudo apt install -y tmuxinator` or on macOS with `brew install tmuxinator`.
+
+Also, configure `tmux` to use your mouse by editing `~/.tmux.conf`:
+
+```bash
+set -g mouse on
+```
+
+### Usage
+
 Tmuxinator allows you to define multiple commands to be run in one tmux session in a YAML file. This file specifies the layout of your tmux session, including the number of panes, their sizes, and the commands to run in each pane.
+
 
 To start a tmuxinator session, navigate to the directory containing the `.tmuxinator.yml` file and run the command:
 
