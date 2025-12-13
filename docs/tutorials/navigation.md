@@ -49,29 +49,47 @@ When tmux launches, the left pane will contain instructions. The steps described
 This calibration step will find the servo position that makes the car drive perfectly straight.
 
 **Process:**
+
 1. Accept the dialog confirmation and then hold the `R1` button. The car will drive forward at 1 m/s for 5 seconds
+
 2. Use the LEFT JOYSTICK (horizontal) to keep the car going straight
+
 3. The script records how much steering correction you apply
+
 4. After each run, the script shows your average correction and adjusts the offset
+
 5. Repeat until your average correction is near zero (< 0.6 degrees)
 
 **How to Control:**
+
 - **Left stick horizontal (left/right):** Apply steering corrections
+
 - Use **small, smooth movements** to keep the car tracking straight
+
 - **DO NOT press any buttons** during the test (triggers emergency stop)
+
 - Imagine you're actively driving to keep it on a straight line
 
 **Tips:**
+
 - Use a long, straight line on the floor as reference (tape, hallway edge, etc.)
+
 - Focus on keeping the car centered on the line
+
 - Don't overcorrect - small adjustments work best
+
 - The script will tell you the average correction angle after each run
+
 - After 2-3 iterations, the car should need minimal correction
 
 **What the Script Reports:**
+
 - Average correction angle (should converge toward 0°)
+
 - Standard deviation (how consistent your corrections were)
+
 - Maximum correction (peak steering input during the run)
+
 - Number of samples collected (~250 for a 5-second run)
 
 **Expected Result:** `steering_angle_to_servo_offset` between 0.4 and 0.6
@@ -91,22 +109,35 @@ The final line in the vesc driver output should say `Connected to VESC with firm
 This step will allow you to verify the relationship between steering angle and turn radius.
 
 **Process:**
+
 1. The car will make a full LEFT turn
+
 2. After the turn, measure the DIAMETER of the circle it traced
+
 3. Enter the diameter in meters
+
 4. The car will then make a full RIGHT turn
+
 5. Measure and enter the diameter again
 
 **How to Measure:**
+
 - Mark the starting point before the turn
+
 - After the turn, measure across the widest part of the circle
+
 - Use a measuring tape for accuracy
+
 - Typical diameter: 2-4 meters
 
 **Tips:**
+
 - Clear obstacles from the turning area
+
 - The car needs ~3-4 meters diameter space
+
 - If the car doesn't complete a full circle in 15 seconds, that's OK
+
 - Measure where the tires touched the ground
 
 **Expected Result:** `steering_angle_to_servo_gain` around -0.9 to -1.1
@@ -126,13 +157,19 @@ The final line in the vesc driver output should say `Connected to VESC with firm
 This step will find the minimum motor command needed to overcome friction.
 
 **Process:**
+
 1. The car will gradually increase motor power
+
 2. The script monitors when the car starts moving
+
 3. This happens automatically - just watch for safety
 
 **What to Watch:**
+
 - The car should remain stationary initially
+
 - Then begin to creep forward slowly
+
 - Be ready to press a joystick button if needed
 
 **Expected Result:** `speed_to_erpm_offset` between 150 and 400
@@ -152,20 +189,31 @@ The final line in the vesc driver output should say `Connected to VESC with firm
 This step will calibrate the relationship between velocity commands and actual speed.
 
 **Process:**
+
 1. The car will drive at 0.5 m/s, 1.0 m/s, and 2.0 m/s
+
 2. Each test runs for 5 seconds
+
 3. The script calculates distance from odometry
+
 4. You can optionally measure actual distance with tape measure
 
 **For Best Accuracy:**
+
 - Mark a starting line
+
 - Mark lines at 1m, 2m, 3m, 4m, 5m, 10m
+
 - Watch which line the car reaches
+
 - Enter the actual distance when prompted
 
 **Tips:**
+
 - The odometry-based measurement is usually sufficient
+
 - Manual measurement improves accuracy by 5-10%
+
 - A straight hallway or parking space works well
 
 **Expected Result:** `speed_to_erpm_gain` around 5000-6000 (depends on gearing)
