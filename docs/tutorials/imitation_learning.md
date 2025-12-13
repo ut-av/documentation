@@ -10,6 +10,10 @@ This tutorial will guide you through the process of training an imitation learni
 3. Train a neural network to imitate the behavior of the expert.
 4. Deploy the trained network on the autonomous vehicle and evaluate the policy's behavior.
 
+## Prerequisites
+
+- Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working.
+
 
 ## Learning Objectives
 - Students can collect a dataset of expert driving demonstrations suitable for training a policy.

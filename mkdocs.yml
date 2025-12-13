@@ -41,7 +41,6 @@ nav:
     - Building Robots in Teams: tutorials/building_robots_in_teams.md
     - Camera Calibration and LiDAR Projection: tutorials/camera_lidar_projection.md
     - Navigation: tutorials/navigation.md
-    - Target Following: tutorials/target_following.md
     - Imitation Learning: tutorials/imitation_learning.md
     - Reinforcement Learning: tutorials/reinforcement_learning.md
   - Hardware:
