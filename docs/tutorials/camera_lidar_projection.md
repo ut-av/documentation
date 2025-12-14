@@ -45,11 +45,18 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 > Wait up to 15 seconds for the camera node to initialize and start publishing images.
 
 ### 3. Collect Calibration Views
-1. Watch the calibration GUI and move the checkerboard across the field of view.
-    ![Calibration Start](../img/calibration_start.jpg)
-2. Tilt the board, vary its distance, and reach all image corners. The progress bars above the **Calibrate** button will turn green once enough diverse samples are captured.
+
+Connect to the car using TurboVNC. You should see the camera calibration GUI running:
+
+![Calibration GUI](../img/calibration_gui.png)
+
+1. Watch the calibration GUI and move the checkerboard across the field of view. You'll see the rainbow overlay on the checkerboard when it is being detected.
+    ![Calibration Detected](../img/calibration_detected.png)
+2. Tilt the board, vary its distance, and reach all image corners. The calibration tool only collects data when the checkerboard is detected. If you do not see the rainbow overlay, move the checkerboard closer to the camera or tilt it until it is detected.
+    ![Calibration Not Ready](../img/calibration_not_detected.png)
+The progress bars above the **Calibrate** button will turn green once enough diverse samples are captured.
 3. Once all the indicators turn green, stop moving the board and proceed to the next step.
-    ![Calibration Done](../img/calibration_done.jpg)
+    ![Calibration Done](../img/calibration_ready.png)
 
 > Tip: Due to the position of the camera relative to the screen on the car, this step is best conducted with one team member holding and moving the calibration board while another team member monitors the calibration GUI and directs the person with the calibration board.
 
@@ -65,7 +72,7 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 
     Click **Save** to persist the calibration results, you'll see output such as `('Wrote calibration data to', '/tmp/calibrationdata.tar.gz')`, which is where the calibration data will be saved.
 
-2. When the results appear, copy the reported matrices directly into `~/roboracer_ws/params/cameras/0/calibration.txt` (or `.../1/` for CAM1). A representative output looks like:
+2. When the results appear, copy the reported matrices directly into `~/roboracer_ws/params/cameras/0/calibration.txt` (or `.../1/` for CAM1). You will probably have to create this file. A representative output looks like:
     ```
     D = [0.10166465392228333, -0.1535165177627402, 0.022056182296122145, -0.005469796503365781, 0.0]
     K = [302.2040787524777, 0.0, 157.2380561691573, 0.0, 404.0513407332305, 158.10543185171142, 0.0, 0.0, 1.0]

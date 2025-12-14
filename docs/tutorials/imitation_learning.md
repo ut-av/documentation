@@ -61,6 +61,8 @@ Load the tool on the car by running:
 ros2 run av_imitation start_webapp
 ```
 
+> Note: alternatively, you can run data processing on a more powerful machine by first copying the data to your machine. On your machine, run `rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/`, replacing `XX` with the id of your car, to copy the rosbag files to your machine. This command can be run again to resume the copy if the transfer is interrupted and it will resume from where it left off.
+
 Then in the browser on your computer, navigate to [http://10.1.0.112:5000](http://10.1.0.112:5000).
 
 There are 3 steps in the data processing pipeline corresponding to the 3 tabs: Bags, Dataset, and Visualize.

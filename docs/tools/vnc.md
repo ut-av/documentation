@@ -8,9 +8,7 @@ In order to connect to the VNC server, you will need to install the [TurboVNC vi
 
 Once you've installed the TurboVNC viewer, you can connect to the VNC server by typing in your car ip address into the TurboVNC viewer followed by `:5909`, which is the port that corresponds to display 9.
 
-For example, for car 12, the ip address and port number string to enter in the "New TurboVNC Connection" window is `10.1.0.112:5909`.
-
-After clicking "Connect", you will be prompted to enter a password. The password is `password`.
+For example, for car 12, the ip address and port number string to enter in the "New TurboVNC Connection" window is `10.1.0.112:5909`, or if you're udpated your hosts file, you can use `car12:5909`.
 
 You will then see the TurboVNC viewer window, which will show you a desktop environment, running on your car.
 

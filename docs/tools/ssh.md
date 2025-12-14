@@ -80,6 +80,8 @@ SSH keys are a pair of cryptographic keys used for secure authentication. The pa
 
     Copy your public ssh key to the robot car by running the following command in your terminal, replacing `XX` with your car's ID:
 
+    Enter the password `orin` when prompted.
+
     ```bash
     ssh-copy-id orinXX
     ```
