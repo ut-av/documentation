@@ -165,9 +165,12 @@ You'll also be able to view the videos of the car in tensorboard:
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
+> Note: You can train for a large number of timesteps, however, your cars performance may not improve, and may actually decrease at a certain point. Use the videos saved to disk along with measures recorded to tensorboard to monitor the car's behavior and determine when to stop training and which model weights to test for the best performance in the next steps.
+
 !!! success "Lab Notebook"
    - Record the name of the machine you used and the command you ran to train the model.
    - As training progresses, record your observations of the policy's behavior in your lab notebook.
+   - Does your policy's performance increase and then decrease? If so, why do you think this happens?
 
 #### Resuming Training
 
