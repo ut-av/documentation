@@ -1,6 +1,5 @@
 # Navigation
 
-
 How does a robot know where it is in the world? Mapping and localization are fundamental problems in robotics that enable autonomous navigation. In this tutorial, you will learn how to run a Simultaneous Localization and Mapping (SLAM) algorithm to build a map of the environment while keeping track of the robot's position within that map. Then, you will use Adaptive Monte Carlo Localization (AMCL) to localize the robot on the map you've collected and then use the [ROS2 Navigation Stack](https://docs.nav2.org/) to navigate the robot to a goal.
 
 ## Prerequisites
@@ -12,9 +11,11 @@ How does a robot know where it is in the world? Mapping and localization are fun
 - The vesc driver node publishing odometry on the topic `/odom`
 
 ## Learning Objectives
+
 - Students can build a map using SLAM and then use this map to allow their car to localize in the environment.
 
 ## Tools and Packages
+
 - We will be using the SLAM Toolbox package for mapping.
 - The Hokuyo LIDAR is the primary sensor for both mapping and localization.
 - The vesc_driver provides odometry information.
@@ -235,16 +236,16 @@ Drive the car around using the joystick and observe its behavior. In particular,
 !!! Info "Minor Adjustments"
     If you find later that the car is not moving in a straight line, you can make minor adjustments by tapping the right and left arrows on the PS4 Joystick D-Pad. Each tap will slightly adjust the steering offset and save this update to the configuration file.
 
-
 #### Record your Calibration Results
 
 The final calibration results will be summarized and saved to the `car.lua` file. You can view the file to see all the calibrated parameters:
 
 ```bash
-cat ~/roboracer_ws/src/roboracer_bringup/params/car.lua
+cat ~/roboracer_ws/src/ut_automata/config/car.lua
 ```
 
 Which should look something like this:
+
 ```lua
 car_name = "car12";
 steering_angle_to_servo_offset = 0.4555;
@@ -264,7 +265,6 @@ speed_to_erpm_gain = 4082.8;
       - `max_steering_angle` = ___
       - `speed_to_erpm_offset` = ___
       - `speed_to_erpm_gain` = ___
-
 
 ### 2. Build a Map with SLAM Toolbox
 
@@ -292,7 +292,7 @@ Once your map is complete, save it using the following command, replacing `track
 ```bash
 export MAP_NAME=track  # Choose a name for your map
 ros2 run nav2_map_server map_saver_cli -f ~/roboracer_ws/src/av_navigation/av_navigation/maps/${MAP_NAME}
-``` 
+```
 
 Ensure your map is saved by checking the `~/roboracer_ws/src/av_navigation/av_navigation/maps/` directory for the generated `.pgm` and `.yaml` files.
 
@@ -305,7 +305,7 @@ track.pgm  track.yaml
 
 Now that you have built a map, you can use it for localization with AMCL. Before running the navigation stack, you need to update the configuration files with your calibrated parameters.
 
-#### Update the Navstack Configuration 
+#### Update the Navstack Configuration
 
 Update the main nav2 configuration file `~/roboracer_ws/src/av_navigation/av_navigation/config/nav2.yaml` with your calibrated parameters. Specifically, update the following sections, using your calibrated turning radius value from the previous step, the default is set to `0.8`:
 
@@ -349,7 +349,7 @@ Once the nodes are running, connect to the car using the TurboVNC Client:
 
 ![TurboVNC Client](../img/turbo_vnc.png)
 
-You should see an `rviz2` window when you connect to the car via TurboVNC. 
+You should see an `rviz2` window when you connect to the car via TurboVNC.
 
 > If you don't see the `rviz2` window, try running `rviz2` in the terminal on the car with the command: `DISPLAY=:9 ros2 -d rviz2/navstack.rviz`
 
@@ -363,7 +363,7 @@ You've now localized the car!
 
 #### Classical Navigation
 
-Now that the car is localized, we can use the classical navigation stack to make the car move to a specific location on the map. 
+Now that the car is localized, we can use the classical navigation stack to make the car move to a specific location on the map.
 
 First, set the desired goal pose by clicking the "2D Nav Goal" button in the toolbar and click + drag on the map to set the goal pose.
 
