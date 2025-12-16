@@ -13,10 +13,9 @@ cd ~/roboracer_ws
 ./container shell
 ```
 
-
 > Note: editing files with [vim](vim.md) and running [git](git.md) commands should be done _outside_ the container. The container is configured to share the workspace files with your host machine, so any changes made outside the container will be reflected inside the container.
 
-If you want to update the dependencies for your car, you can install them in the container by modifying the `docker/Dockerfile.jetson` and rebuilding the container with:
+If you want to update the dependencies for your car, you can install them in the container by modifying the `docker/Dockerfile` and rebuilding the container with:
 
 ```bash
 ./container build

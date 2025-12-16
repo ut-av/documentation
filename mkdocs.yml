@@ -68,7 +68,6 @@ nav:
     - Secure Shell (SSH): tools/ssh.md
     - tmux: tools/tmux.md
     - Git: tools/git.md
-    - Python: tools/python.md
     - Vim: tools/vim.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md

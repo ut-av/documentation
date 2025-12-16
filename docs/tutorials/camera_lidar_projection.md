@@ -10,9 +10,11 @@ The second part, extrinsic calibration is the process of identifying the relativ
 In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hokuyo_lidar.md), into the camera's image plane.
 
 ## Prerequisites
+
 - Completed [Intro to Car Hardware and Sensor Bring-Up](intro_car_hardware.md)
 
 ## Learning Objectives
+
 - Students can process and combine data from the camera and laser scanner
 - Capture a calibration dataset
 - Compute intrinsic and distortion coefficients for the camera
@@ -20,6 +22,7 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 - Transform lidar points into the camera optical frame using known extrinsics
 
 ## Deliverables
+
 - Camera calibration files saved under `~/roboracer_ws/params/cameras/`
 - A video of the live visualization of projected lidar points overlaid on rectified images
 
@@ -28,20 +31,25 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 > Note that calibration should be performed at the resolution the camera is used. By default, the camera is set to use the resolution `320x240`. If you choose to run the camera at a different resolution, recalibrate at the new resolution.
 
 ### 1. Prepare the Calibration Board
+
 1. Download the 8×6 checkerboard with 25 mm squares: [Checkerboard-A4-25mm-8x6.pdf](https://markhedleyjones.com/media/calibration-checkerboard-collection/Checkerboard-A4-25mm-8x6.pdf). If you generate a custom target, ensure the dimensions match the calibration script configuration.
 2. Print at 100% scale and secure the sheet to a rigid, flat surface such as a book or clipboard so it stays perfectly planar during data collection.
 
 ![Checkerboard Calibration Target](../img/checkerboard_calibration_target.jpg)
 
 ### 2. Launch the Calibration Session
+
 1. Power on the car and confirm the camera is connected to the desired Orin `cam0` port.
     ![CAM0](../img/pi_camera_cam0.jpg)
 2. Inside a `./container shell`, start the publisher and calibration GUI using the tmuxinator profile:
+
    ```bash
    cd ~/roboracer_ws/tmux/camera_calibration/
    SENSOR_ID=0 tmuxinator
    ```
+
    Use `SENSOR_ID=0` for CAM0 or `SENSOR_ID=1` for CAM1 to match the physical connector you are calibrating.
+
 > Wait up to 15 seconds for the camera node to initialize and start publishing images.
 
 ### 3. Collect Calibration Views
@@ -61,7 +69,9 @@ The progress bars above the **Calibrate** button will turn green once enough div
 > Tip: Due to the position of the camera relative to the screen on the car, this step is best conducted with one team member holding and moving the calibration board while another team member monitors the calibration GUI and directs the person with the calibration board.
 
 ### 4. Compute and Persist Intrinsics
+
 1. Click **Calibrate** and wait several minutes for the solver to finish. When the calibration is complete, you'll see output like:
+
     ```
     mono pinhole calibration...
     D = [0.10166465392228333, -0.1535165177627402, 0.022056182296122145, -0.005469796503365781, 0.0]
@@ -73,18 +83,21 @@ The progress bars above the **Calibrate** button will turn green once enough div
     Click **Save** to persist the calibration results, you'll see output such as `('Wrote calibration data to', '/tmp/calibrationdata.tar.gz')`, which is where the calibration data will be saved.
 
 2. When the results appear, copy the reported matrices directly into `~/roboracer_ws/params/cameras/0/calibration.txt` (or `.../1/` for CAM1). You will probably have to create this file. A representative output looks like:
+
     ```
     D = [0.10166465392228333, -0.1535165177627402, 0.022056182296122145, -0.005469796503365781, 0.0]
     K = [302.2040787524777, 0.0, 157.2380561691573, 0.0, 404.0513407332305, 158.10543185171142, 0.0, 0.0, 1.0]
     R = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
     P = [308.6962585449219, 0.0, 155.39091561775058, 0.0, 0.0, 407.4623718261719, 161.38296729964168, 0.0, 0.0, 0.0, 1.0, 0.0]
     ```
+
    > Hint: Use `vim ~/roboracer_ws/params/cameras/0/calibration.txt` to create and edit the file.
 
    Once you've created this file, you can close the calibration GUI. Press `ctrl-c` in the tmux pane running the calibration GUI, then exit the container shell.
 
 ### 5. Calibrate Additional Cameras
-If you have a second camera, repeat steps 2–4 with `SENSOR_ID=1` and save the output under `~/roboracer_ws/params/cameras/1/calibration.txt`.
+
+If you have a second camera, repeat steps 2-4 with `SENSOR_ID=1` and save the output under `~/roboracer_ws/params/cameras/1/calibration.txt`.
 
 ### 6. Camera and Lidar Extrinsics
 
@@ -93,6 +106,7 @@ Now that you've completed the camera intrinsic calibration, we will review the e
 The extrinsic calibration between the lidar and camera frames has already been measured for you. This transformation is then specified in the [roboracer's robot description package](https://github.com/ut-av/roboracer_description/blob/master/urdf/roboracer.urdf.xml#L71-L75).
 
 To publish the transforms described by the roboracer_description package, launch the following:
+
 ```bash
 ros2 launch roboracer_description description.launch.py
 ```
@@ -100,11 +114,14 @@ ros2 launch roboracer_description description.launch.py
 > Note: The command above to launch the robot description package for the roboracer is automatically launched in many [tmuxinator configurations](https://github.com/ut-av/roboracer_ws/tree/master/tmux).
 
 ### 7. Project Lidar into the Image
+
 1. Now that you have created the camera calibration file you can launch the teleoperation tmuxinator profile to start the camera, lidar, and teleop nodes:
+
    ```bash
    cd ~/roboracer_ws/tmux/teleop/
    tmuxinator
    ```
+
 2. Open Foxglove Studio on your laptop and connect to your car.
 3. Adjust the panels as follows:
     - Ensure the Image panel is subscribing to `/camera_0/image_rect/compressed` topic to view the undistorted camera feed.

@@ -3,17 +3,22 @@
 ## Installation
 
 Depending on your operating system, follow the instructions below to install Git.
+
 - **macOS**: Install Git using [Homebrew](https://brew.sh/) if you haven't already. Then run:
+
 ```bash
 brew install git
 ```
+
 - **Windows**: Download and install Git from the [official website](https://git-scm.com/download/win). During installation, you can choose to use Git from the Command Prompt or Git Bash.
 - **Linux**: Install Git using your package manager. For example, on Ubuntu/Debian:
+
 ```bash
 sudo apt-get install git
 ```
 
 Git is a version control system a tool that helps you keep track of changes in your code (or any files, really). It lets you save "snapshots" of your project as you go, so you can:
+
 - Go back to earlier versions if something breaks.
 - See what changed and when.
 - Work together with others without overwriting each other’s work.
@@ -23,13 +28,13 @@ Git is a version control system a tool that helps you keep track of changes in y
 The git lifecycle starts in your working directory. This is where your files live (your project folder).
 
 1. You make edits to the files in this folder as normal.
-2.	Staging Area – When you’re ready to save some of your changes, you stage them.
+2. Staging Area - When you’re ready to save some of your changes, you stage them.
     - Command: `git add <filename>`
     - This tells Git, "I want to include this file in my next snapshot."
-3.	Repository (Local) – When your changes are staged, you commit them.
+3. Repository (Local) - When your changes are staged, you commit them.
     - Command: `git commit -m "Your message here"`
     - This creates a permanent snapshot of the staged files in your local Git history.
-4.	Remote Repository (e.g., GitHub) – Finally, you push your commits to a shared online location (GitHub), so others can see and use them.
+4. Remote Repository (e.g., GitHub) - Finally, you push your commits to a shared online location (GitHub), so others can see and use them.
     - Command: `git push`
 5. When  working with others, you’ll also want to pull new changes from the remote repo each time you open your project, so your local copy stays up to date:
     - Command: `git pull`
@@ -53,9 +58,9 @@ git is an extremely powerful tool with many more features beyond the basics cove
 
 For a more comprehensive guide, refer to the [Pro Git book](https://git-scm.com/book/en/v2).
 
-For a starting point of my commonly used git commands, try out these [shell aliases]()
+For a starting point of my commonly used git commands, try out these shell aliases:
 
-```
+```bash
 alias ga='git add'
 alias gl='git log'
 alias glp='git log -p'

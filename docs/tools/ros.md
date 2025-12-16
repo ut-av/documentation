@@ -1,10 +1,10 @@
 # Robot Operating System (ROS)
- 
+
 The Robot Operating System (ROS) is a flexible framework for writing robot software. It is a collection of tools, libraries, and conventions that aim to simplify the task of creating complex and robust robot behavior across a wide variety of robotic platforms.
 
 > Note: "The robot operating system" is actually not an operating system the the traditional sense, but rather a middleware that runs on top of an the Ubuntu operating system. Each version of ROS depends on a specific version of Ubuntu. In this course, we will use the version of ROS2 named [Humble Hawksbill](https://docs.ros.org/en/foxy/Releases/Release-Humble-Hawksbill.html) (aka "Humble") which runs on Ubuntu 22.04.
 
-## Install ROS 2 
+## Install ROS 2
 
 The recommended way to install ROS2 is to use the [roboracer_ws](#install-ros-2) repository, which has tools for building and running a ROS2 workspace inside a Docker container.
 
@@ -15,7 +15,7 @@ The recommended way to install ROS2 is to use the [roboracer_ws](#install-ros-2)
 cd ~
 
 # clone the roboracer_ws repository
-git clone https://github.com/ut_av/roboracer_ws.git
+git clone https://github.com/ut-av/roboracer_ws.git
 
 # navigate to the roboracer_ws directory
 cd roboracer_ws
@@ -42,7 +42,6 @@ make
 - [**Messages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Custom-ROS2-Interfaces.html): The data structures used for communication between nodes.
 - [**Services**](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html): A request/reply messaging system that allows nodes to communicate synchronously.
 - [**Packages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Creating-Your-First-ROS2-Package.html): A collection of nodes, messages, services, and other resources that are organized together.
-
 
 #### TF (Transform) Tree
 
@@ -74,10 +73,9 @@ If you're not familiar with ROS2, it is highly recommended that you complete the
 - [Launching Nodes](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Launching-Multiple-Nodes/Launching-Multiple-Nodes.html)
 - [Recording and Playing Back Data](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html)
 
-
 ## Alternative ROS 2 Installation Methods
 
-There are many ways to install ROS2 on your computer. The recommended way is to use the [roboracer_ws](#install-ros-2) repository via Docker. Using a Docker container ensures that all of the necessary dependencies are installed and that the environment is consistent across different machines. 
+There are many ways to install ROS2 on your computer. The recommended way is to use the [roboracer_ws](#install-ros-2) repository via Docker. Using a Docker container ensures that all of the necessary dependencies are installed and that the environment is consistent across different machines.
 
 If you know what you're doing, here are some other options:
 
