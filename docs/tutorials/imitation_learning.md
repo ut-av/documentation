@@ -145,7 +145,7 @@ Monitor the training process by watching the tensorboard logs and the output of 
 
 ```bash
 Epoch [30/1000] Train Loss: 0.0047 Val Loss: 0.0128
-Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_235857_mlp_outdoor_v1/models/best_model.pth
+Saved best model to /home/orin/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s/models/best_model.pth
 Epoch [31/1000] Train Loss: 0.0047 Val Loss: 0.0130
 Epoch [32/1000] Train Loss: 0.0047 Val Loss: 0.0129
 Epoch [33/1000] Train Loss: 0.0047 Val Loss: 0.0129
@@ -173,32 +173,37 @@ In order to understand how well the training process worked, we will first exami
 
 With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
 
-You'll see a view like this:
+The following screenshot shows three different model architectures trained on the same dataset: 
 
 ![imitation_tensorboard.png](../img/imitation_tensorboard.png)
 
 Ideally, the curves should show the training loss continuing to decrease while the validation loss increases.
 
+We are using [fast early stopping](https://page.mi.fu-berlin.de/prechelt/Biblio/stop_tricks1997.pdf) to prevent overfitting. So, even though you've set the number of epochs to a high value, the training will automatically stop when the validation loss stops decreasing and we'll use the model weights with the lowest validation loss.
 
 ### 5. Convert the policy to onnx format
 
-Convert your trained model to onnx format, replacing `20251124_235857_mlp_outdoor_v1` with the name of your experiment:
+Convert your trained model to onnx format, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
 
 ```bash
-ros2 run av_imitation export_onnx --experiment-name 20251124_235857_mlp_outdoor_v1
+ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
 
 ### 6. Rollout the policy on the car
 
-On the car, run:
+> Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with teh command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
+
+The node that will inference the policy is `ros2 run av_imitation play --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`.
+
+We have incoporated this node into the `imitation_inference` tmuxinator config, which also launches the camera, joystick and other required nodes. To use it, run:
 
 ```bash
-[TODO] tmuxinator config
-ros2 run av_imitation inference --ros-args \
-    -p model_path:=/path/to/model.onnx \
-    -p image_topic:=/camera/image_raw \
-    -p drive_topic:=/drive
+cd ~/roboracer_ws/tmux/imitation_inference
+export EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
+tmuxinator
 ```
+
+Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the L1 button on the joystick.
 
 
 ## Troubleshooting
