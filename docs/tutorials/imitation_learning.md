@@ -194,7 +194,7 @@ Alternatively, run the bash command, replacing `20251215_033702_cnn_sidewalk_gre
 ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
 
-### 7. Rollout the policy on the car
+### 6. Rollout the policy on the car
 
 > Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with teh command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
 
@@ -210,11 +210,11 @@ tmuxinator
 
 Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the R1 button on the joystick.
 
-### 8. Collect additional data
+### 7. Collect additional data
 
 Dataset augmentation, or DAgger, is a technique where we collect additional data by running the policy on the car and collecting the data. This can be done by running the policy on the car and collecting the data.
 
-In order to collect this additional data, simply run the inference for your model, and turn on recording by pressing the red circle on the joystick. Recording will start paused while autonomous mode runs (hold the R1 trigger). Then, if the car goes off course, use the joystick to correct the car's path and let it run in autonomous mode again. The recording tool will automatically save the data when you correct the car's path.
+In order to collect this additional data, simply run the inference for your model, and turn on recording by pressing the red circle on the joystick. You will see the recording indicator on the GUI change to green. Then, if the car goes off course, use the joystick to correct the car's path and let it run in autonomous mode again. The recording tool will automatically save the data when you correct the car's path and the "override" topic will be published with a boolean positive value.
 
 ## Troubleshooting
 
