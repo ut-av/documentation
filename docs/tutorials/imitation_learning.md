@@ -1,11 +1,10 @@
 # Imitation Learning Policy
 
-
 Imitation learning is a type of machine learning where a model is trained to imitate the behavior of an expert. In this case, the expert is the driver of the car. The model is trained to imitate the behavior of the driver by learning from the dataset collected from manual driving.
 
-This tutorial will guide you through the process of training an imitation learning policy using a dataset collected from manual driving. The main steps are: 
+This tutorial will guide you through the process of training an imitation learning policy using a dataset collected from manual driving. The main steps are:
 
-1. Collect a dataset of expert driving demonstrations suitable for training a policy. 
+1. Collect a dataset of expert driving demonstrations suitable for training a policy.
 2. Process the data to create individual training examples.
 3. Train a neural network to imitate the behavior of the expert.
 4. Deploy the trained network on the autonomous vehicle and evaluate the policy's behavior.
@@ -14,8 +13,8 @@ This tutorial will guide you through the process of training an imitation learni
 
 - Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working.
 
-
 ## Learning Objectives
+
 - Students can collect a dataset of expert driving demonstrations suitable for training a policy.
 - Understand data processing to transform the recorded data into data suitable for training a policy.
 - Gain hands-on experience with the neural network training process.
@@ -27,12 +26,11 @@ We will use behavior cloning to train an imitation learning policy.
 
 In particular, we are going to train a neural network to approximate the behavior of the driver. The neural network will take as input a short sequence of camera images and output vehicle velocity and steering angle commands.
 
-We will record data by having an expert demonstrator (you) drive the car around while recording images and joystick commands. 
+We will record data by having an expert demonstrator (you) drive the car around while recording images and joystick commands.
 
-The process of behavior cloning will teach the neural network to imitate your commands given the images as input. For example, imagine as you drive the car around that all you can see is the image from the camera. How would you control the car? This is what we will be teaching the neural network. 
+The process of behavior cloning will teach the neural network to imitate your commands given the images as input. For example, imagine as you drive the car around that all you can see is the image from the camera. How would you control the car? This is what we will be teaching the neural network.
 
 This process requires several careful considerations. First, the car will only be able to approximate the behavior that _it has seen_. That is, if it sees a new image, unlike anything it's seen before, it won't know what to do and could output a command that seems random. This is the problem of "out of distribution" data. The new image is outside of the distribution of images that the policy has seen during the training process. Second, how well you control the car will determine how well the policy can drive. For example, if you are training a policy that is intended to drive straight down a sidewalk, but you weave back and forth across the edges of the sidewalk during your recording, the car will learn to weave back and forth across the edges of the sidewalk as well.
-
 
 ### 1. Data Collection
 
@@ -42,16 +40,17 @@ The process used to collect your dataset and the specific properties of the data
 
 - The gui will show "REC" followed by a red square in the center of the screen when the recorder is running, but not saving data. To toggle recording press the red circle on your joystick.
 
-2. Drive the car around the track. 
+1. Drive the car around the track.
 
 ### 2. Data Processing
 
 When we recorded our data, it was saved continuously, as it was published by the sensor nodes and received by the recorder. We now need to process this _continuous_ data and transform it into individual training examples that can be used during neural network training. We will also apply data cleaning during this step to remove any data that is not relevant or is incorrect.
 
 There are many choices to be made when transforming the recorded data into training examples, including:
+
 - The data sampling rate
 - How data is combined
-- What data is extracted for 
+- What data is extracted for
 
 Our data was recorded as rosbag files. We will use the AV Imitation Annotator to transform the rosbag files into individual training examples.
 
@@ -67,7 +66,7 @@ Then in the browser on your computer, navigate to [http://10.1.0.112:5000](http:
 
 There are 3 steps in the data processing pipeline corresponding to the 3 tabs: Bags, Dataset, and Visualize.
 
-1. In the Bags tab, you will see a list of rosbag files that were recorded on the car. 
+1. In the Bags tab, you will see a list of rosbag files that were recorded on the car.
 
     ![aia_bags.png](../img/aia_bags.png)
 
@@ -161,9 +160,9 @@ Training finished.
 ```
 
 !!! success "Lab Notebook"
-  - Record the number of epochs until your model converged.
-  - Include a screenshot of the training and validation loss curves.
-    
+
+- Record the number of epochs until your model converged.
+- Include a screenshot of the training and validation loss curves.
 
 ### 4. Check the Training Curves
 
@@ -173,7 +172,7 @@ In order to understand how well the training process worked, we will first exami
 
 With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
 
-The following screenshot shows three different model architectures trained on the same dataset: 
+The following screenshot shows three different model architectures trained on the same dataset:
 
 ![imitation_tensorboard.png](../img/imitation_tensorboard.png)
 
@@ -181,15 +180,21 @@ Ideally, the curves should show the training loss continuing to decrease while t
 
 We are using [fast early stopping](https://page.mi.fu-berlin.de/prechelt/Biblio/stop_tricks1997.pdf) to prevent overfitting. So, even though you've set the number of epochs to a high value, the training will automatically stop when the validation loss stops decreasing and we'll use the model weights with the lowest validation loss.
 
-### 5. Convert the policy to onnx format
+### 5. Check the model's output on the validation set and convert to onnx
 
-Convert your trained model to onnx format, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
+Open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click "Run Inference."
+
+![imitation_convert_to_onnx.png](../img/imitation_convert_to_onnx.png)
+
+Then, to convert the model to onnx format for inference on the car, open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click the "Convert to ONNX" button.
+
+Alternatively, run the bash command, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
 
 ```bash
 ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
 
-### 6. Rollout the policy on the car
+### 7. Rollout the policy on the car
 
 > Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with teh command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
 
@@ -203,15 +208,19 @@ export EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 tmuxinator
 ```
 
-Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the L1 button on the joystick.
+Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the R1 button on the joystick.
 
+### 8. Collect additional data
+
+Dataset augmentation, or DAgger, is a technique where we collect additional data by running the policy on the car and collecting the data. This can be done by running the policy on the car and collecting the data.
+
+In order to collect this additional data, simply run the inference for your model, and turn on recording by pressing the red circle on the joystick. Recording will start paused while autonomous mode runs (hold the R1 trigger). Then, if the car goes off course, use the joystick to correct the car's path and let it run in autonomous mode again. The recording tool will automatically save the data when you correct the car's path.
 
 ## Troubleshooting
 
 ### GPU Out of Memory
 
 If you run into a GPU out of memory error (example error shown below), try reducing the batch size.
-
 
 ```bash
 $ python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8

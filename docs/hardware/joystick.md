@@ -8,7 +8,7 @@ A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperat
 
 1. Power on the car by plugging in a battery and flipping the horizontal power switch on the side of the car. Wait for the car to boot up.
 
-2. Open the bluetooth settings page on the car. The easiest way to do this is to plug a keyboard into the car, press the windows key, and type "Bluetooth" to search for the bluetooth settings app, and open it from this menu. 
+2. Open the bluetooth settings page on the car. The easiest way to do this is to plug a keyboard into the car, press the windows key, and type "Bluetooth" to search for the bluetooth settings app, and open it from this menu.
 
 3. Put the PS4 controller into pairing mode by holding the "Share" button and the "PS" button until the light bar starts flashing quickly.
 
@@ -20,7 +20,7 @@ A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperat
 
     ![Bluetooth Settings Connected Joystick](../img/bluetooth_2.jpg)
 
-5. Close the bluetooth settings app.
+6. Close the bluetooth settings app.
 
 ## Start the Joystick ROS Node
 

@@ -32,10 +32,10 @@ After the car reboots, ensure you can read the camera device, run the command `v
 
 ```bash
 NVIDIA Tegra Video Input Device (platform:tegra-camrtc-ca):
-	/dev/media0
+ /dev/media0
 
 vi-output, imx219 9-0010 (platform:tegra-capture-vi:1):
-	/dev/video0
+ /dev/video0
 ```
 
 Then, test the camera using the following command:
@@ -98,7 +98,7 @@ ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -p 
 
 ![Stereoscopic Camera Setup](../img/stereo_pi_camera.jpg)
 
-We have several stereoscopic camera setups available for the Autonomous Driving Platform that use two Raspberry Pi Camera Modules. These setups provide the hardware to compute depth. While the pi camera nodes have the framework for computing stereo depth, it is not tested. Students interested in computational geometry and computer vision is welcome to implement and test this functionality.
+We have several stereoscopic camera setups available for the Autonomous Driving Platform that use two Raspberry Pi Camera Modules. These setups provide the hardware to compute depth. While the pi camera nodes have the framework for computing stereo depth, it is not tested. Students interested in computational geometry and computer vision are welcome to implement and test this functionality.
 
 ## Troubleshooting
 
