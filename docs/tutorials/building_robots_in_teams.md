@@ -27,6 +27,8 @@ In this tutorial you will work with your team to learn the basics of [ROS2](../t
 
 `git` is a command-line tool for version control that allows multiple people to work on the same codebase simultaneously. It is closely related to github.com, which is one of the most popular platforms for hosting Git repositories. While git can be self-hosted or hosted on other platforms, such as gitlab.com, we will use github.com in this tutorial and for the class. In this portion of the tutorial, you will create a shared repository on GitHub and practice basic git commands such as clone, add, commit, push, and pull.
 
+> This portion of the tutorial should be done on your laptop.
+
 ### 1. _Student A_ creates the repository
 
 - Go to [https://github.com](https://github.com) and click New repository.
@@ -58,20 +60,20 @@ cd git-practice
     git status
     ```
 
-3.    Stage and commit the file:
+3. Stage and commit the file:
 
     ```
     git add hello.txt
     git commit -m "Add hello.txt from Student A"
     ```
 
-4.    Push to GitHub:
+4. Push to GitHub:
 
     ```
     git push
     ```
 
-    Now, ensure the file is visible on the GitHub website: https://github.com/<studentA-username>/git-practice
+    Now, ensure the file is visible on the GitHub website: <https://github.com/><studentA-username>/git-practice
 
 ### 4. _Student B_ joins the project
 
@@ -103,7 +105,7 @@ Now _Student B_ has the same files locally.
     git commit -m "Add hello_b.txt from Student B"
     ```
 
-3.    Push the change:
+3. Push the change:
 
     ```
     git push
@@ -130,7 +132,13 @@ You just:
 - Made commits
 - Pushed and pulled between collaborators
 
-This is the foundation of real-world teamwork in software development.
+Version control systems are a powerful collaboration tool that allow multiple people to work on the same codebase without conflicts. They track changes, allow you to revert to previous versions, and provide a history of who made what changes.
+
+For reference, recall the `git` workflow is:
+
+`make changes` -> `git add` -> `git commit` -> `git push` -> `git pull` -> `make changes` -> ...
+
+![git workflow](../img/git_workflow.jpg)
 
 ## Updating the Code in the Course Repositories
 
@@ -159,7 +167,7 @@ It's good practice to keep your local codebase up to date with the latest change
 The [robot operating system (ROS)](../tools/ros.md) is a flexible framework for writing robot software. It is a collection of tools, libraries, and conventions that aim to simplify the task of creating complex and robust robot behavior across a wide variety of robotic platforms. ROS2 is the second generation of ROS, which includes improvements in performance, security, and real-time capabilities.
 
 !!! info "ROS2"
-    If you're not familiar with ROS2, read [the ROS2 overview](../tools/ros.md) and optionally complete the [ROS2 tutorials](../tools/ros.md#ros2-tutorials) before starting this tutorial.
+    If you're not familiar with ROS2, read [the ROS2 overview](../tools/ros.md).
 
 ### Creating A New  ROS 2 Package
 
@@ -167,35 +175,302 @@ Building systems in teams is a critical skill for robotics researchers. A key ch
 
 In this section, you will work in a team to create a new ROS2 package (or two, your choice) in your shared repository. Your implementation should contain two nodes: node A and node B. Node A will publish a simple message, and Node B will subscribe to that message and print it to the console.
 
-Read through the instructions and then decide with your teammate how the work will be divided.
+Read through the instructions and then decide with your teammate how the work will be fairly divided.
 
 !!! Success "Lab Notebook"
     Note how you plan to divide the work between team members.
 
-#### 1. ssh into your car `ssh orin07`
+#### 1. ssh into your lab machine `ssh <csid>@<lab machine name>.csres.utexas.edu`
 
-#### 2. Navigate to your workspace `src` directory
+#### 2. Enter the container
+
+Since this porition of the tutorial will be using a `ros2` command, you'll need to enter the container first.
+
+```bash
+cd ~/roboracer_ws/src
+./container shell
+```
+
+> Note: read more about what a container is and why we're using it on the [containers](../tools/containers.md) documentation page.
+
+#### 3. Navigate to your workspace `src` directory
+
+> Note: the `src` directory, inside of the main workspace, `~/roboracer_ws`, is where your ROS2 packages are stored.
 
 ```bash
 cd ~/roboracer_ws/src
 ```
 
-#### 3. Create a new ROS2 package named `team_tutorial` with dependencies on `rclpy` and `std_msgs` using the `ros2 pkg create` command
+#### 4. Create a new ROS2 package named `team_tutorial` with dependencies on `rclpy` and `std_msgs` using the `ros2 pkg create` command
+
+> Note: only one team member should create the new package.
 
 ```bash
-ros2 pkg create --build-type ament_python --dependencies rclpy std_msgs team_tutorial
+ros2 pkg create team_tutorial --build-type ament_python --license MIT --dependencies rclpy std_msgs
 ```
 
-#### 4. Implement the two nodes in separate Python files within the `team_tutorial` package
+The output in your terminal should look like this:
 
 ```bash
-cd team_tutorial/team_tutorial
+[docker]:tsoi@jet:~/roboracer_ws/src$ ros2 pkg create team_tutorial --build-type ament_python --license MIT --dependencies rclpy std_msgs
+going to create a new package
+package name: team_tutorial
+destination directory: /home/tsoi/roboracer_ws/src
+package format: 3
+version: 0.0.0
+description: TODO: Package description
+maintainer: ['tsoi <nathan.tsoi@utexas.edu>']
+licenses: ['MIT']
+build type: ament_python
+dependencies: ['rclpy', 'std_msgs']
+creating folder ./team_tutorial
+creating ./team_tutorial/package.xml
+creating source folder
+creating folder ./team_tutorial/team_tutorial
+creating ./team_tutorial/setup.py
+creating ./team_tutorial/setup.cfg
+creating folder ./team_tutorial/resource
+creating ./team_tutorial/resource/team_tutorial
+creating ./team_tutorial/team_tutorial/__init__.py
+creating folder ./team_tutorial/test
+creating ./team_tutorial/test/test_copyright.py
+creating ./team_tutorial/test/test_flake8.py
+creating ./team_tutorial/test/test_pep257.py
+```
+
+Once you've created the package with the `ros2 pkg create` command, exit the container by typing `exit`:
+
+```bash
+[docker]:tsoi@jet:~/roboracer_ws/src$ exit
+logout
+```
+
+Now that you're outside of the container, check what directory youre currently in by running the `pwd` command:
+
+```bash
+jet$ pwd
+/u/tsoi/roboracer_ws
+```
+
+This means we'll need to change directory with the `cd` command back into our new package:
+
+```bash
+jet$ cd ~/roboracer_ws/src/team_tutorial
+```
+
+#### 5. Initialize git in your new package
+
+> Note: only one team member should initialize the git repository.
+
+In order to create a new git repository and share the code with your partner for your new ros package, you will run the `git init` command from the root directory of the project.
+
+Use the `pwd` command to check your current directory. You should be in your new team_tutorial package.
+
+```bash
+jet$ pwd
+/u/tsoi/roboracer_ws/src/team_tutorial
+```
+
+Now run the `git init` command to initialize the git repository, you'll see this output:
+
+```bash
+jet$ git init .
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint:  git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint:  git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /u/tsoi/roboracer_ws/src/team_tutorial/.git/
+```
+
+Check the status of your git repository by running `git status`.
+
+> Note: that `git status` is a great command to run anytime you're wondering what state your git repository is in.
+
+You should see output in your terminal like this:
+
+```bash
+jet$ git status
+On branch master
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+ LICENSE
+ package.xml
+ resource/
+ setup.cfg
+ setup.py
+ team_tutorial/
+ test/
+
+nothing added to commit but untracked files present (use "git add" to track)
+```
+
+All of the files are currently "untracked" meaning that git does not know about them.
+
+Add all the files in the current directory (represented by the `.`) to git with the `git add .` command:
+
+```bash
+git add .
+```
+
+Check the `git status` again and you'll see that all the files are now ready to be committed (aka "staged"):
+
+```bash
+jet$ git status
+On branch master
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+ new file:   LICENSE
+ new file:   package.xml
+ new file:   resource/team_tutorial
+ new file:   setup.cfg
+ new file:   setup.py
+ new file:   team_tutorial/__init__.py
+ new file:   test/test_copyright.py
+ new file:   test/test_flake8.py
+ new file:   test/test_pep257.py
+```
+
+So, we can commit the staged files with the `git commit` command:
+
+> Note: every git commit needs a descriptive message. The `-m` flag allows you to easily add this commit message. Run:
+
+```bash
+git commit -m "Initial commit"
+```
+
+> Note: If you haven't configured your git username and email, or they were configured automatically, for example, on the lab machines, you'll be prompted to do this before pushing. Follow the instructions returned by the `git commit` command as necessary
+
+The output will look something like this:
+
+```bash
+[master (root-commit) d2e1091] Initial Commit
+ 9 files changed, 144 insertions(+)
+ create mode 100644 LICENSE
+ create mode 100644 package.xml
+ create mode 100644 resource/team_tutorial
+ create mode 100644 setup.cfg
+ create mode 100644 setup.py
+ create mode 100644 team_tutorial/__init__.py
+ create mode 100644 test/test_copyright.py
+ create mode 100644 test/test_flake8.py
+ create mode 100644 test/test_pep257.py
+```
+
+You can run `git status` again to see that your files are now committed and you'll see:
+
+```bash
+jet$ git status
+On branch master
+nothing to commit, working tree clean
+```
+
+But it looks like your files are gone? No, they're just tracked by git now. You can see the commit you just made by running `git log`:
+
+```bash
+jet$ git log
+commit d2e10917d932dcd7071d5d043c8f532cdcec56d2 (HEAD -> master)
+Author: Nathan Tsoi <tsoi@cs.utexas.edu>
+Date:   Wed Jan 14 10:40:46 2026 -0600
+
+    Initial Commit
+```
+
+Now that your local git repository is up to date, we'll share our code by pushing it to github.
+
+Try to push the files to the remote repository using the `git push` command, it will fail with a useful error message:
+
+```bash
+jet$ git push
+fatal: No configured push destination.
+Either specify the URL from the command-line or configure a remote repository using
+
+    git remote add <name> <url>
+
+and then push using the remote name
+
+    git push <name>
+```
+
+This means that we need to configure our new project with a remote repository, telling git where it should push the code.
+
+Go to github.com and create a new repository. Name it `team_tutorial`, leaving all the other configurations as default. Importantly, don't initialize the repository with a README.
+
+![team_tutorial](../img/team_tutorial.png)
+
+> Note: be sure to go to "Settings" in your new repository and share it with your team members.
+
+Upon creation, you'll be presented with a series of commands to run to push to your new repository, we've already completed most of the steps. The only command you need to run is the `git remote add` command. Be sure to use the correct URL for your repository:
+
+```bash
+git remote add origin git@github.com:nathantsoi/team_tutorial.git
+```
+
+Once you've configured the remote repository, you can push your code to it using the `git push` command, this command will fail again, but when it does, re-run the command with the suggested flag. This is what it will look like the first time:
+
+```bash
+jet$ git push
+fatal: The current branch master has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin master
+
+To have this happen automatically for branches without a tracking
+upstream, see 'push.autoSetupRemote' in 'git help config'.
+```
+
+Then re-run it with the `--set-upstream` flag:
+
+```bash
+git push --set-upstream origin master
+```
+
+Now, check github to make sure your new project has been pushed. You should see the code on github:
+
+![team_tutorial_code](../img/team_tutorial_code.png)
+
+Have your partner checkout the new repository.
+
+#### 6. Implement the two nodes in separate Python files within the `team_tutorial` package
+
+> Remember to fairly divide the work between team members. Also, you can `git add`, `git commit`, and `git push` each step, practicing making small commits with logical changes.
+
+The contents of your package will go inside of a folder called `team_tutorial` inside of the `team_tutorial` package. Create the files `node_a.py` and `node_b.py` inside of the `team_tutorial` folder:
+
+```bash
+cd ~/roboracer_ws/src/team_tutorial/team_tutorial
 touch node_a.py node_b.py
 ```
 
-#### 5. Edit `node_a.py` to publish a simple message
+You can check the folder contents to see if the files were created:
+
+```bash
+cd ~/roboracer_ws/src/team_tutorial/team_tutorial
+ls
+__init__.py  node_a.py node_b.py
+```
+
+#### 7. Edit `node_a.py` to publish a simple message
+
+> Note: now is a great time to start up your editor, like [VSCode](../tools/vscode.md) and open your new project directory (`~/roboracer_ws/src/team_tutorial`) to edit the project files.
 
 ```python
+#!/usr/bin/env python3
+
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -222,9 +497,11 @@ if __name__ == '__main__':
     main()
 ```
 
-#### 6. Register the node in `setup.py`
+#### 8. Register the node in `setup.py`
 
 To run the node using `ros2 run`, you need to register the entry point in `setup.py`. Open `setup.py` and add the following line to the `entry_points` console_scripts list:
+
+> The `setup.py` file
 
 ```python
     entry_points={
@@ -234,17 +511,42 @@ To run the node using `ros2 run`, you need to register the entry point in `setup
     },
 ```
 
-#### 7. Build the workspace to install the new node
+#### 9. Build the workspace to install the new node
+
+> Note: building the ros workspace requires being in the container.
 
 ```bash
 cd ~/roboracer_ws
+./container shell
 colcon build --packages-select team_tutorial
-source install/setup.bash
 ```
 
-#### 8. Edit `node_b.py` to subscribe to the message and print it
+You'll get output like this:
+
+```bash
+[docker]:tsoi@jet:~/roboracer_ws$ colcon build --packages-select team_tutorial
+[0.394s] colcon.colcon_ros.prefix_path.ament WARNING The path '/home/tsoi/roboracer_ws/src/amrl_maps/install' in the environment variable AMENT_PREFIX_PATH doesn't exist
+[0.394s] colcon.colcon_ros.prefix_path.ament WARNING The path '/home/tsoi/roboracer_ws/src/amrl_msgs/install' in the environment variable AMENT_PREFIX_PATH doesn't exist
+Starting >>> team_tutorial
+Finished <<< team_tutorial [1.04s]
+
+Summary: 1 package finished [1.48s]
+```
+
+When you create a new package, you'll need to re-source the environmental variables in your shell. You can do this by running `source install/setup.bash`:
+
+There is no output from this command, so the expected output is an empty line:
+
+```bash
+[docker]:tsoi@jet:~/roboracer_ws$ source install/setup.bash
+[docker]:tsoi@jet:~/roboracer_ws$
+```
+
+#### 10. Edit `node_b.py` to subscribe to the message and print it
 
 ```python
+#!/usr/bin/env python3
+
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -272,66 +574,71 @@ if __name__ == '__main__':
     main()
 ```
 
-#### 9. Register the node in `setup.py`
+#### 11. Register the node in `setup.py`
 
 Add the entry point for `node_b` to `setup.py`:
 
 ```python
-    entry_points={
-        'console_scripts': [
-            'node_a = team_tutorial.node_a:main',
-            'node_b = team_tutorial.node_b:main',
-        ],
-    },
+entry_points={
+    'console_scripts': [
+        'node_a = team_tutorial.node_a:main',
+        'node_b = team_tutorial.node_b:main',
+    ],
+},
 ```
 
-#### 10. Rebuild the workspace
+#### 12. Rebuild the workspace
+
+> Remember, `colcon` needs to be run inside the container
+
+Make the Python files executable:
 
 ```bash
-cd ~/roboracer_ws
+cd ~/roboracer_ws/src/team_tutorial/team_tutorial
+chmod +x node_a.py node_b.py
+```
+
+```bash
 colcon build --packages-select team_tutorial
 source install/setup.bash
 ```
 
 ### Running the Nodes
 
-1. Make the Python files executable:
+Open 2 shell windows by using [tmux panes](../tools/tmux.md).
 
-   ```bash
-   chmod +x node_a.py node_b.py
-   ```
+In the first pane, run Node A:
 
-2. Open 2 shell windows by using [tmux panes](../tools/tmux.md) on your car.
+```bash
+ros2 run team_tutorial node_a
+```
 
-    In the first pane, run Node A:
+In the second pane, run Node B:
 
-    ```bash
-    ros2 run team_tutorial node_a.py
-    ```
+```bash
+ros2 run team_tutorial node_b
+```
 
-    In the second pane, run Node B:
-
-    ```bash
-    ros2 run team_tutorial node_b.py
-    ```
-
-    You should see Node A publishing messages and Node B receiving and printing them.
+You should see Node A publishing messages and Node B receiving and printing them.
 
 !!! success "Lab Notebook"
- Include screenshots of both terminal panes showing Node A publishing messages and Node B receiving them.
+    Include screenshots of both terminal panes showing Node A publishing messages and Node B receiving them.
 
-## Adding ROS2 Dependencies to the Docker container
+### Commit any remaining changes
 
-If you're working on a new package or building a new package from source that requires other packages, they should be added to the `scripts/ros2_deps.sh` script.
+Make sure your code is up to date on github by committing your changes and pushing to github.
 
-Once you update the script, run the following command to rebuild the Docker container with the new dependencies:
-
-```bash
-./container build
-```
-
-Once it builds, you can start a new container shell with:
+When you're done, your `git status` should look like this:
 
 ```bash
-./container shell
+jet$ git status
+On branch master
+Your branch is up to date with 'origin/master'.
 ```
+
+!!! success "Lab Notebook"
+    Include a screenshot of your shared repositories commits.
+
+For example:
+
+![team_tutorial_commits](../img/team_tutorial_commits.png)

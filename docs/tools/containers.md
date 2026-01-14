@@ -28,6 +28,8 @@ If you want to update the dependencies for your car, you can install them in the
 
 ### Docker command not found
 
+> Note: lab machines are managed by UTCS, so this troubleshooting step is not relevant to lab machines.
+
 If you see the following error when trying to run the `./container` script, reinstall Docker using the command: `sudo apt install -y docker-ce`.
 
 ```bash

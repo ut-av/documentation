@@ -69,6 +69,7 @@ nav:
     - tmux: tools/tmux.md
     - Git: tools/git.md
     - Vim: tools/vim.md
+    - VNC: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md
     - GUI: tools/gui.md
