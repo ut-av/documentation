@@ -180,7 +180,9 @@ Read through the instructions and then decide with your teammate how the work wi
 !!! Success "Lab Notebook"
     Note how you plan to divide the work between team members.
 
-#### 1. ssh into your lab machine `ssh <csid>@<lab machine name>.csres.utexas.edu`
+#### 1. ssh into your lab machine `ssh <csid>@<lab machine name>.cs.utexas.edu`
+
+If you haven't checked out the `roboracer_ws` repository yet, you can do so by following the instructions on the [ROS Workspace](../tools/ros_workspace.md) documentation page.
 
 #### 2. Enter the container
 

@@ -10,6 +10,8 @@ The recommended way to install ROS2 is to use the [roboracer_ws](#install-ros-2)
 
 > Note: If you are using a Windows machine, first install [Docker and WSL2](docker.md). Then, run the following commands inside the WSL2 terminal:
 
+Learn more about checking out and keeping the [ROS Workspace](ros_workspace.md) up to date.
+
 ```bash
 # navigate to the home directory
 cd ~
