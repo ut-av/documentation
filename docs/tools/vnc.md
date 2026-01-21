@@ -15,3 +15,27 @@ You will then see the TurboVNC viewer window, which will show you a desktop envi
 In this window, open a terminal and you can run any ros commands, including graphical programs, like `rviz2`.
 
 You do not need to enter the docker container inside the VNC connection window, because the VNC process is already running inside the docker container.
+
+## Troubleshooting
+
+### VNC Requesting a Password
+
+If you see a password prompt, it means that the VNC server is configured to require a password. To fix this, you can remove the password file, _inside_ the docker container, by running the following command:
+
+```bash
+cd ~/roboracer_ws
+./container shell
+rm $HOME/.vnc/passwd
+```
+
+Stop the VNC server, also inside the docker container.
+
+```bash
+vncserver -kill :9
+```
+
+Then start VNC again, also inside the docker container.
+
+```bash
+vnc
+```
