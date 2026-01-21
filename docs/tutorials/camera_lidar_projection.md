@@ -54,7 +54,7 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 
 ### 3. Collect Calibration Views
 
-Connect to the car using TurboVNC. You should see the camera calibration GUI running:
+Connect to the car using [TurboVNC](../tools/vnc.md). You should see the camera calibration GUI running:
 
 ![Calibration GUI](../img/calibration_gui.png)
 
