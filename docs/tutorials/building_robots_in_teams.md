@@ -189,7 +189,7 @@ If you haven't checked out the `roboracer_ws` repository yet, you can do so by f
 Since this porition of the tutorial will be using a `ros2` command, you'll need to enter the container first.
 
 ```bash
-cd ~/roboracer_ws/src
+cd ~/roboracer_ws
 ./container shell
 ```
 
