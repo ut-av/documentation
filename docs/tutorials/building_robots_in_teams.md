@@ -188,6 +188,11 @@ If you haven't checked out the `roboracer_ws` repository yet, you can do so by f
 
 Since this porition of the tutorial will be using a `ros2` command, you'll need to enter the container first.
 
+> If you haven't checked out the `roboracer_ws` repository or built your container yet, be sure to follow the [ROS Workspace](../tools/ros_workspace.md) documentation page.
+
+!!! tip "Be sure to build your container once, before calling `./container shell`"
+    Run `./container build` once, before calling `./container shell`.
+
 ```bash
 cd ~/roboracer_ws
 ./container shell
