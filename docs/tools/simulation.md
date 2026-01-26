@@ -72,11 +72,11 @@ make
 
 ### Launch the Simulator
 
-Run the simulator tmux config:
-
-> Note: install [tmuxinator](tmux.md#tmuxinator) first, if you haven't already.
+Run the simulator tmux config inside the container:
 
 ```bash
+cd ~/roboracer_ws
+./container shell
 cd ~/roboracer_ws/tmux/sim_teleop
 tmuxinator
 ```
