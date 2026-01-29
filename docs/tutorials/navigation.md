@@ -131,6 +131,9 @@ This step will allow you to verify the relationship between steering angle and t
 
 - Typical diameter: 2-4 meters
 
+!!! Info "Record the Minimum Turning Radius"
+    Record the minimum turning radius of the circle the car traced (in meters). You will use this value later in the tutorial in Section 3: Configure and Run the Navigation Stack with AMCL.
+  
 **Tips:**
 
 - Clear obstacles from the turning area
@@ -309,6 +312,8 @@ Now that you have built a map, you can use it for localization with AMCL. Before
 
 Update the main nav2 configuration file `~/roboracer_ws/src/av_navigation/av_navigation/config/nav2.yaml` with your calibrated parameters. Specifically, update the following sections, using your calibrated turning radius value from the previous step, the default is set to `0.8`:
 
+   > Hint: Use the minimum turning radius you measured during the Steering Gain Calibration step. If you did not record it, just use the default value of 0.8.
+
 ```yaml
 controller_server:
   ros__parameters:
@@ -327,7 +332,7 @@ Then update the `max_curvature` value, which is the inverse of the turning radiu
 ```py
 declare_max_curvature = DeclareLaunchArgument(
     'max_curvature',
-    default_value='1.25',  # 1/0.8 = 1.25
+    default_value='1.25',  # 1/x = 1.25 (x is your minimum turning radius)
     description='Maximum curvature in 1/meters'
 )
 ```
