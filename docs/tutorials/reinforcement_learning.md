@@ -70,7 +70,7 @@ During training, the agent gathers many of these interaction tuples into traject
 
 PPO is particularly well-suited for continuous control tasks (like autonomous racing) because:
 
-1. **Handles continuous actions naturally**: Unlike value-based methods that require discretization, PPO directly outputs continuous action distributions.
+1. **Handles continuous actions naturally**: Unlike value-based methods that require either discretization of actions or more expensive workarounds, PPO directly optimizes the actor.
 
 2. **Stable learning**: The clipping mechanism prevents the policy from changing too drastically, which is crucial for continuous control where small changes can have large effects.
 
