@@ -62,13 +62,9 @@ ros2 run av_imitation start_webapp
 
 > Note: alternatively, you can run data processing on a more powerful machine by first copying the data to your machine. On your machine, run `rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/`, replacing `XX` with the id of your car, to copy the rosbag files to your machine. This command can be run again to resume the copy if the transfer is interrupted and it will resume from where it left off.
 
-
 Then in the browser on your computer, open a web browser and go to the URL highlighted in blue in your tmuxinator command output, as shown in the image.
 
 ![av_imitation_tmuxinator.png](../img/av_imitation_tmuxinator.png)
-
-
-
 
 There are 3 steps in the data processing pipeline corresponding to the 3 tabs: Bags, Dataset, and Visualize.
 
@@ -89,6 +85,7 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
     ![aia_datasets.png](../img/aia_datasets.png)
 
 3. The Visualize tab will allow you to visualize the dataset and check for any issues. You can select a dataset and click "Visualize" to view the dataset.
+
 >Note: Do not run the command in Step 2 in the image. The command is too resource-intensive for the Jetson Orin Nano.
 
     ![av_imitation_webui_3.png](../img/av_imitation_webui_3.png)
@@ -100,6 +97,7 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 Now, train the policy inside the container for 1 epoch with a batch size of 4, to test if the training process works:
 
 > Note: Replace `outdoor_v1` with your dataset name. If `--model mlp` does not work try `--model cnn`
+
 ```bash
 python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1 --batch-size 4
 Starting experiment: 20251124_145208_mlp_outdoor_v1
@@ -126,7 +124,7 @@ For example, to train using your car's Orin GPU:
 
 - In the left pane, run:
 
-> Note: Again, replace `outdoor_v1` with your dataset name. 
+> Note: Again, replace `outdoor_v1` with your dataset name.
 
 ```bash
 ./container shell
@@ -170,9 +168,7 @@ Training finished.
 ```
 
 !!! success "Lab Notebook"
-
-- Record the number of epochs until your model converged.
-- Include a screenshot of the training and validation loss curves.
+    Record the number of epochs until your model converged. Also include a screenshot of the training and validation loss curves.
 
 ### 4. Check the Training Curves
 
@@ -201,7 +197,6 @@ Then, to convert the model to onnx format for inference on the car, open the mod
 After converting to ONNX, your dataset icon should show the text “ONNX available.”
 ![av_imitation_omnx.png](../img/av_imitation_omnx.png)
 
-
 Alternatively, run the bash command, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
 
 ```bash
@@ -217,6 +212,7 @@ The node that will inference the policy is `ros2 run av_imitation play --experim
 We have incoporated this node into the `imitation_inference` tmuxinator config, which also launches the camera, joystick and other required nodes. To use it, run:
 
 > Note: Replace `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment
+
 ```bash
 cd ~/roboracer_ws/tmux/imitation_inference
 export EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s

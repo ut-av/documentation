@@ -19,9 +19,9 @@ RL problems are typically formulated as **Markov Decision Processes (MDPs)**. A 
     - Can be fully observable (you see everything) or partially observable (you only see recent history)
 
 2. **Action (a)**: What the agent can do
-    - Example: `[steering_angle, throttle]` for an autonomous vehicle 
+    - Example: `[steering_angle, throttle]` for an autonomous vehicle
     - Can be discrete (left/right/straight) or continuous (real-valued steering angle)
- 
+
 3. **Reward (r)**: Feedback signal indicating how good the current state-action pair is
     - Example: $+1.0$ for staying on track, $-10.0$ for crashing, $+100.0$ for completing a lap
     - Critically, the reward function determines what the agent learns!
@@ -47,12 +47,12 @@ graph LR
     style Env fill:#bbf,stroke:#333,stroke-width:2px
 ```
 
-1.  **Observation**: At time step $t$, the agent observes the current state of the environment, $s_t$.
-2.  **Decision**: The agent's policy $\pi$ selects an action $a_t$ based on this observation. This can be deterministic or sampled from a distribution.
-3.  **Action**: The agent executes action $a_t$ in the environment.
-4.  **Transition**: The environment changes in response to the action, transitioning to a new state $s_{t+1}$.
-5.  **Feedback**: The environment provides a reward signal $r_t$, indicating the immediate quality of the action.
-6.  **Learning**: The agent uses the experience tuple $(s_t, a_t, r_t, s_{t+1})$ to update its policy, aiming to maximize future cumulative rewards.
+1. **Observation**: At time step $t$, the agent observes the current state of the environment, $s_t$.
+2. **Decision**: The agent's policy $\pi$ selects an action $a_t$ based on this observation. This can be deterministic or sampled from a distribution.
+3. **Action**: The agent executes action $a_t$ in the environment.
+4. **Transition**: The environment changes in response to the action, transitioning to a new state $s_{t+1}$.
+5. **Feedback**: The environment provides a reward signal $r_t$, indicating the immediate quality of the action.
+6. **Learning**: The agent uses the experience tuple $(s_t, a_t, r_t, s_{t+1})$ to update its policy, aiming to maximize future cumulative rewards.
 
 During training, the agent gathers many of these interaction tuples into trajectories. These trajectories are then processed by the algorithm to compute advantage estimates and perform policy updates. Repeating this loop over many episodes gradually improves the policy's performance.
 
@@ -63,6 +63,7 @@ During training, the agent gathers many of these interaction tuples into traject
 3. **Actor-Critic**: Combine both - learn both policy and value function (e.g., PPO, A3C)
 
 **On-policy vs Off-policy:**
+
 - **On-policy** (PPO): Learn from data collected by current policy. Must collect fresh data each update.
 - **Off-policy** (DQN, SAC): Can learn from data collected by old policies. Can reuse past experience.
 
@@ -81,6 +82,7 @@ PPO is particularly well-suited for continuous control tasks (like autonomous ra
 5. **Industry standard**: Widely used in practice (OpenAI, DeepMind, robotics companies) with proven results.
 
 **Trade-offs compared to other RL methods:**
+
 - vs **DQN**: PPO handles continuous actions, but DQN is off-policy (more sample efficient)
 - vs **SAC**: SAC is off-policy (more sample efficient), but PPO is simpler and more stable
 - vs **TRPO**: PPO is simpler (no second-order optimization), but slightly less stable theoretically
@@ -112,7 +114,7 @@ uv run python src/algorithms/ppo_pufferlib.py \
 The environments you can try are:
 
 - donkey-roboracingleague-track-v0
-- donkey-avc-sparkfun-v0 
+- donkey-avc-sparkfun-v0
 - donkey-warehouse-v0
 - donkey-circuit-launch-track-v0
 
@@ -159,18 +161,18 @@ You'll also be able to view the videos of the car in tensorboard:
 ![rl_tensorboard_videos](../img/rl_tensorboard_videos.png)
 
 !!! success "Lab Notebook"
-   - Explore the available evaluation metrics and losses in tensorboard and record your observations in your lab notebook.
-   - Identify the most important losses and metrics, explain how they are related to the process of learning the policy.
-   - Watch training for a while and write down your observations of the policy's behavior.
+    1. Explore the available evaluation metrics and losses in tensorboard and record your observations in your lab notebook.
+    2. Identify the most important losses and metrics, explain how they are related to the process of learning the policy.
+    3. Watch training for a while and write down your observations of the policy's behavior.
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
 > Note: You can train for a large number of timesteps, however, your cars performance may not improve, and may actually decrease at a certain point. Use the videos saved to disk along with measures recorded to tensorboard to monitor the car's behavior and determine when to stop training and which model weights to test for the best performance in the next steps.
 
 !!! success "Lab Notebook"
-   - Record the name of the machine you used and the command you ran to train the model.
-   - As training progresses, record your observations of the policy's behavior in your lab notebook.
-   - Does your policy's performance increase and then decrease? If so, why do you think this happens?
+    1. Record the name of the machine you used and the command you ran to train the model.
+    2. As training progresses, record your observations of the policy's behavior in your lab notebook.
+    3. Does your policy's performance increase and then decrease? If so, why do you think this happens?
 
 #### Resuming Training
 
@@ -206,13 +208,11 @@ Model checkpoints: ./output/models/2025-12-04_10-03-27
 ============================================================
 ```
 
-
 #### Replaying a Pretrained Policy
 
 To give you an idea of how well your policy might perform, I trained a policy until around step 200 and the car was able to make a complete lap:
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/WLiWNv4UDfk?si=TKhrlkonwEgEoC5K" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-
 
 If you would like to replay this trained policy, download the model weights ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) to your `~/roboracer_ws/simulator/output/models/2025-12-03_15-56-49` folder (which you will need to create) and run the following command:
 
@@ -274,13 +274,12 @@ uv run python src/algorithms/ppo_pufferlib.py \
 Once the 10 runs complete, you'll see something like the following in your terminal:
 
 !!! success "Lab Notebook"
-   - Observe how well your policy performs with the "in distribution" environment.
-   - Record the training command and the evaluation command in your lab notebook.
-   - Following this, in a "results" section, record your subjective observations of the policy's performance.
-   - Include a screenshot from the run
+    1. Observe how well your policy performs with the "in distribution" environment.
+    2. Record the training command and the evaluation command in your lab notebook.
+    3. In a "results" section, record your subjective observations of the policy's performance.
+    4. Include a screenshot from the run.
 
-
-Now, test how well your policy performs in an environment that it was _not_ trained on, by running: 
+Now, test how well your policy performs in an environment that it was _not_ trained on, by running:
 
 ```bash
 cd ~/simulator
@@ -292,10 +291,10 @@ uv run python src/algorithms/ppo_pufferlib.py \
 ```
 
 !!! success "Lab Notebook"
-   - Observe how well your policy performs with the "out of distribution" environment.
-   - Record the training command and the evaluation command in your lab notebook.
-   - Following this, in a "results" section, record your subjective observations of the policy's performance.
-   - Include a screenshot from the run
+    1. Observe how well your policy performs with the "out of distribution" environment.
+    2. Record the training command and the evaluation command in your lab notebook.
+    3. In a "results" section, record your subjective observations of the policy's performance.
+    4. Include a screenshot from the run.
 
 ### 3. Improving the Policy
 
@@ -303,7 +302,7 @@ Many different techniques can be used to improve the policy. Here are a few exam
 
 #### Curriculum Learning
 
-Curriculum learning is a technique that gradually increases the difficulty of the task as the policy learns. We'll use this technique to gradually increase the speed of the car as the policy learns. 
+Curriculum learning is a technique that gradually increases the difficulty of the task as the policy learns. We'll use this technique to gradually increase the speed of the car as the policy learns.
 
 ```bash
 uv run python src/algorithms/ppo_pufferlib.py \
@@ -369,7 +368,7 @@ This will keep the reward high close to the centerline of the track, but make it
 - **Done Penalty**
 
 `--reward-done-penalty` controls the penalty when the car collides with the track or goes off the track. A higher penalty will make the car avoid collisions and going off the track.
- 
+
 #### Performing Smoother Actions
 
 You can enable action smoothing to prevent the car from making jerky movements. This is useful for transferring the policy to the real world.
@@ -380,13 +379,12 @@ You can enable action smoothing to prevent the car from making jerky movements. 
 - `--min-throttle`: The minimum throttle value to apply. (default: 0.0)
 
 !!! success "Lab Notebook"
-   - Run another training run using some of the options above.
-   - Record the training command.
-   Observe your new policy and record your subjective observations of the policy's performance.
-   - Has it improved? If so, how?
-   - Does it generalize to an out-of-distribution environment?
-   - How could you improve it further?
-
+    1. Run another training run using some of the options above.
+    2. Record the training command.
+    3. Observe your new policy and record your subjective observations of the policy's performance.
+    4. Has it improved? If so, how?
+    5. Does it generalize to an out-of-distribution environment?
+    6. How could you improve it further?
 
 ## Troubleshooting
 
