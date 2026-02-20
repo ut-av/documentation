@@ -86,8 +86,6 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 
 3. The Visualize tab will allow you to visualize the dataset and check for any issues. You can select a dataset and click "Visualize" to view the dataset.
 
->Note: Do not run the command in Step 2 in the image. The command is too resource-intensive for the Jetson Orin Nano.
-
     ![av_imitation_webui_3.png](../img/av_imitation_webui_3.png)
 
 ### 3. Neural Network Training
