@@ -87,6 +87,8 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 3. The Visualize tab will allow you to visualize the dataset and check for any issues. You can select a dataset and click "Visualize" to view the dataset.
 
     ![av_imitation_webui_3.png](../img/av_imitation_webui_3.png)
+    
+>Note: Do not run the command in Step 2 in the image. The command is too resource-intensive for the Jetson Orin Nano.
 
 ### 3. Neural Network Training
 
@@ -189,8 +191,6 @@ We are using [fast early stopping](https://page.mi.fu-berlin.de/prechelt/Biblio/
 Open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click "Run Inference."
 
 ![imitation_convert_to_onnx.png](../img/imitation_convert_to_onnx.png)
-
->Note: Do not run the command in Step 2 in the image. The command is too resource-intensive for the Jetson Orin Nano.
 
 Then, to convert the model to onnx format for inference on the car, open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click the "Convert to ONNX" button.
 
