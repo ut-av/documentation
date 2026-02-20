@@ -80,7 +80,7 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 
     In the Process Bag section, select the image processing options and then click "Start Processing" to extract the images and the actions from the rosbag file and save them as individual images in the dataset directory.
 
-2. The Dataset tab will allow you to compile the extraced data into a dataset suitable for training a policy. Choose the sampling rates and duration of each example before and after the current timestep. Then click "Generate Dataset" to create the dataset. This will create a metadata file which references the images and actions in the dataset directory.
+2. The Dataset tab will allow you to compile the extraced data into a dataset suitable for training a policy. Choose the sampling rates and duration of each example before and after the current timestep (you can use the default sampling rates). Then click "Generate Dataset" to create the dataset. This will create a metadata file which references the images and actions in the dataset directory.
 
     ![aia_datasets.png](../img/aia_datasets.png)
 
@@ -191,6 +191,8 @@ We are using [fast early stopping](https://page.mi.fu-berlin.de/prechelt/Biblio/
 Open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click "Run Inference."
 
 ![imitation_convert_to_onnx.png](../img/imitation_convert_to_onnx.png)
+
+>Note: Do not run the command in Step 2 in the image. The command is too resource-intensive for the Jetson Orin Nano.
 
 Then, to convert the model to onnx format for inference on the car, open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click the "Convert to ONNX" button.
 
