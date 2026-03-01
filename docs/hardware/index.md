@@ -6,6 +6,8 @@ Your car is composed of several hardware components that work together to enable
 
 Read more about each of these components in their respective documentation pages.
 
+- [**Platform Assembly**](platform_assembly.md): Complete guide to assembling the RoboRacer hardware platform, including chassis setup, sensor mounting, wiring, and mechanical integration.
+
 - [**Car Bring-Up**](car_bringup.md): Step-by-step guide to flashing the Orin, checking out the workspace, and preparing a new car for its first run.
 
 - [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main compute platform responsible for running ROS 2, processing sensor data, and executing autonomy stacks, with setup and maintenance notes.

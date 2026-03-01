@@ -45,6 +45,7 @@ nav:
     - Reinforcement Learning: tutorials/reinforcement_learning.md
   - Hardware:
     - Overview: hardware/index.md
+    - Platform Assembly: hardware/platform_assembly.md
     - Car Bring-Up: hardware/car_bringup.md
     - NVIDIA Jetson Orin Nano: hardware/orin_nano.md
     - HDMI Display: hardware/hdmi_display.md
