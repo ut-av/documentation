@@ -290,7 +290,7 @@ Thread two M3 screws into the screen's mounting holes, leaving the threads exten
 
 ### Step 3: Connect the Screen USB
 
-Connect the Micro-USB end of a USB cable to the screen, and the other end to the USB hub.
+Connect the Micro-USB end of a USB cable to the screen.
 
 ### Step 4: Attach the Screen to the Mount
 
