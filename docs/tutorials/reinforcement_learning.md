@@ -91,9 +91,15 @@ PPO is particularly well-suited for continuous control tasks (like autonomous ra
 
 First, setup the [simulation](../tools/simulation.md) environment on your computer or a lab machine.
 
+> Note: once you have the simulation environment set up, you may need to run the `checkout.sh` script in `~/roboracer_ws/scripts` to pull the latest changes for the simulation repository. If the `Dockerfile` has changed, be sure to run `./container build` to rebuild the container.
+
 ### 1. Training a PPO Policy
 
-Once your simulation environment is ready, you can train a PPO policy to follow the lane with the command:
+Once your simulation environment is ready, you can train a PPO policy by running the `rl_ppo` tmux config or by running (in a `./container shell`).
+
+First, start the vnc server: `vnc`.
+
+Then, run the simulator:
 
 ```bash
 cd ~/roboracer_ws/simulator
@@ -106,6 +112,8 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --visualize \
   --env-name donkey-roboracingleague-track-v0
 ```
+
+Connect to your lab machine using the [TurboVNC viewer](vnc.md) and you should see the simulator running.
 
 > Note that while the total timesteps is set to 2M, you can stop the training when the policy achieves the desired level of performance.
 

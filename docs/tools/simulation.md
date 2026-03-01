@@ -81,6 +81,15 @@ cd ~/roboracer_ws/tmux/sim_teleop
 tmuxinator
 ```
 
+### Python Dependencies
+
+Install the python dependencies for the simulator:
+
+```bash
+cd ~/roboracer_ws/simulator
+uv sync
+```
+
 ### (Optional) Setup Unity
 
 If you want to modify the simulator, you will need to setup Unity.
@@ -89,14 +98,7 @@ If you want to modify the simulator, you will need to setup Unity.
 
 2. Create a free Unity account if you do not already have one. Login to Unity Hub
 
-3. Clone the simulator repo into the `~/roboracer_ws` directory.
-
-```bash
-cd ~/roboracer_ws
-git clone https://github.com/ut-av/simulator.git
-```
-
-1. Open the simulator project in Unity Hub
+3. Open the simulator project in Unity Hub
 
 - Click "Add", "Add project from disk", then choose the directory "~/simulator/simulator/unity"
 
