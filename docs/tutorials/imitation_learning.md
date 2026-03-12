@@ -54,13 +54,25 @@ There are many choices to be made when transforming the recorded data into train
 
 Our data was recorded as rosbag files. We will use the AV Imitation Annotator to transform the rosbag files into individual training examples.
 
-Load the tool on the car by running:
+While the commands here can be run on the car, it is much better to copy the data to a more powerful machine and run the data processing there.
+
+In order to get the data from the car onto your computer, use the `rsync` command.
+
+For example, on your development machine (not the car), run:
+
+```bash
+rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/
+```
+
+> Note that the `orinXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
+
+Once you've copied the data from your car to your development machine using the `rsync` command, start the AV Imitation Annotator webapp on your development machine. This tool will allow you to process the rosbag files, extract the relevant data and create a dataset suitable for training a policy.
+
+On your development machine, run the following command to start the webapp:
 
 ```bash
 ros2 run av_imitation start_webapp
 ```
-
-> Note: alternatively, you can run data processing on a more powerful machine by first copying the data to your machine. On your machine, run `rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/`, replacing `XX` with the id of your car, to copy the rosbag files to your machine. This command can be run again to resume the copy if the transfer is interrupted and it will resume from where it left off.
 
 Then in the browser on your computer, open a web browser and go to the URL highlighted in blue in your tmuxinator command output, as shown in the image.
 
@@ -114,7 +126,7 @@ Once the test training run successfully completes, you can train the policy for 
 
 You'll want to pick a number of epochs greater than you will reach before early stopping. Set the `--batch-size` to a value that will allow the policy training to fit on your GPU, utilizing as much memory as possible, but not exceeding the available memory.
 
-For example, to train using your car's Orin GPU:
+For example, to train the model:
 
 > Note: Training will use almost all the memory available on the Orin, so be sure to close any unnecessary processes. Use `htop` to check what is running and `kill [pid]` to stop any unnecessary processes. You can also reduce the batch size to fit on your GPU, however, this will slow down training and possibly reduce the performance of your model.
 
@@ -143,6 +155,8 @@ jtop
 ./container shell
 tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
 ```
+
+> Note: The `tensorboard` command will allow you to monitor the training process by viewing the training and validation loss curves. You can view the curves by opening a web browser and going to the IP address of the training machine at port 6006. It is possible that someone else is using port 6006 if you are on a shared machine, in which case you can change the port number in the command above and use that port number to view the curves in the browser.
 
 Your terminal will look something like this:
 
@@ -176,7 +190,7 @@ Check the training curves to ensure the model converged.
 
 In order to understand how well the training process worked, we will first examine the training curves. If these curves look reasonable, we will then roll out the policy on the car and evaluate its performance.
 
-With tensorboard running (Step 3), open your browser to your car's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
+With tensorboard running (Step 3), open your browser to your development computer's IP address at port 6006, e.g. [http://10.1.0.112:6006](http://10.1.0.112:6006).
 
 The following screenshot shows three different model architectures trained on the same dataset:
 
