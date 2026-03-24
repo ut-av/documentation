@@ -25,11 +25,10 @@ This guide describes the complete assembly process for the UT AMRL RoboRacer aut
 
 ## Bill of Materials
 
+
 ## Power Board
-
-Soldering PCB
 ![PowerBoard](../img/power_schematic.png)
-
+![PCB](../img/pcb.jpeg)
 ## Flashing VESC
 
 ## Flashing Orin
