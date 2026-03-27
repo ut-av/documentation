@@ -23,15 +23,10 @@ This guide describes the complete assembly process for the UT AMRL RoboRacer aut
 - **High-current connectors** (TRX, bullet connectors) can arc if shorted. Double-check polarity before making any power connections.
 ---
 
-## Bill of Materials
-
-
 ## Power Board
 ![PowerBoard](../img/power_schematic.png)
 ![PCB](../img/pcb.jpeg)
-## Flashing VESC
-
-## Flashing Orin
+## [Flashing VESC & Flashing Orin](car_bringup.md)
 
 ---
 
