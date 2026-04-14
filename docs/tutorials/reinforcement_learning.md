@@ -269,7 +269,7 @@ Collision Statistics:
 Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder and ppo_donkey_final.pt with the model checkpoint you want to test:
 
 ```bash
-cd ~/simulator
+cd ~/roboracer_ws/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
@@ -290,7 +290,7 @@ Once the 10 runs complete, you'll see something like the following in your termi
 Now, test how well your policy performs in an environment that it was _not_ trained on, by running:
 
 ```bash
-cd ~/simulator
+cd ~/roboracer_ws/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
