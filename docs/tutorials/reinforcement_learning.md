@@ -153,8 +153,6 @@ As you train, the associated data will be saved in 3 folders within the `output`
 
 As the policy begins to train, launch tensorboard to view the training metrics:
 
-> Note: uv commands should be run outside the container
-
 ```bash
 cd ~/roboracer_ws/simulator
 uv run tensorboard --logdir ./output/tensorboard/ --host 0.0.0.0
