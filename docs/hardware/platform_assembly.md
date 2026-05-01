@@ -208,7 +208,7 @@ Screw two M3 x 8 mm female-to-female standoffs onto the bottom of the power boar
 
 Attach the power board to the plate as follows:
 
-- Secure the two holes without standoffs to the Orin's 3D-printed mount using M3 x .5mm x 6mm screws.
+- Secure the two holes without standoffs to the Orin's 3D-printed mount using M3 x .5mm x 6mm socket head screws.
 - Countersink the bottom of the plate at the standoff locations for M3 flat head screws.
 - Secure the standoff side by screwing M3 x .5mm x 10mm flat head screws through the bottom of the plate into the standoffs.
 
@@ -309,7 +309,7 @@ TODO: Solder the switch and estop cable and attach it to the 3D-printed screen m
 
 ### Step 2: Install Mounting Screws
 
-Thread two M3 x .5mm x 8mm screws into the screen's mounting holes, leaving the threads extending outward as shown below.
+Thread two M3 x .5mm x 8mm pan head screws into the screen's mounting holes, leaving the threads extending outward as shown below.
 
 ![Screen Step 1](../img/screen1.jpeg)
 *Figure 25: M3 mounting screws installed in the screen.*
