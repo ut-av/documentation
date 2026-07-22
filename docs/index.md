@@ -37,5 +37,6 @@ We are grateful for the support of the following organizations:
 
 - [Texas Robotics](https://robotics.utexas.edu/)
 - [Freshman Research Initiative (FRI)](https://fri.cns.utexas.edu/)
+- [UT Austin Computer Science Department](https://cs.utexas.edu/)
 
 _Please contact Nathan Tsoi ([nathan.tsoi@utexas.edu](mailto:nathan.tsoi@utexas.edu)) if you would like to support this project._
