@@ -35,8 +35,9 @@ These materials support hands-on robotics education at UT Austin, including the 
 
 We are grateful for the support of the following organizations:
 
-- [Texas Robotics](https://robotics.utexas.edu/)
-- [Freshman Research Initiative (FRI)](https://fri.cns.utexas.edu/)
-- [UT Austin Computer Science Department](https://cs.utexas.edu/)
+- [NVIDIA](https://www.nvidia.com/) for their donation of the NVIDIA Jetson Orin Nano development kits.
+- [Texas Robotics](https://robotics.utexas.edu/) for their ongoing support of the Autonomous Driving FRI Stream.
+- [Freshman Research Initiative (FRI)](https://fri.cns.utexas.edu/) for their ongoing support of the Autonomous Driving FRI Stream.
+- [UT Austin Computer Science Department](https://cs.utexas.edu/) for their ongoing support of the Autonomous Driving FRI Stream.
 
 _Please contact Nathan Tsoi ([nathan.tsoi@utexas.edu](mailto:nathan.tsoi@utexas.edu)) if you would like to support this project._
