@@ -13,6 +13,8 @@ Your code editor is the primary tool you'll use to write and edit code.
 - [VSCode](tools/vscode.md): A popular code editor that supports a wide range of programming languages and extensions.
   > Note: Students can sign up for a free [GitHub Student Developer Pack](https://education.github.com/pack) to access various development tools and services at no cost, including [Copilot Pro](https://github.com/github-copilot/free_signup).
 
+- [Cursor](tools/cursor.md): A modern, AI-powered code editor.
+
 - [Vim](tools/vim.md): A powerful text editor that is widely used in programming and system administration. Useful if you find yourself on a machine without a GUI.
 
 ### Version Control

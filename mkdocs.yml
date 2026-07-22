@@ -25,13 +25,16 @@ markdown_extensions:
 theme:
   name: material
   palette:
-    primary: teal
-    accent: deep_orange
+    scheme: default
+    primary: custom
+    accent: custom
   font:
-    text: Roboto
-    code: Roboto Mono
+    text: Source Serif 4
+    code: IBM Plex Mono
   features:
     - navigation.footer
+extra_css:
+  - stylesheets/extra.css
 nav:
   - Home: index.md
   - Getting Started: getting_started.md
