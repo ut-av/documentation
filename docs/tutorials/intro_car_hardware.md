@@ -114,7 +114,11 @@ On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and confi
 2. Plug in the battery connector to the power distribution board.
 3. Turn on the master power and wait for the onboard computer (Jetson Orin) to boot.
 
-### 6. Use the Container Shell to build your Workspace
+### 6. Build your Workspace
+
+The car builds and launches its software with airfield, which wraps each ROS2 package in its own container image. You build the workspace once, and every package container then shares those compiled binaries.
+
+> Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout and you should follow the container shell instructions below instead. The full airfield reference for this workspace lives on the car at `~/roboracer_ws/docs/AIRFIELD.md`.
 
 1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
 > Read the [SSH guide](../tools/ssh.md) if you are unfamiliar with SSH.
@@ -122,16 +126,33 @@ On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and confi
    ```bash
    cd ~/roboracer_ws
    ```
-3. Start the container shell:
+3. Build the workspace:
    ```bash
-   ./container shell
+   scripts/build
    ```
-> If you have questions about the container, read more in the guide on [Containers](../tools/containers.md).
-4. Inside the container, build the workspace:
-   ```bash-container
-   make
-   ```
-> Note that `make` runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
+> Note that `scripts/build` compiles each package serially into the shared workspace at `.airfield/workspace/install`. Building one package at a time keeps memory usage low enough for the Orin, which has 8 GB of RAM shared between the CPU and GPU. The first build takes a while; afterwards you only need to rebuild when the source code changes.
+
+You only run this once. There is no container shell to enter first, and no need to build again before every launch.
+
+??? note "If airfield fails: build with the container shell"
+
+    The car previously used a `./container` script and a Makefile. This flow still works if airfield is unavailable or the build above fails.
+
+    1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
+    2. Change directory into the `roboracer_ws` folder:
+       ```bash
+       cd ~/roboracer_ws
+       ```
+    3. Start the container shell:
+       ```bash
+       ./container shell
+       ```
+    > If you have questions about the container, read more in the guide on [Containers](../tools/containers.md).
+    4. Inside the container, build the workspace:
+       ```bash-container
+       make
+       ```
+    > Note that `make` runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
 
 
 ### 7. Run the Teleoperation Node via SSH
@@ -140,23 +161,20 @@ Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
 > These instructions show example commands for car `07`. Adjust your commands accordingly if you are working with a different car.
 
+Airfield groups the nodes needed for a task into a *plan*, and launches that plan as a tmux session with one pane per node. Teleoperation is the `teleop` plan.
+
 1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
-2. Enter the container shell:
+2. Change directory into the `roboracer_ws` folder:
    ```bash
    cd ~/roboracer_ws
-   ./container shell
    ```
-3. Change directory into teleop tmux configuration folder:
+3. Launch the teleop plan:
    ```bash
-   cd ~/roboracer_ws/tmux/teleop/
+   airfield project up teleop
    ```
-4. Start the teleop tmux session:
-   ```bash
-   tmuxinator
-   ```
-5. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
+4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
 
-    > This will open a tmux session with multiple panes. One pane will open for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yml`.
+    > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, foxglove bridge, and the GUI. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
 
     ![Teleop tmux session](../img/tmuxinator_teleop.png)
 
@@ -170,10 +188,39 @@ Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
     To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
 
+5. When you are done driving, tear the session down cleanly:
+   ```bash
+   airfield project down
+   ```
+
+> Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background.
+
 > Note that you can also manage the teleop tmux session directly on the car by using the [touchscreen GUI](../tools/gui.md).
 
+??? note "If airfield fails: launch teleop with tmuxinator"
+
+    The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable or the plan above fails to launch.
+
+    1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
+    2. Enter the container shell:
+       ```bash
+       cd ~/roboracer_ws
+       ./container shell
+       ```
+    3. Change directory into teleop tmux configuration folder:
+       ```bash
+       cd ~/roboracer_ws/tmux/teleop/
+       ```
+    4. Start the teleop tmux session:
+       ```bash
+       tmuxinator
+       ```
+    5. Press the `PS` button on the PlayStation controller to connect your controller to the car, as described above.
+
+    > This opens a tmux session with one pane for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yaml`.
+
 ### 8. Stream Sensors into Foxglove
-1. The tmuxinator configuration you launched in the previous step should already started foxglove bridge. You'll need this node running to stream data to foxglove:
+1. The `teleop` plan you launched in the previous step already runs `foxglove_bridge` in its own pane. This node is what streams the car's topics to Foxglove, so leave that session running. If you need to start the bridge yourself, its command is:
    ```bash
    ros2 launch foxglove_bridge foxglove_bridge_launch.xml
    ```
