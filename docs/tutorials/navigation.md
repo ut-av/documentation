@@ -4,21 +4,26 @@ How does a robot know where it is in the world? Mapping and localization are fun
 
 ## Prerequisites
 
-> These are all provided in the navigation launch file.
+- Completed [Intro to Car Hardware and Sensor Bring-Up](intro_car_hardware.md), including building the workspace on the car with `scripts/build`. All three sessions in this tutorial are airfield plans, and their panes launch from that shared build.
+
+> These are all provided in the plans you launch below.
 
 - Lidar publishing `/scan` at ≥10 Hz
-- The roboracer description node publishing the robot's static transforms
+- The robot description node publishing the robot's static transforms
 - The vesc driver node publishing odometry on the topic `/odom`
 
 ## Learning Objectives
 
 - Students can build a map using SLAM and then use this map to allow their car to localize in the environment.
+- Launch, inspect, and tear down the `car_calibration`, `record_map`, and `navstack` airfield plans.
+- Edit a package's configuration on the host and rebuild it so the running nodes pick up the change.
 
 ## Tools and Packages
 
 - We will be using the SLAM Toolbox package for mapping.
 - The Hokuyo LIDAR is the primary sensor for both mapping and localization.
 - The vesc_driver provides odometry information.
+- Each of the three sessions is an airfield *plan* (`plans/car_calibration.yaml`, `plans/record_map.yaml`, `plans/navstack.yaml`), launched as a tmux session with one pane per node.
 
 ## Tutorial Steps
 
@@ -28,20 +33,46 @@ In this tutorial, you will perform car calibration, build a map using SLAM, and 
 
 Car calibration is essential to ensure that the vehicle's control commands correspond accurately to its physical movements. The calibration process involves tuning parameters for steering and speed to achieve precise control.
 
-The calibration process is automated through a tmuxinator configuration and the script being run.
+The calibration process is automated through the `car_calibration` plan and the script it runs. Launching the plan opens a tmux session with one pane per node, each in its own container: the calibration script, the joystick, the vesc driver, the on-car GUI, and the VNC desktop that the GUI draws on.
 
-Start the car calibration tmuxinator configuration after sshing into your car.
+> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace lives on the car at `~/roboracer_ws/docs/AIRFIELD.md`.
+
+Start the car calibration plan after sshing into your car.
 
 > Note: You must run the car calibration from an SSH terminal and not the GUI because it requires you to interact with the script.
 
 ```bash
 cd ~/roboracer_ws
-./container shell
-cd ~/roboracer_ws/tmux/car_calibration/
-tmuxinator
+airfield project up car_calibration
 ```
 
+> There is no container shell to enter first. Each pane starts its own container from the `ut_automata` image, and the calibration script is already installed in it.
+
 When tmux launches, the left pane will contain instructions. The steps described here summarize and help describe the process that you will be guided through in the tmux session.
+
+!!! info "Where the script saves your calibration"
+    Each step writes its result to `car.lua`, and on a migrated workspace there are two copies of that file: the source copy at `~/roboracer_ws/packages/ut_automata/config/car.lua`, which is what you commit to git, and the installed copy under `~/roboracer_ws/.airfield/workspace/install/`, which is the one the vesc driver actually loads. The script writes both, so a value takes effect as soon as you restart the vesc driver — there is no build step in the middle.
+
+    The script names the files it wrote in each save message, so you can confirm both were updated:
+
+    ```
+    [INFO] [vesc_calibrator]: Updated steering_offset to 0.4555 in
+      /home/orin/workspace/src/ut_automata/config/car.lua,
+      /home/orin/workspace/install/ut_automata/share/ut_automata/config/car.lua
+    ```
+
+    Those are the container's paths for the two host files above.
+
+??? note "If airfield fails: run the calibration with tmuxinator"
+
+    The car previously started the calibration from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. In that layout there is only one copy of `car.lua`, at `~/roboracer_ws/src/ut_automata/config/car.lua`, and the script writes it directly.
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    cd ~/roboracer_ws/tmux/car_calibration/
+    tmuxinator
+    ```
 
 > Note: If you need to restart at any point, your progess will be saved at the end of each calibration step, so feel free to `ctrl-c` to kill the calibration script and restart it later. You can skip completed steps by pressing `q` then `ENTER` when prompted at each step.
 
@@ -95,7 +126,11 @@ This calibration step will find the servo position that makes the car drive perf
 
 **Expected Result:** `steering_angle_to_servo_offset` between 0.4 and 0.6
 
-When the steering angle offset has been calculated, it will be automatically saved to the `car.lua` file. You will then be prompted to restart the vesc driver to apply the new settings. To do this, click the pane with the vesc driver and press `ctrl-c` to stop it. Then, restart it by pressing the `UP ARROW` key to recall the last command and then `ENTER` to run it again. You should then verify the newly calibrated offset is being used by checking the vesc driver output for a line like this:
+When the steering angle offset has been calculated, it will be automatically saved to the `car.lua` file. You will then be prompted to restart the vesc driver to apply the new settings. To do this, click the pane with the vesc driver and press `ctrl-c` to stop it. Then, restart it by pressing the `UP ARROW` key to recall the last command and then `ENTER` to run it again.
+
+> The pane's command is the host-side `airfield package cmd ut_automata -- bash -lc "ros2 run ut_automata vesc_driver --config_dir ..."`, so `ctrl-c` stops the container and `UP ARROW` + `ENTER` starts a fresh one. The driver reads `car.lua` once, at startup, which is why restarting the pane is what applies a change.
+
+You should then verify the newly calibrated offset is being used by checking the vesc driver output for a line like this:
 
 ```
 [INFO] [1762804610.629546091] [vesc_driver_node]:   steering_angle_to_servo_offset = 0.46
@@ -146,7 +181,7 @@ This step will allow you to verify the relationship between steering angle and t
 
 **Expected Result:** `steering_angle_to_servo_gain` around -0.9 to -1.1
 
-When the steering angle servo gain has been calculated, it will be automatically saved to the `car.lua` file. You will then be prompted to restart the vesc driver to apply the new settings. To do this, click the pane with the vesc driver and press `ctrl-c` to stop it. Then, restart it by pressing the `UP ARROW` key to recall the last command and then `ENTER` to run it again. You should then verify the newly calibrated offset is being used by checking the vesc driver output for a line like this:
+When the steering angle servo gain has been calculated, it is saved to `car.lua` along with the `max_steering_angle` the script measured from your two turn diameters. Restart the vesc driver when prompted, the same way as before, and verify the new gain in its output:
 
 ```
 [INFO] [1762804610.629528490] [vesc_driver_node]:   steering_angle_to_servo_gain = -0.9227
@@ -178,7 +213,7 @@ This step will find the minimum motor command needed to overcome friction.
 
 **Expected Result:** `speed_to_erpm_offset` between 150 and 400
 
-When the erpm offset has been calculated, it will be automatically saved to the `car.lua` file. You will then be prompted to restart the vesc driver to apply the new settings. To do this, click the pane with the vesc driver and press `ctrl-c` to stop it. Then, restart it by pressing the `UP ARROW` key to recall the last command and then `ENTER` to run it again. You should then verify the newly calibrated offset is being used by checking the vesc driver output for a line like this:
+When the erpm offset has been calculated, it is saved to `car.lua`. Restart the vesc driver when prompted and verify the new offset in its output:
 
 ```
 [INFO] [1762804610.629512906] [vesc_driver_node]:   speed_to_erpm_offset = 330.00
@@ -222,6 +257,18 @@ This step will calibrate the relationship between velocity commands and actual s
 
 **Expected Result:** `speed_to_erpm_gain` around 5000-6000 (depends on gearing)
 
+#### Commit your Calibration
+
+Your calibration is now in both copies of `car.lua`, but only the source copy is tracked in git. Commit it so the values survive a rebuild and so your team has them:
+
+```bash
+cd ~/roboracer_ws/packages/ut_automata
+git add config/car.lua
+git commit -m "Calibrate car12"
+```
+
+> A `colcon build` regenerates the installed copy *from source*, so the source copy is the one that has to be right. If you ever hand-edit a calibration value, edit `~/roboracer_ws/packages/ut_automata/config/car.lua` and rebuild with `scripts/build ut_automata`, rather than editing the installed copy under `.airfield/`.
+
 #### Calculate Final Parameters
 
 Two components that we will explore later in this tutorial are the relationship between the turning rate and the turning radius of the car. Using the measured turning radius from your calibrated parameters, we can compute the max turning rate as the arctangent of the ratio between the wheelbase and the turning radius.
@@ -239,13 +286,17 @@ Drive the car around using the joystick and observe its behavior. In particular,
 !!! Info "Minor Adjustments"
     If you find later that the car is not moving in a straight line, you can make minor adjustments by tapping the right and left arrows on the PS4 Joystick D-Pad. Each tap will slightly adjust the steering offset and save this update to the configuration file.
 
+    The driver saves that trim to the `car.lua` it was given with `--config_dir`, which is the *installed* copy. That survives a driver restart but not a rebuild, so once you are happy with the trim, copy the final `steering_angle_to_servo_offset` into `~/roboracer_ws/packages/ut_automata/config/car.lua` and commit it, as in [Commit your Calibration](#commit-your-calibration) above.
+
 #### Record your Calibration Results
 
-The final calibration results will be summarized and saved to the `car.lua` file. You can view the file to see all the calibrated parameters:
+You can view the file to see all the calibrated parameters you applied:
 
 ```bash
-cat ~/roboracer_ws/src/ut_automata/config/car.lua
+cat ~/roboracer_ws/packages/ut_automata/config/car.lua
 ```
+
+> On a workspace that has not been migrated, this file is at `~/roboracer_ws/src/ut_automata/config/car.lua`.
 
 Which should look something like this:
 
@@ -269,40 +320,82 @@ speed_to_erpm_gain = 4082.8;
       - `speed_to_erpm_offset` = ___
       - `speed_to_erpm_gain` = ___
 
+Once you have applied and recorded your calibration, tear the session down:
+
+```bash
+airfield project down
+```
+
+> Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the VESC serial port stays held — the next launch then fails to open it. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
+
 ### 2. Build a Map with SLAM Toolbox
 
 Once your car is calibrated, you can build a map of your environment using SLAM.
 
-The neccessary nodes for mapping have been configured in the record_map tmuxinator configuration. Launch it from the GUI on the car or ssh into your car and run the commands:
+The necessary nodes for mapping are configured in the `record_map` plan: SLAM Toolbox, the lidar, the vesc driver, the joystick, the robot description, the Foxglove bridge, the on-car GUI, the VNC desktop, and an `rviz2` window on that desktop. Launch it from the GUI on the car or ssh into your car and run the commands:
 
 ```bash
 cd ~/roboracer_ws
-./container shell
-cd ~/roboracer_ws/tmux/record_map/
-tmuxinator
+airfield project up record_map
 ```
 
-Once the configuration starts, connect Foxglove Studio to the car. In the 3D window, visualize the `/scan` topic and the `/tf` tree to see the LIDAR data being published and the robot's frame transformations. Also, enable the `/map` topic to visualize the map as it is being built.
+Once the plan is up, connect Foxglove Studio to the car at `ws://<your car>:8765`. In the 3D window, visualize the `/scan` topic and the `/tf` tree to see the LIDAR data being published and the robot's frame transformations. Also, enable the `/map` topic to visualize the map as it is being built.
+
+> You can watch the same thing on the car itself instead: the plan's `rviz2` pane opens a window on the VNC display, already loaded with `~/roboracer_ws/rviz2/navstack.rviz`, so connecting with [TurboVNC](../tools/vnc.md) at `<your car>:5909` shows the map, laser scan, and TF tree with no panels to configure. Both views can run at once.
 
 Teleoperate the car around the environment using the joystick. As you drive, observe how the SLAM algorithm builds the map in real-time. Here is what a sample mapping session looks like in Foxglove:
 
-> NOTE: Drive slowly and steadily to ensure accurate mapping. Fast and sudden movements can lead to poor map quality. If you find that the map is not building well, you may need to adjust the parameters of the SLAM algorithm, which are located in `~/roboracer_ws/src/av_navigation/av_navigation/config/slam.yaml`.
+> NOTE: Drive slowly and steadily to ensure accurate mapping. Fast and sudden movements can lead to poor map quality. If you find that the map is not building well, you may need to adjust the parameters of the SLAM algorithm, which are located in `~/roboracer_ws/packages/av_navigation/av_navigation/config/slam.yaml`. That file is loaded from the *installed* copy of the package, not the source tree you edit, so a change needs `scripts/build av_navigation` and a relaunch before it takes effect — see [the configuration step below](#update-the-navstack-configuration).
 
 ![SLAM Mapping in Foxglove](../img/slam_mapping_foxglove.png)
 
-Once your map is complete, save it using the following command, replacing `track` with your desired map name:
+Once your map is complete, save it with `map_saver_cli`. That tool lives in the `av_navigation` container, so run it through airfield, and write it into the package's source tree — `$HOME/workspace/src/av_navigation` inside the container is `~/roboracer_ws/packages/av_navigation` on the car:
 
 ```bash
-export MAP_NAME=track  # Choose a name for your map
-ros2 run nav2_map_server map_saver_cli -f ~/roboracer_ws/src/av_navigation/av_navigation/maps/${MAP_NAME}
+airfield package cmd av_navigation -- bash -lc 'ros2 run nav2_map_server map_saver_cli -f $HOME/workspace/src/av_navigation/av_navigation/maps/track'
 ```
 
-Ensure your map is saved by checking the `~/roboracer_ws/src/av_navigation/av_navigation/maps/` directory for the generated `.pgm` and `.yaml` files.
+Replace `track` with your desired map name. Run this from the plan's empty first pane, or from a second ssh session, while the `record_map` plan is still up — `map_saver_cli` subscribes to the `/map` topic that SLAM Toolbox is publishing, and the topic disappears when you tear the plan down.
+
+> `$HOME` is in single quotes so the *container's* shell expands it, not your host shell. The two are not always the same path.
+
+Ensure your map is saved by checking the maps directory on the car for the generated `.pgm` and `.yaml` files:
 
 ```bash
-ls ~/roboracer_ws/src/av_navigation/av_navigation/maps/
-track.pgm  track.yaml
+ls ~/roboracer_ws/packages/av_navigation/av_navigation/maps/
+gdc_3n.pgm  gdc_3n.yaml  home.pgm  home.yaml  track.pgm  track.yaml
 ```
+
+Your new map is now in the source tree, but the navigation launch file loads maps from the installed share directory, so build the package to install it:
+
+```bash
+cd ~/roboracer_ws
+scripts/build av_navigation
+```
+
+Then tear the mapping session down:
+
+```bash
+airfield project down
+```
+
+??? note "If airfield fails: build the map with tmuxinator"
+
+    The car previously launched the mapping nodes from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. The Foxglove steps above are unchanged.
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    cd ~/roboracer_ws/tmux/record_map/
+    tmuxinator
+    ```
+
+    Save the map from inside the container shell. There is only one copy of the package in this flow, so there is nothing to install afterwards:
+
+    ```bash
+    export MAP_NAME=track  # Choose a name for your map
+    ros2 run nav2_map_server map_saver_cli -f ~/roboracer_ws/src/av_navigation/av_navigation/maps/${MAP_NAME}
+    ```
 
 ### 3. Configure and Run the Navigation Stack with AMCL
 
@@ -310,7 +403,7 @@ Now that you have built a map, you can use it for localization with AMCL. Before
 
 #### Update the Navstack Configuration
 
-Update the main nav2 configuration file `~/roboracer_ws/src/av_navigation/av_navigation/config/nav2.yaml` with your calibrated parameters. Specifically, update the following sections, using your calibrated turning radius value from the previous step, the default is set to `0.8`:
+Update the main nav2 configuration file `~/roboracer_ws/packages/av_navigation/av_navigation/config/nav2.yaml` with your calibrated parameters. Specifically, update the following sections, using your calibrated turning radius value from the previous step, the default is set to `0.8`:
 
    > Hint: Use the minimum turning radius you measured during the Steering Gain Calibration step. If you did not record it, just use the default value of 0.8.
 
@@ -327,36 +420,73 @@ planner_server:
       minimum_turning_radius: 0.8
 ```
 
-Then update the `max_curvature` value, which is the inverse of the turning radius. In `~/roboracer_ws/src/av_navigation/av_navigation/launch/twist_to_ackermann.launch.py`:
+Then update the `max_curvature` value, which is the inverse of the turning radius. It is set where the `twist_to_ackermann` node is created, in `~/roboracer_ws/packages/av_navigation/av_navigation/launch/navigation.launch.py`:
 
 ```py
-declare_max_curvature = DeclareLaunchArgument(
-    'max_curvature',
-    default_value='1.25',  # 1/x = 1.25 (x is your minimum turning radius)
-    description='Maximum curvature in 1/meters'
-)
+    twist_to_ackermann_node = Node(
+        package='av_navigation',
+        executable='twist_to_ackermann',
+        name='twist_to_ackermann_converter',
+        output='screen',
+        parameters=[{
+            'input_topic': 'cmd_vel',  # Nav2 controller output
+            'output_topic': '/ackermann_curvature_drive',  # VESC driver input
+            'wheelbase': 0.324,  # meters, should match vesc.lua config
+            'max_curvature': 1.25,  # 1/x = 1.25 (x is your minimum turning radius)
+        }]
+    )
 ```
 
-#### Run the Navigation Stack with AMCL
+!!! warning "Edit `navigation.launch.py`, not `twist_to_ackermann.launch.py`"
+    The package also ships a standalone `twist_to_ackermann.launch.py` with its own `max_curvature` launch argument. The `navstack` plan does not use it — it runs `navigation.launch.py`, which creates the node directly with the parameters shown above. Editing the standalone launch file has no effect on the plan.
 
-Now that you have a map, you can use it for localization with AMCL. The necessary nodes for localization have been configured in the navstack tmuxinator configuration. Launch it from the GUI on the car or ssh into your car and run the commands:
+Both of these files are read from the installed copy of the package, not from the source tree you just edited, so build `av_navigation` to install your changes:
 
 ```bash
 cd ~/roboracer_ws
-./container shell
-cd ~/roboracer_ws/tmux/navstack/
-MAP=track tmuxinator
+scripts/build av_navigation
 ```
 
-> Substitute `track` with the name of your saved map if different.
+> This is the same reason `car.lua` needed a copy into the shared build. Every airfield container mounts the one shared workspace at `~/workspace` and the launch files resolve `config/`, `maps/`, and their own paths through `get_package_share_directory`, which points into `~/workspace/install`. Source edits reach the running nodes only after a build.
+
+#### Run the Navigation Stack with AMCL
+
+Now that you have a map, you can use it for localization with AMCL. The necessary nodes for localization are configured in the `navstack` plan: nav2 and AMCL, the camera, the lidar, the vesc driver, the joystick, the robot description, the Foxglove bridge, the on-car GUI, the VNC desktop, and `rviz2`. Launch it from the GUI on the car or ssh into your car and run the commands:
+
+```bash
+cd ~/roboracer_ws
+MAP=track airfield project up navstack
+```
+
+> Substitute `track` with the name of your saved map if different. With no `MAP` set, the plan falls back to the `gdc_3n` map that ships with the package.
+
+!!! tip "Launch from your ssh shell, not from inside tmux"
+    `MAP` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the nav2 pane may fall back to `gdc_3n` no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
 
 Once the nodes are running, connect to the car using the TurboVNC Client:
 
 ![TurboVNC Client](../img/turbo_vnc.png)
 
-You should see an `rviz2` window when you connect to the car via TurboVNC.
+You should see an `rviz2` window when you connect to the car via TurboVNC. The plan's `rviz2` pane starts it for you, loaded with `~/roboracer_ws/rviz2/navstack.rviz`.
 
-> If you don't see the `rviz2` window, try running `rviz2` in the terminal on the car with the command: `DISPLAY=:9 ros2 -d rviz2/navstack.rviz`
+> If you don't see the `rviz2` window, look at the `rviz2` pane. It waits for display `:9` before starting, so it sits silently until the `vnc` pane has the display up. If it is stuck there, or exited with an error about connecting to display `:9`, tear down with `airfield project down --prune` and launch the plan again. To start it by hand instead:
+>
+> ```bash
+> airfield package cmd rviz2 -- bash -lc 'DISPLAY=:9 rviz2 -d $HOME/roboracer_ws/rviz2/navstack.rviz'
+> ```
+
+??? note "If airfield fails: launch the navstack with tmuxinator"
+
+    The car previously launched the navigation stack from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. In that flow there is no separate installed copy, so the configuration edits above take effect with no build step.
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    cd ~/roboracer_ws/tmux/navstack/
+    MAP=track tmuxinator
+    ```
+
+    The rviz2 steps below are unchanged.
 
 To help AMCL identify the correct position of the car, you should publish an initial pose estimate. This tells the algorithm where to being its search for the cars current location. Click the "2D Pose Estimate" button in the toolbar and click + drag on the map to set the initial pose.
 
@@ -378,6 +508,14 @@ After setting the goal pose, hold the R1 button on the PS4 Joystick to allow the
 
 !!! success "Lab Notebook"
     Record several videos of the car moving to different locations on the map. Observe the car as it moves and identify any issues with the localization or navigation behavior. Try moving to some locations in front of the car and some locations behind the car. How does the car perform in these different scenarios? Write down your observations in your lab notebook.
+
+When you are done, tear the session down cleanly:
+
+```bash
+airfield project down
+```
+
+> As with the other two sessions, always shut down with `airfield project down` rather than closing the tmux session, so the containers stop with it and the VESC, lidar, and camera are released.
 
 ## Follow-up Questions
 
