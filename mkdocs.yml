@@ -54,13 +54,16 @@ nav:
     - HDMI Display: hardware/hdmi_display.md
     - Power System: hardware/power_system.md
     - Hokuyo LiDAR: hardware/hokuyo_lidar.md
+    - RPLIDAR C1: hardware/rplidar_c1.md
     - Joystick: hardware/joystick.md
     - MPU6050 IMU: hardware/mpu6050_imu.md
     - Raspberry Pi Camera: hardware/pi_camera.md
     - VESC Motor Driver: hardware/vesc_motor_driver.md
+    - Intel RealSense (optional): hardware/realsense.md
     - Troubleshooting: hardware/troubleshooting.md
   - Tools:
     - Overview: tools/index.md
+    - Airfield: tools/airfield.md
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
     - Docker: tools/docker.md

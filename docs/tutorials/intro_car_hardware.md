@@ -118,7 +118,7 @@ On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and confi
 
 The car builds and launches its software with airfield, which wraps each ROS2 package in its own container image. You build the workspace once, and every package container then shares those compiled binaries.
 
-> Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout and you should follow the container shell instructions below instead. The full airfield reference for this workspace lives on the car at `~/roboracer_ws/docs/AIRFIELD.md`.
+> Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout and you should follow the container shell instructions below instead. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
 > Read the [SSH guide](../tools/ssh.md) if you are unfamiliar with SSH.

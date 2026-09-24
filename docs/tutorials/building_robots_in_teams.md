@@ -148,7 +148,7 @@ It's good practice to keep your local codebase up to date with the latest change
 
 The workspace is managed with airfield, which keeps each ROS2 package in its own git repository and records where each one comes from in `~/roboracer_ws/airfield.yaml`. Updating is therefore two steps: pull the workspace itself, then pull the packages inside it.
 
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your machine has a `src/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is at `~/roboracer_ws/docs/AIRFIELD.md`.
+> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your machine has a `src/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 1. Navigate to your local repository:
 
@@ -224,7 +224,7 @@ If you haven't checked out the `roboracer_ws` repository yet, you can do so by f
 
 In airfield, a *package* is the unit everything else is built around: it is one buildable ROS2 package, it becomes one container image, and it is its own git repository. Creating one is the first thing you do, and it happens on the host — there is no container to enter first.
 
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your lab machine has a `src/` folder and a `container` script instead, follow the container shell instructions at the end of this step. The full airfield reference for this workspace is at `~/roboracer_ws/docs/AIRFIELD.md`.
+> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your lab machine has a `src/` folder and a `container` script instead, follow the container shell instructions at the end of this step. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 > Note: only one team member should create the new package.
 
@@ -259,7 +259,7 @@ source_path: src
 ros_distro: jazzy
 ```
 
-> `dependencies` are the libraries airfield installs into your package's container image. `rclpy` and `std_msgs` come with the ROS2 base image, so you can leave this list empty. You only add names here when you need something the base image does not ship, and each name has to have a dependency manifest describing how to install it (see `dependencies/` in the workspace and `docs/AIRFIELD.md`).
+> `dependencies` are the libraries airfield installs into your package's container image. `rclpy` and `std_msgs` come with the ROS2 base image, so you can leave this list empty. You only add names here when you need something the base image does not ship, and each name has to have a dependency manifest describing how to install it (see `dependencies/` in the workspace and [Dependencies](../tools/airfield.md#dependencies)).
 
 !!! tip "On a lab machine, override the base image"
     The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2`), and every package inherits it. That image only exists on the cars, so on a lab machine add a base image line to `packages/team_tutorial/airfield.yaml`:

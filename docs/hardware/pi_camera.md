@@ -6,25 +6,23 @@ The [Raspberry Pi Camera Module 2](https://amzn.to/48KRgrH) is a popular camera 
 
 ## Setup
 
-> This only needs to be done once per camera installation.
+> This only needs to be done once per camera installation. The [setup script](car_bringup.md) does it, and it takes effect after a reboot.
 
-Run the following commands in a terminal on the car to set up the Raspberry Pi Camera Module:
+The Orin's camera connectors need a setting that says which camera is attached. The setup script picks `Camera IMX219 Dual`, which turns on both connectors (`CAM0` and `CAM1`), so a single camera works on either one and a stereo pair works too.
 
-```bash
-sudo /opt/nvidia/jetson-io/jetson-io.py
-```
+??? note "Setting it up by hand"
+    Run the following command in a terminal on the car:
 
-- Pick `Configure Jetson 24pin CSI Connector`
+    ```bash
+    sudo /opt/nvidia/jetson-io/jetson-io.py
+    ```
 
-- Pick `Configure for compatible hardware`
-
-- If you have one camera, plugged into port `cam0`, pick `Camera IMX219-A`
-
-- If you have two cameras, plugged into port `cam0` and port `cam1`, pick `Camera IMX219 Dual`.
-
-- Pick `Save pin changes`.
-
-- Pick `Save and reboot to reconfigure pins`.
+    - Pick `Configure Jetson 24pin CSI Connector`
+    - Pick `Configure for compatible hardware`
+    - If you have one camera, plugged into port `cam0`, pick `Camera IMX219-A`
+    - If you have two cameras, or want either port to work, pick `Camera IMX219 Dual`
+    - Pick `Save pin changes`
+    - Pick `Save and reboot to reconfigure pins`
 
 ## Test the Camera
 
@@ -42,6 +40,12 @@ Then, test the camera using the following command:
 
 ```bash
 gst-launch-1.0 nvarguscamerasrc sensor-id=0 ! 'video/x-raw(memory:NVMM), width=320, height=240, framerate=30/1, format=NV12' ! nvvidconv ! 'video/x-raw, format=BGRx' ! videoconvert ! 'video/x-raw, format=BGR' ! videoconvert ! xvimagesink
+```
+
+For a camera on `CAM1`, use `sensor-id=1`. On the car's own screen, this shorter pipeline also works for either port:
+
+```bash
+gst-launch-1.0 nvarguscamerasrc sensor-id=0 ! nvvidconv ! nveglglessink
 ```
 
 This command will open a window displaying the camera feed. You should see output similar to the following in the terminal:
@@ -88,23 +92,37 @@ Not enough buffering available for  the processing deadline of 0:00:00.015000000
 
 ## Running the camera node
 
-After setting up the camera hardware, you can run the camera processing node using the following command:
+The teleop and navigation plans start the camera in their `camera` pane. To run it on its own, in its container:
 
 ```bash
-ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -p framerate:=30 -p display_mode:="none"
+cd ~/roboracer_ws
+airfield package run orin_rp2_csi mono_processor
 ```
+
+The node runs with `display_mode:=none`, because containers have no screen to open a window on. View the images from another machine, for example in [Foxglove](../tools/foxglove.md).
+
+??? note "Without airfield"
+    ```bash
+    ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -p framerate:=30 -p display_mode:="none"
+    ```
 
 ## Stereoscopic Camera Setup
 
 ![Stereoscopic Camera Setup](../img/stereo_pi_camera.jpg)
 
-We have several stereoscopic camera setups available for the Autonomous Driving Platform that use two Raspberry Pi Camera Modules. These setups provide the hardware to compute depth. While the pi camera nodes have the framework for computing stereo depth, it is not tested. Students interested in computational geometry and computer vision are welcome to implement and test this functionality.
+We have several stereoscopic camera setups available for the Autonomous Driving Platform that use two Raspberry Pi Camera Modules. These setups provide the hardware to compute depth. While the pi camera nodes have the framework for computing stereo depth, it is not tested. Students interested in computational geometry and computer vision are welcome to implement and test this functionality. Calibrate the cameras first, as in [Camera Calibration and LiDAR Projection](../tutorials/camera_lidar_projection.md).
 
 ## Troubleshooting
 
 ### Captured image is invalid or empty
 
-If you see the following error when running the mono_processor node, first try restarting the car. If that fails, [re-configure the camera](#setup).
+If you see the following error when running the mono_processor node, first restart NVIDIA's camera service, which can get stuck after a crash:
+
+```bash
+sudo systemctl restart nvargus-daemon
+```
+
+`scripts/up` does this too. If that doesn't help, restart the car. If that fails, [re-configure the camera](#setup).
 
 ```bash
 $ ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -p framerate:=30 -p display_mode:="none"

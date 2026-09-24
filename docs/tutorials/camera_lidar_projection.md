@@ -43,7 +43,7 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 
 Calibration is the `camera_calibration` plan. Launching it opens a tmux session with one pane per node, each in its own container: the VNC desktop that the calibration GUI draws on (display `:9`), the camera node publishing `/camera_0/image_raw`, and the calibrator itself.
 
-> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace lives on the car at `~/roboracer_ws/docs/AIRFIELD.md`.
+> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 1. Power on the car and confirm the camera is connected to the desired Orin `cam0` port.
     ![CAM0](../img/pi_camera_cam0.jpg)

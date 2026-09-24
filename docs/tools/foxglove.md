@@ -16,10 +16,11 @@ There are two main components to Foxglove Studio:
 
 1. **Install Foxglove Studio**: Download and install Foxglove Studio from the [official website](https://foxglove.dev/download).
 
-2. **Install Foxglove Bridge on the Car**:
+2. **Start Foxglove Bridge on the Car**:
    - SSH into your car.
-   - Launch the appropriate [tmuxinator](../tools/tmux.md#tmuxinator) configuration (e.g., `cd ~/roboracer_ws/tmux/teleop && tmuxinator`).
-     - or manually start the bridge: `ros2 launch foxglove_bridge foxglove_bridge_launch.xml`
+   - Launch a plan that includes the bridge, such as teleop or the navigation stack (`cd ~/roboracer_ws && airfield project up teleop`). The bridge runs in its own `foxglove_bridge` pane. See [Airfield](airfield.md#launching-and-stopping).
+     - or manually start the bridge: `ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8765`
+     - on a car still on the older layout, launch the appropriate [tmuxinator](../tools/tmux.md#tmuxinator) configuration (e.g., `cd ~/roboracer_ws/tmux/teleop && tmuxinator`).
 
 3. **Connect Foxglove Studio to the Car**:
 
@@ -31,7 +32,20 @@ There are two main components to Foxglove Studio:
 - View the topics being published by the car.
       ![Foxglove Topics](../img/foxglove_topics.png)
 
+## A lighter alternative: web_rviz
+
+`ut_automata` includes `web_rviz.html`, a simple viewer that runs in your web browser. Open `packages/ut_automata/web_rviz.html` from a copy of the repository on your computer, or download it:
+
+```bash
+wget https://raw.githubusercontent.com/ut-amrl/ut_automata/refs/heads/ros2/web_rviz.html
+open web_rviz.html        # macOS; on Linux use xdg-open, on Windows start
+```
+
 ## Troubleshooting
+
+### "Failed to load schemaDefinition" warnings
+
+The bridge's pane may log `Failed to load schemaDefinition ... package 'nav2_msgs' not found` (or `map_msgs`, ...). This is harmless: those topics just can't be shown in Foxglove, because the bridge's container doesn't have those message packages. To see them (for example costmaps), add the packages to `dependencies:` in `~/roboracer_ws/packages/foxglove_bridge/airfield.yaml` and rebuild.
 
 ### ROS2 Bridge
 

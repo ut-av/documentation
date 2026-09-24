@@ -35,7 +35,7 @@ Car calibration is essential to ensure that the vehicle's control commands corre
 
 The calibration process is automated through the `car_calibration` plan and the script it runs. Launching the plan opens a tmux session with one pane per node, each in its own container: the calibration script, the joystick, the vesc driver, the on-car GUI, and the VNC desktop that the GUI draws on.
 
-> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace lives on the car at `~/roboracer_ws/docs/AIRFIELD.md`.
+> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 Start the car calibration plan after sshing into your car.
 

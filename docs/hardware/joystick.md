@@ -1,40 +1,87 @@
 # PS4 Controller Setup
 
-A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. This guide describes how to set up the controller to work with the car.
+A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. The fleet's controllers are AceGamer clones that identify themselves as Sony DualShock 4s. This guide describes how to set up the controller to work with the car.
 
-## Pair the Controller
+Everything here runs on the car itself (over SSH or on its touchscreen), not inside a container.
 
-> This only needs to be done once per car and joystick combination.
+## Install the driver
 
-1. Power on the car by plugging in a battery and flipping the horizontal power switch on the side of the car. Wait for the car to boot up.
+> This only needs to be done once per car. The [setup script](car_bringup.md) does it.
 
-2. Open the bluetooth settings page on the car. The easiest way to do this is to plug a keyboard into the car, press the windows key, and type "Bluetooth" to search for the bluetooth settings app, and open it from this menu.
+JetPack's kernel leaves out Linux's PlayStation controller driver. Without it, the controllers get the wrong button mapping, report no battery level, and the clones won't pair over Bluetooth at all. `roboracer_ws` builds the driver from source and keeps it installed across reboots and kernel updates:
 
-3. Put the PS4 controller into pairing mode by holding the "Share" button and the "PS" button until the light bar starts flashing quickly.
+```bash
+~/roboracer_ws/scripts/install_ds4_driver.sh
+```
 
-4. In the bluetooth settings on the car, look for the PS4 controller in the list of available devices.
+## Pair a controller
+
+> This only needs to be done once per car and controller combination.
+
+1. Plug the controller into the car with a USB cable. The driver runs a handshake the clones need before they will pair over Bluetooth. Note the controller's address, which appears in this folder name:
+    ```bash
+    ls /sys/class/power_supply/        # ps-controller-battery-<MAC>
+    ```
+2. Unplug the cable. Hold the **Share** and **PS** buttons for about 5 seconds, until the light bar flashes quickly.
+3. Pair, trust and connect it, using the address from step 1:
+    ```bash
+    bluetoothctl --timeout 30 scan on        # wait for the address to appear
+    bluetoothctl pair <MAC> && bluetoothctl trust <MAC> && bluetoothctl connect <MAC>
+    ```
+
+From then on, the **PS** button alone reconnects the controller. It shows up as `/dev/input/js*` whether it's connected by Bluetooth or by cable.
+
+??? note "Pairing from the touchscreen instead of step 3"
+    After steps 1 and 2 you can also pair from the car's Bluetooth settings. Plug a keyboard into the car, press the Windows key, and search for "Bluetooth".
+
+    Look for the controller in the list of available devices:
 
     ![Bluetooth Settings Disconnected Joystick](../img/bluetooth_1.jpg)
 
-5. Select the Wireless Controller to pair. Choose the device and click pair.
+    Select the Wireless Controller and click pair:
 
     ![Bluetooth Settings Connected Joystick](../img/bluetooth_2.jpg)
 
-6. Close the bluetooth settings app.
+Things that are easy to get wrong:
 
-## Start the Joystick ROS Node
+- **PS alone never starts pairing.** On a controller that hasn't been paired, it blinks for a few seconds while it looks for a known car, then turns off. That's normal and says nothing about the battery. Pairing needs **Share + PS** held for about 5 seconds.
+- **The USB step is required for the clones**, and does nothing on a car without the driver.
+- Battery level, with the controller connected either way: `cat /sys/class/power_supply/ps-controller-battery-*/capacity`
+- To list, unpair or reset controllers later: `~/roboracer_ws/scripts/bluetooth_controller_manager.sh`
 
-To use the PS4 controller with the car, you need to run the joystick ROS2 node. This node reads input from the controller and publishes it as ROS2 messages that other nodes can subscribe to.
+## Driving with the controller
 
-Start the joystick ROS2 node with the command:
+The controller drives the car whenever the teleop or navigation plan is running, for example `airfield project up teleop` (see [Intro to Car Hardware](../tutorials/intro_car_hardware.md#7-run-the-teleoperation-node-via-ssh)). The joystick and the VESC driver each run in their own pane.
 
-```bash
-ros2 run ut_automata joystick
+| Control | What it does |
+|---|---|
+| Hold **L1** | Drive with the controller. Let go and the car stops. |
+| Left stick, left/right | Steering |
+| Right stick, up/down | Speed |
+| **L2** pressed all the way, while holding L1 | Turbo: a higher top speed |
+| Hold **R1** | Let the autonomy stack drive. Let go and the car stops. |
+| Press **R2** | Let the autonomy stack drive without holding a button. Any other button or stick stops the car. |
+| D-pad left/right | Trim the steering center, saved to the car's `car.lua` |
+| D-pad up/down | Trim the speed offset, saved to the car's `car.lua` |
+
+### Stick layout
+
+`joystick_mode` in `~/roboracer_ws/packages/ut_automata/config/joystick.lua` picks which sticks steer and drive:
+
+- `"both"` (default): left stick left/right steers, right stick up/down drives.
+- `"left"`: the left stick does both.
+- `"right"`: the right stick does both.
+
+```lua
+joystick_mode = "left";  -- or "right" or "both"
 ```
 
-Alternatively, start the teleoperation tmuxinator configuration with:
+## Troubleshooting
 
-```bash
-cd ~/roboracer_ws/tmux/
-tmuxinator
-```
+### The wrong device is used as the joystick
+
+The car's touchscreen can also appear as `/dev/input/js0`. If the joystick pane reads the wrong device, change `joystick_port="/dev/input/js0"` to `joystick_port="/dev/input/js1"` in `joystick.lua`.
+
+### The controller isn't found when the plan starts
+
+Turn the controller on before you launch the plan. The joystick pane looks for it at startup.

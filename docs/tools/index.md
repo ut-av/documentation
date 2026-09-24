@@ -1,7 +1,8 @@
 # Tools
 
-- [**Build System**](build_system.md): Set up the car's ROS 2 workspace and walk through initial bring-up tasks.
-- [**Containers**](containers.md): Enter and manage the Docker-based development environment used for car software.
+- [**Airfield**](airfield.md): How the car's workspace is built, launched, configured and updated.
+- [**Build System**](build_system.md): Build the car's ROS 2 workspace.
+- [**Containers**](containers.md): How the car's software runs in Docker containers, and how to work inside one.
 - [**Foxglove Studio**](foxglove.md): Install Foxglove Studio and bridge it to ROS 2 for visualizing car telemetry.
 - [**Git**](git.md): Placeholder for Git usage guidelines specific to the project.
 - [**Networking Basics**](networking.md): Learn the network concepts and host setup needed to reach your car.
