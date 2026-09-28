@@ -1,6 +1,9 @@
 # Airfield
 
-The car's software, the `roboracer_ws` workspace, is built and launched with [airfield](https://github.com/airfield/airfield). Airfield builds **one container image per ROS 2 package**, and launches a **plan** (a named set of packages) as a [tmux](tmux.md) session with one pane per program.
+!!! info "Airfield's own documentation"
+    This page covers how the car's workspace uses airfield. For airfield itself, see its documentation website, [airfield.io](https://airfield.io/). Good places to start there are the [Overview](https://airfield.io/docs/overview/), the [Quick Start](https://airfield.io/docs/quick-start/) and the [CLI Reference](https://airfield.io/docs/reference/).
+
+The car's software, the `roboracer_ws` workspace, is built and launched with [airfield](https://airfield.io/). Airfield builds **one container image per ROS 2 package**, and launches a **plan** (a named set of packages) as a [tmux](tmux.md) session with one pane per program.
 
 On an F1TENTH car, the [setup script](../hardware/car_bringup.md) installs airfield and builds everything. This page explains how the workspace works once it's there.
 
@@ -34,7 +37,7 @@ The compiled workspace has two paths:
 - On the **car**, it's `~/roboracer_ws/.airfield/workspace/`, inside the project. Each project gets its own, so two projects that both have a package with the same name can't pick up each other's binaries.
 - Inside a **container**, it's always `~/workspace`.
 
-`AIRFIELD_WORKSPACE` moves the car-side folder, if you ever want several projects to share one.
+`AIRFIELD_WORKSPACE` moves the car-side folder, if you ever want several projects to share one. See [What gets mounted](https://airfield.io/docs/runtime/#what-gets-mounted) on airfield.io for everything a container receives.
 
 ## Building
 
@@ -79,6 +82,8 @@ In the tmux session:
 
 Always stop with `scripts/down` or `airfield project down`, not by closing tmux. Each pane stops its container when its tmux session ends normally, but killing the tmux server leaves containers running in the background. After a power loss or a hard crash, `airfield project down --prune` removes any leftover containers.
 
+Plans live in `plans/`. [Create a Plan](https://airfield.io/docs/create-plan/) on airfield.io explains how to write one.
+
 To watch from your laptop, point [Foxglove Studio](foxglove.md) at `ws://<car>:8765`, or a [VNC](vnc.md) viewer at `<car>:5909` for rviz and the GUI.
 
 ## Running a command in a package's container
@@ -89,6 +94,8 @@ airfield package shell ut_automata                 # an interactive shell
 airfield package cmd <package> -- <command>        # one command
 airfield package run orin_rp2_csi mono_processor   # a named command from the package's airfield.yaml
 ```
+
+Every command and option is in airfield's [CLI Reference](https://airfield.io/docs/reference/).
 
 ## Per-machine settings
 
@@ -132,7 +139,7 @@ airfield package dependencies check   # compare the project's recipes with the s
 airfield package dependencies pull    # get the newest shared recipes
 ```
 
-A dependency with no recipe fails the build with an unresolved-dependency error. Add the recipe to the project's `dependencies/xplatform/`, or to the shared recipe book.
+A dependency with no recipe fails the build with an unresolved-dependency error. Add the recipe to the project's `dependencies/xplatform/`, or to the shared recipe book. [Managing Dependencies](https://airfield.io/docs/manage-dependencies/) on airfield.io explains how to write one.
 
 ## The base image and JetPack
 
@@ -184,8 +191,8 @@ The F1TENTH cars use the [setup script](../hardware/car_bringup.md). On any othe
 4. On a Jetson, build the [base image](#the-base-image-and-jetpack).
 5. Create the [`.air` file](#the-air-file), then run `scripts/build`.
 
-!!! note
-    While the airfield changes for this workspace are still on `jacob` branches, install airfield with `@jacob` at the end of the URL and clone `roboracer_ws` with `-b jacob`.
+!!! warning "Until the `jacob` branches are merged"
+    For now these steps need the `jacob` branches of airfield, its recipes, `roboracer_ws` and ten of the package repositories. Without them, a fresh checkout gets package versions that have no airfield settings, and nothing builds. Three of those package branches aren't on GitHub yet, so there's no way to do this from GitHub alone. Until they're merged, set up F1TENTH cars with the [setup script](../hardware/car_bringup.md), which takes care of the branches.
 
 ## Troubleshooting
 
