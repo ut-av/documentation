@@ -191,9 +191,6 @@ The F1TENTH cars use the [setup script](../hardware/car_bringup.md). On any othe
 4. On a Jetson, build the [base image](#the-base-image-and-jetpack).
 5. Create the [`.air` file](#the-air-file), then run `scripts/build`.
 
-!!! warning "Until the `jacob` branches are merged"
-    For now these steps need the `jacob` branches of airfield, its recipes, `roboracer_ws` and ten of the package repositories. Without them, a fresh checkout gets package versions that have no airfield settings, and nothing builds. Three of those package branches aren't on GitHub yet, so there's no way to do this from GitHub alone. Until they're merged, set up F1TENTH cars with the [setup script](../hardware/car_bringup.md), which takes care of the branches.
-
 ## Troubleshooting
 
 - **Foxglove bridge logs "Failed to load schemaDefinition ... not found".** Harmless: those topics just can't be shown in Foxglove, because the bridge's image doesn't have their message packages. Add them to `dependencies:` in `packages/foxglove_bridge/airfield.yaml` to see them.
