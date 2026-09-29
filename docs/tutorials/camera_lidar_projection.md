@@ -63,7 +63,7 @@ Calibration is the `camera_calibration` plan. Launching it opens a tmux session 
 
 > Wait up to 15 seconds for the camera node to initialize and start publishing images. The camera pane deliberately waits 10 seconds before starting, so the VNC display is up before the GUI tries to draw on it.
 
-??? note "If airfield fails: launch the calibration session with tmuxinator"
+??? note "An alternative: launch the calibration session with tmuxinator"
 
     The car previously started the camera and the calibration GUI from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated.
 
@@ -147,7 +147,7 @@ The progress bars above the **Calibrate** button will turn green once enough div
 
 > The camera node reads the calibration file once, when it starts. Any session you had running while you wrote the file is still using the old values (or none), so the file only takes effect the next time you bring a plan up — which you do in step 7.
 
-??? note "If airfield fails: persist intrinsics from the container shell"
+??? note "An alternative: persist intrinsics from the container shell"
 
     The steps above are the same, with two differences. The tarball written by **Save** lands in the container shell's `/tmp`, which is the same `/tmp` every node shares, and the whole workspace is mounted into that one container, so no `.air` entry is needed for the camera to read `params/cameras/<sensor_id>/calibration.txt`.
 
@@ -178,7 +178,7 @@ airfield package cmd av_description -- ros2 launch av_description description.la
 
 > Note: `airfield package cmd <package> -- <command>` runs a single command in that package's container, building the image first if it does not exist yet. The robot description is launched automatically by most of the [plans](https://github.com/ut-av/roboracer_ws/tree/master/plans) in the workspace.
 
-??? note "If airfield fails: launch the robot description from the container shell"
+??? note "An alternative: launch the robot description from the container shell"
 
     On a car that has not been migrated the package is named `roboracer_description`, and it is launched from inside the container shell:
 
@@ -214,7 +214,7 @@ airfield package cmd av_description -- ros2 launch av_description description.la
    airfield project down
    ```
 
-??? note "If airfield fails: launch teleop with tmuxinator"
+??? note "An alternative: launch teleop with tmuxinator"
 
     The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated.
 

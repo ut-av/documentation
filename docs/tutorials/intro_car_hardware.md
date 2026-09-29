@@ -134,7 +134,7 @@ The car builds and launches its software with airfield, which wraps each ROS2 pa
 
 You only run this once. There is no container shell to enter first, and no need to build again before every launch.
 
-??? note "If airfield fails: build with the container shell"
+??? note "An alternative: build with the container shell"
 
     The car previously used a `./container` script and a Makefile. This flow still works if airfield is unavailable or the build above fails.
 
@@ -197,7 +197,7 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
 
 > Note that you can also manage the teleop tmux session directly on the car by using the [touchscreen GUI](../tools/gui.md).
 
-??? note "If airfield fails: launch teleop with tmuxinator"
+??? note "An alternative: launch teleop with tmuxinator"
 
     The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable or the plan above fails to launch.
 

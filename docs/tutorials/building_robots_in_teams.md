@@ -176,7 +176,7 @@ The workspace is managed with airfield, which keeps each ROS2 package in its own
 
 > `airfield subpackages status` prints the git status of every package at once. Run it before you start working to see which packages have uncommitted changes, and which are behind their remote.
 
-??? note "If airfield fails: update with the checkout script"
+??? note "An alternative: update with the checkout script"
 
     The workspace previously kept its packages in `~/roboracer_ws/src` and updated them with a shell script. This flow still works if airfield is unavailable, and it is the only flow available on a machine that has not been migrated.
 
@@ -270,7 +270,7 @@ ros_distro: jazzy
 
     Leave it out when you build the same package on the car, so it inherits the car's image.
 
-??? note "If airfield fails: create the package in the container shell"
+??? note "An alternative: create the package in the container shell"
 
     The workspace previously kept its packages in `~/roboracer_ws/src` and entered a single container for the whole workspace. This flow still works if airfield is unavailable, and it is the only flow available on a machine that has not been migrated.
 
@@ -583,7 +583,7 @@ airfield subpackages checkout
 
 > This is the same mechanism that brings in the course packages (`ut_automata`, `av_navigation`, and the rest). Each one is an independent repository with its own history and its own collaborators, and the project's `airfield.yaml` is the list that ties them together.
 
-??? note "If airfield fails: share the package by hand"
+??? note "An alternative: share the package by hand"
 
     Without airfield, there is no list of packages to track. Your partner clones your repository directly into the workspace source folder:
 
@@ -687,7 +687,7 @@ Unlike the old workflow, you do not need to `source install/setup.bash` afterwar
 
 > Airfield will also build a package for you the first time you run something from it, so if you forget this step, the `ros2 run` command in the next section builds `team_tutorial` before starting the node. It only does that when the package has never been built; after you change your code, rebuild it yourself with the command above.
 
-??? note "If airfield fails: build in the container shell"
+??? note "An alternative: build in the container shell"
 
     The workspace previously built every package at once from a single container shell. This flow still works if airfield is unavailable.
 
@@ -779,7 +779,7 @@ airfield package cmd team_tutorial -- bash -lc "cd ~/workspace && colcon build -
 
 > Rebuild whenever you change your code or add an entry point. `colcon build` copies your Python files into `install/`, so the running nodes use the built copy rather than the file you just edited.
 
-??? note "If airfield fails: rebuild in the container shell"
+??? note "An alternative: rebuild in the container shell"
 
     ```bash
     cd ~/roboracer_ws
@@ -863,7 +863,7 @@ This opens one tmux window with both nodes side by side, which is the same thing
 
 > As in the previous tutorial, always shut down with `airfield project down` rather than killing the tmux session, so the containers stop with it.
 
-??? note "If airfield fails: run the nodes in the container shell"
+??? note "An alternative: run the nodes in the container shell"
 
     Open 2 shell windows by using [tmux panes](../tools/tmux.md) and enter the container shell in each one:
 

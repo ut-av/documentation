@@ -63,7 +63,7 @@ When tmux launches, the left pane will contain instructions. The steps described
 
     Those are the container's paths for the two host files above.
 
-??? note "If airfield fails: run the calibration with tmuxinator"
+??? note "An alternative: run the calibration with tmuxinator"
 
     The car previously started the calibration from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. In that layout there is only one copy of `car.lua`, at `~/roboracer_ws/src/ut_automata/config/car.lua`, and the script writes it directly.
 
@@ -379,7 +379,7 @@ Then tear the mapping session down:
 airfield project down
 ```
 
-??? note "If airfield fails: build the map with tmuxinator"
+??? note "An alternative: build the map with tmuxinator"
 
     The car previously launched the mapping nodes from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. The Foxglove steps above are unchanged.
 
@@ -475,7 +475,7 @@ You should see an `rviz2` window when you connect to the car via TurboVNC. The p
 > airfield package cmd rviz2 -- bash -lc 'DISPLAY=:9 rviz2 -d $HOME/roboracer_ws/rviz2/navstack.rviz'
 > ```
 
-??? note "If airfield fails: launch the navstack with tmuxinator"
+??? note "An alternative: launch the navstack with tmuxinator"
 
     The car previously launched the navigation stack from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. In that flow there is no separate installed copy, so the configuration edits above take effect with no build step.
 
