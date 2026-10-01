@@ -112,6 +112,8 @@ mounts:
   # let Qt windows (ut_automata gui, rviz2) reach the touchscreen (:0) or the VNC display (:9)
   - /tmp/.X11-unix
   - /run/user/$UID/gdm
+  # keep rosbags, datasets and models: each container is deleted when its pane exits
+  - ~/roboracer_ws/data
 EOF
 ```
 
