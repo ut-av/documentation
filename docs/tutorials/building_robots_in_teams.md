@@ -259,7 +259,7 @@ source_path: src
 ros_distro: jazzy
 ```
 
-> `dependencies` are the libraries airfield installs into your package's container image. `rclpy` and `std_msgs` come with the ROS2 base image, so you can leave this list empty. You only add names here when you need something the base image does not ship, and each name has to have a dependency manifest describing how to install it (see `dependencies/` in the workspace and [Dependencies](../tools/airfield.md#dependencies)).
+> `dependencies` lists what your package's container image needs beyond what your ROS code declares itself. The ROS package you create below lists `rclpy` and `std_msgs` in its own `package.xml`. Airfield reads that file when it builds the image (and both come with the ROS2 base image anyway), so you can leave this list empty. You only add a name here for something no `package.xml` mentions, such as a tool you want in the container (see [Dependencies](../tools/airfield.md#dependencies)).
 
 !!! tip "On a lab machine, override the base image"
     The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2`), and every package inherits it. That image only exists on the cars, so on a lab machine add a base image line to `packages/team_tutorial/airfield.yaml`:

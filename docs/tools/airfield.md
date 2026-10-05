@@ -13,8 +13,8 @@ On an F1TENTH car, the [setup script](../hardware/car_bringup.md) installs airfi
 ~/roboracer_ws/                  the project (airfield.yaml at the top)
 ├── airfield.yaml                project settings: the base image, the list of package repos
 ├── packages/<name>/             one ROS 2 package, its own git repo -> one container image
-│   └── airfield.yaml            its dependencies, devices, groups, build flags
-├── dependencies/                how to install each dependency into an image
+│   └── airfield.yaml            extra dependencies, devices, groups, build flags
+├── dependencies/                recipes for the dependencies that need one
 │   ├── xplatform/               recipes for every platform
 │   └── arm64/ | x86_64/         platform-specific recipes, and the Jetson base image
 ├── plans/<name>.yaml            what to launch: navstack, teleop, car_calibration, ...
@@ -134,14 +134,22 @@ Check a machine's numbers with `getent group dialout i2c input`. If they differ,
 
 ## Dependencies
 
-A package's `airfield.yaml` lists its dependencies by name, and each name needs a recipe (a dependency manifest) that says how to install it. Airfield looks in the project's `dependencies/` folder, then in its shared recipe book, a copy of [airfield/packages](https://github.com/airfield/packages) in `~/.cache/airfield/packages`.
+A ROS package already lists what it needs in its `package.xml`. Airfield reads that file every time it builds the package's image, so adding a line such as `<depend>nav2_msgs</depend>` there is all it takes. Nothing has to be repeated in `airfield.yaml`.
+
+`dependencies:` in a package's `airfield.yaml` is for what `package.xml` doesn't say: a tool that a plan runs in that container, a driver picked at launch time, a library that someone else's `package.xml` leaves out. A package with no ROS code of its own, such as `rviz2` or `vnc`, lists everything there.
+
+Most names need nothing more. Airfield installs them the way [rosdep](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Rosdep.html) would: `nav2_msgs` becomes `ros-jazzy-nav2-msgs`, and `eigen` becomes `libeigen3-dev`. A recipe (a dependency manifest) is only for what that can't express: software built from source, a pip package, an install that differs between machines. Airfield looks for recipes in the project's `dependencies/` folder, then in its shared recipe book, a copy of [airfield/packages](https://github.com/airfield/packages) in `~/.cache/airfield/packages`.
 
 ```bash
+airfield status                       # in a package's folder: each dependency, which file asked for it, how it gets installed
 airfield package dependencies check   # compare the project's recipes with the shared ones
-airfield package dependencies pull    # get the newest shared recipes
+airfield package dependencies pull    # get the newest shared recipes and rosdep's list of names
 ```
 
-A dependency with no recipe fails the build with an unresolved-dependency error. Add the recipe to the project's `dependencies/xplatform/`, or to the shared recipe book. [Managing Dependencies](https://airfield.io/docs/manage-dependencies/) on airfield.io explains how to write one.
+If an image build stops because apt has no package by some name, the message says which file listed that name. Fix the spelling, or add a recipe for it to the project's `dependencies/xplatform/` or to the shared recipe book. If it's a `package.xml` entry the image doesn't need, list it under `skip_dependencies:` in `airfield.yaml` instead. [Managing Dependencies](https://airfield.io/docs/manage-dependencies/) on airfield.io explains how to write a recipe.
+
+!!! note "On an airfield from before October 2026"
+    An older airfield installs only what `airfield.yaml` lists, and every name there needs a recipe. To tell which one a machine has, run `airfield package build --help`: the newer one lists a `--push` option. [Update](#updating) the older one, or keep listing each dependency in `airfield.yaml`.
 
 ## The base image and JetPack
 
@@ -174,7 +182,7 @@ airfield package dependencies pull      # the newest recipes, after updating air
 
 Update airfield before its recipes: newer recipes can use a format an older airfield reads without complaint but installs nothing from. `airfield system update` compares version numbers and may say it's up to date when it isn't; `airfield system update --force` always reinstalls.
 
-The first build after an airfield update rebuilds every image, because airfield copies itself into each one. To do that before you launch, run `airfield package cmd <package> -- true` for each package.
+After an airfield update, each package's image is rebuilt the next time it's used, because airfield copies itself into each one. That takes a few seconds per image. The first update to the October 2026 airfield is the exception: it rebuilds every image in full, about 25 minutes on a car. To do either before you launch, run `airfield package build <package>` for each package.
 
 ## Setting up another machine
 

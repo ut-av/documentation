@@ -19,7 +19,7 @@ airfield package shell ut_automata
 
 > Note: editing files with [vim](vim.md) and running [git](git.md) commands should be done _outside_ the container. The container shares the package's source with the car, so any changes made outside the container are reflected inside it.
 
-To add software to a package's container, add it to `dependencies:` in that package's `airfield.yaml`, then rebuild. See [Dependencies](airfield.md#dependencies).
+To add software to a package's container, list it in the package's `package.xml` if the ROS code depends on it, or under `dependencies:` in that package's `airfield.yaml` for anything else, then rebuild. See [Dependencies](airfield.md#dependencies).
 
 ??? note "On the older layout: the ./container script"
 
