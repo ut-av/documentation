@@ -212,7 +212,7 @@ The script never switches the branch of a repository that already exists, becaus
 
 ## JetPack version
 
-Every car runs JetPack 7.2.1 (Jetson Linux / L4T 39.2.1). The build makes a [base image](../tools/airfield.md#the-base-image-and-jetpack) that copies the car's exact L4T version, and `roboracer_ws`'s `airfield.yaml` names that one image, so the whole fleet has to match. The development car utav19 is the one exception, on 7.2.0.
+Every car runs JetPack 7.2.1 (Jetson Linux / L4T 39.2.1). The build makes a [base image](../tools/airfield.md#the-base-image-and-jetpack) that copies the car's exact L4T version, and `roboracer_ws`'s `airfield.yaml` names that one image, so the whole fleet has to match.
 
 To check a car's version:
 
