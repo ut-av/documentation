@@ -22,17 +22,33 @@ JetPack's kernel leaves out Linux's PlayStation controller driver. Without it, t
     ```bash
     ls /sys/class/power_supply/        # ps-controller-battery-<MAC>
     ```
-2. Unplug the cable. Hold the **Share** and **PS** buttons for about 5 seconds, until the light bar flashes quickly.
-3. Pair, trust and connect it, using the address from step 1:
+2. Unplug the cable. Start `bluetoothctl` and turn scanning on:
     ```bash
-    bluetoothctl --timeout 30 scan on        # wait for the address to appear
-    bluetoothctl pair <MAC> && bluetoothctl trust <MAC> && bluetoothctl connect <MAC>
+    bluetoothctl
     ```
+    ```
+    [bluetooth]# scan on
+    ```
+3. Hold the **Share** and **PS** buttons for about 5 seconds, until the light bar flashes in quick double blinks. Within a few seconds a line with the controller's address appears:
+    ```
+    [NEW] Device <MAC> Wireless Controller
+    ```
+4. Pair, trust and connect it while it's still flashing, then leave `bluetoothctl`:
+    ```
+    [bluetooth]# pair <MAC>
+    [bluetooth]# trust <MAC>
+    [bluetooth]# connect <MAC>
+    [bluetooth]# scan off
+    [bluetooth]# quit
+    ```
+    `pair` ends with `Pairing successful` and `connect` with `Connection successful`, and the light bar stops flashing. Keep the scan on until then: `pair` can only find a controller the scan has just seen.
+
+    `bluetoothctl` also prints a line like `Controller CC:47:40:...`. That's the car's own Bluetooth, not the game controller, so don't pair with that address. Lines about other devices nearby, such as phones and badges, are normal.
 
 From then on, the **PS** button alone reconnects the controller. It shows up as `/dev/input/js*` whether it's connected by Bluetooth or by cable.
 
-??? note "Pairing from the touchscreen instead of step 3"
-    After steps 1 and 2 you can also pair from the car's Bluetooth settings. Plug a keyboard into the car, press the Windows key, and search for "Bluetooth".
+??? note "Pairing from the touchscreen instead of steps 2 to 4"
+    After step 1 and holding **Share** and **PS** until the light bar flashes, you can also pair from the car's Bluetooth settings. Plug a keyboard into the car, press the Windows key, and search for "Bluetooth".
 
     Look for the controller in the list of available devices:
 
