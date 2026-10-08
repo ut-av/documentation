@@ -109,7 +109,7 @@ The script runs in stages, in this order:
 | `docker` | [Docker](../tools/docker.md), NVIDIA's container runtime (so containers can use the GPU and cameras), and the `docker` group. |
 | `airfield` | [airfield](../tools/airfield.md), its dependency recipes, tab-completion, then `airfield doctor`. |
 | `workspace` | Clones `~/roboracer_ws` and its ROS package repositories with their submodules, writes the [`.air` file](../tools/airfield.md#the-air-file), and checks every repository against GitHub. |
-| `hardware` | The [Hokuyo lidar's network port](hokuyo_lidar.md#network-setup), the [game-controller driver](joystick.md#install-the-driver), the [camera connector](pi_camera.md#setup), and a check of the [device group numbers](../tools/airfield.md#device-groups) the containers use. |
+| `hardware` | The [Hokuyo lidar's network port](hokuyo_lidar.md#network-setup), the [game-controller driver](joystick.md#install-the-driver), the [camera connector](pi_camera.md#setup), and a check of the [device group numbers](../tools/airfield.md#device-groups) the containers use. It also looks for the lidar, the motor controller and a paired controller. |
 | `build` | The car's [base image](../tools/airfield.md#the-base-image-and-jetpack), then `scripts/build` for the ROS packages. |
 
 ### Options
@@ -155,7 +155,7 @@ This switches to the new power mode and reboots in one go. A plain `sudo reboot`
 
 ## 4. Finish the per-car jobs
 
-These need a person. The setup script lists them at the end of every run.
+These need a person. The setup script lists them at the end of every run, leaving out the ones it can see are done: a paired controller, and a lidar and motor controller it found.
 
 ### Register the car on robofleet
 
@@ -177,7 +177,12 @@ See [Pair a controller](joystick.md#pair-a-controller).
 
 Follow [Car Calibration](../tutorials/navigation.md#1-car-calibration) in the Navigation tutorial. It measures the steering and speed values for this car and saves them in `~/roboracer_ws/packages/ut_automata/config/car.lua`. The [VESC page](vesc_motor_driver.md#configuration) explains what each value means.
 
-### Check the lidar's direction
+### Check the lidar and motor controller
+
+The Hokuyo lidar and the motor controller (VESC) run off the car's battery, so the setup itself doesn't need them. Run the long first setup on the Orin's wall power, then connect the battery, turn the car on, and run the script again with `--check`. Its `Lidar and motor controller` step should find:
+
+- the lidar: an RPLIDAR C1 on USB, or a Hokuyo answering at `192.168.0.10`,
+- the motor controller at `/dev/ttyACM0`.
 
 A car with an RPLIDAR C1 usually needs its scan turned around; see [Scan direction](rplidar_c1.md#scan-direction). A Hokuyo needs nothing.
 
