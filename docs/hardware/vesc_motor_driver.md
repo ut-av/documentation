@@ -35,6 +35,6 @@ The VESC driver reads its settings from two files in `~/roboracer_ws/packages/ut
 | `i2c_bus_number` | `7` | The [IMU](mpu6050_imu.md)'s bus |
 | `fuse_imu` | `false` | Set to `true` to combine the IMU with the wheel odometry |
 | `imu_up_axis` | `"auto"` | Which of the IMU chip's axes points up; `"auto"` finds it from gravity at startup. See [IMU](mpu6050_imu.md#software). |
-| `calibrate_imu` | `true` | Measure the gyro's zero offset at startup |
+| `calibrate_imu` | `true` | Measure the gyro's zero offset at startup, and again whenever the car stands still |
 
 If `serial_port` changes, also change the device in `packages/ut_automata/airfield.yaml` so the container can reach it; see [Device groups](../tools/airfield.md#device-groups).
