@@ -11,7 +11,7 @@ This tutorial will guide you through the process of training an imitation learni
 
 ## Prerequisites
 
-- Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working, including building the workspace on the car with `scripts/build`. Data collection and rollout are airfield plans, and their panes launch from that shared build.
+- Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working, including building the workspace on the car with `scripts/build`. Data collection and rollout are airfield plans, and their panes launch from that shared build. Plain `scripts/build` only compiles the navstack packages, so also build the ones this tutorial adds: `scripts/build av_recorder leg_detector av_imitation`. (A pane compiles a missing package the first time it starts, so skipping this still works, just with a slow first launch.)
 - The `av_imitation` image must include the GPU ML stack (torch, onnxruntime, tensorboard). On a migrated car, `airfield package build av_imitation` installs it; confirm with `airfield package shell av_imitation` and `python3 -c "import torch; print(torch.cuda.is_available())"`, which should print `True`.
 
 > Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
@@ -90,12 +90,14 @@ In order to get the data from the car onto your computer, use the `rsync` comman
 For example, on your development machine (not the car), run:
 
 ```bash
-rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/
+rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ ~/roboracer_ws/data/rosbags/
 ```
 
 > Note that the `orinXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
 
 Once you've copied the data from your car to your development machine using the `rsync` command, start the AV Imitation Annotator webapp on your development machine. This tool will allow you to process the rosbag files, extract the relevant data and create a dataset suitable for training a policy.
+
+The webapp runs in a container that only sees `~/roboracer_ws/data` if your development machine's `.air` file shares that folder in. The setup script writes `.air` on a car, but on any other machine you create it yourself: see [The `.air` file](../tools/airfield.md#the-air-file), and keep its `~/roboracer_ws/data` line. Without it the Bags tab is empty.
 
 On your development machine, start the webapp through airfield:
 
@@ -118,7 +120,7 @@ Then in a web browser on your computer, go to the URL that `start_webapp` prints
     ros2 run av_imitation start_webapp
     ```
 
-There are 3 steps in the data processing pipeline corresponding to the 3 tabs: Bags, Dataset, and Visualize.
+The webapp has 5 tabs: Bags, Dataset, Visualize, Analysis, and Inference. Data processing uses the first 3; the Inference tab is covered in [step 5](#5-check-the-models-output-on-the-validation-set-and-convert-to-onnx).
 
 1. In the Bags tab, you will see a list of rosbag files that were recorded on the car.
 
@@ -140,7 +142,7 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 
     ![av_imitation_webui_3.png](../img/av_imitation_webui_3.png)
 
->Note: Step 2, the training command, in the image above should only be run on the lab computer. The command is too resource-intensive for the Jetson Orin Nano.
+>Note: Step 2 in the image above, the training command, uses `--batch-size 32`, which needs more memory than the Jetson Orin Nano has. Run that command as shown only on the lab computer. To train on the car, use the smaller batch sizes in the next section.
 
 ### 3. Neural Network Training
 
@@ -161,15 +163,16 @@ The shell starts in the package's source directory, so the training script is at
 python3 av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1 --batch-size 4
 Starting experiment: 20251124_145208_mlp_outdoor_v1
 Using device: cuda
-Loading dataset...
-Input Channels: 27
+Loading dataset metadata...
+...
 Output Steps: 2
+...
 Epoch [1/1] Train Loss: 0.0120 Val Loss: 0.0182
 Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
 Training finished.
 ```
 
-> `Using device: cuda` confirms the GPU torch build from the prerequisites is in use. If it says `cpu`, the image is still on the shared CPU-only torch — rebuild with `airfield package build av_imitation` and check the [Airfield](../tools/airfield.md) dependencies section.
+> `Using device: cuda` confirms the GPU torch build from the prerequisites is in use. If it says `cpu`, the image has the CPU-only torch from airfield's shared recipe book instead of the project's GPU recipe, `roboracer_ws/dependencies/arm64/torch.yaml`, which takes priority over the shared one. Pull the latest `roboracer_ws` and `av_imitation`, then rebuild with `airfield package build av_imitation`. Run `airfield status` in `packages/av_imitation` to see which recipe each dependency comes from; see the [Airfield](../tools/airfield.md#dependencies) dependencies section for how recipes are found.
 
 Once the test training run successfully completes, you can train the policy for a longer duration by setting the `--epochs` flag to a higher value and the `--batch-size` flag to a higher value.
 
@@ -268,7 +271,7 @@ Open the model in the webapp's "5. Inference" tab, choose the same dataset that 
 
 Then, to convert the model to onnx format for inference on the car, open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click the "Convert to ONNX" button.
 
-After converting to ONNX, your dataset icon should show the text “ONNX available.”
+After converting to ONNX, your experiment should show the text “ONNX Available”.
 ![av_imitation_omnx.png](../img/av_imitation_omnx.png)
 
 Alternatively, run the export through airfield, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
@@ -278,7 +281,7 @@ cd ~/roboracer_ws
 airfield package cmd av_imitation -- ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
 
-> The ONNX export and the webapp's "Run Inference" tab use onnxruntime's CPU execution provider on the car — there is no GPU onnxruntime wheel for the Orin's JetPack yet. That is fine: the models are small, and the car runs the policy at the camera's frame rate. See the [Airfield](../tools/airfield.md) dependencies section for the details.
+> The ONNX export and the webapp's "Run Inference" tab use onnxruntime's CPU execution provider on the car — there is no GPU onnxruntime wheel for the Orin's JetPack yet. That is fine: the models are small, and the car runs the policy at the camera's frame rate. The comments in `roboracer_ws/dependencies/arm64/onnxruntime.yaml` explain why, and how to switch to a GPU build once one exists.
 
 ??? note "An alternative: export with the container shell"
 
@@ -339,9 +342,10 @@ If you run into a GPU out of memory error (example error shown below), try reduc
 $ python3 av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8
 Starting experiment: 20251124_235734_mlp_outdoor_v1
 Using device: cuda
-Loading dataset...
-Input Channels: 27
+Loading dataset metadata...
+...
 Output Steps: 2
+...
 NvMapMemAllocInternalTagged: 1075072515 error 12
 NvMapMemHandleAlloc: error 0
 NvMapMemAllocInternalTagged: 1075072515 error 12
