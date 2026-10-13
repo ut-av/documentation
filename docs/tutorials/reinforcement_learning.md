@@ -113,7 +113,7 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --env-name donkey-roboracingleague-track-v0
 ```
 
-Connect to your lab machine using the [TurboVNC viewer](vnc.md) and you should see the simulator running.
+Connect to your lab machine using the [TurboVNC viewer](../tools/vnc.md) and you should see the simulator running.
 
 > Note that while the total timesteps is set to 2M, you can stop the training when the policy achieves the desired level of performance.
 
