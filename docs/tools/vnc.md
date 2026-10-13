@@ -1,41 +1,65 @@
-# VNC
+# VNC and RViz
 
-VNC (Virtual Network Computing) is a remote desktop protocol that allows you to control a remote computer as if it were a local one.
+You watch the car's sensors, maps and plans in [RViz](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/RViz/RViz-User-Guide/RViz-User-Guide.html), the standard ROS visualization tool. RViz runs on the car itself, on a remote desktop, and you open that desktop on your laptop with a VNC viewer. Nothing besides the viewer needs to be installed on your laptop.
 
-Your car is configured to run the [TurboVNC server](https://turbovnc.org/).
+The car's plans start everything for you: a `vnc` pane serves the desktop (display `:9`), and an `rviz2` pane opens RViz on it.
 
-In order to connect to the VNC server, you will need to install the [TurboVNC viewer](https://turbovnc.org/) from the [GitHub releases page](https://github.com/TurboVNC/turbovnc/releases).
+## Install the viewer
 
-Once you've installed the TurboVNC viewer, you can connect to the VNC server by typing in your car ip address into the TurboVNC viewer followed by `:5909`, which is the port that corresponds to display 9.
+Install the TurboVNC viewer from the [TurboVNC releases page](https://github.com/TurboVNC/turbovnc/releases). There are installers for Windows, macOS and Linux.
 
-For example, for car 12, the ip address and port number string to enter in the "New TurboVNC Connection" window is `10.1.0.112:5909`, or if you're udpated your hosts file, you can use `car12:5909`.
+## Connect
 
-You will then see the TurboVNC viewer window, which will show you a desktop environment, running on your car.
+1. Turn on your [WireGuard](wireguard.md) tunnel.
+2. Launch a plan on the car, for example `airfield project up teleop`.
+3. Open the TurboVNC viewer and connect to your car's address followed by `:5909`, the port of display 9. For car 12 that is `10.1.0.112:5909`, or `car12:5909` if you've added the car to your hosts file.
 
-In this window, open a terminal and you can run any ros commands, including graphical programs, like `rviz2`.
+    ![TurboVNC Client](../img/turbo_vnc.png)
 
-You do not need to enter the docker container inside the VNC connection window, because the VNC process is already running inside the docker container.
+There is no password. You'll see a desktop with the RViz window on it. The window can take up to a minute to appear after the plan starts.
 
-## Troubleshooting
+## What each plan shows
 
-### VNC Requesting a Password
+| Plan | On the desktop |
+|---|---|
+| `teleop` | RViz with the camera, the lidar and the TF tree, from `~/roboracer_ws/rviz2/sensors.rviz` |
+| `record_map` | RViz with the map as it is built, the lidar and the TF tree, from `navstack.rviz`, and the [GUI](gui.md) |
+| `navstack` | The same RViz view, plus the costmap, the planned path and the AMCL pose, and the GUI |
+| `imitation_inference` | RViz with the camera, from `sensors.rviz`, and the GUI |
+| `camera_calibration` | The camera calibration window |
+| `car_calibration`, `record_sensors` | The GUI |
 
-If you see a password prompt, it means that the VNC server is configured to require a password. To fix this, you can remove the password file, _inside_ the docker container, by running the following command:
+## Using RViz
+
+- RViz draws with the car's GPU. That's what `vglrun -d egl` does in the `rviz2` pane's command; without it, RViz would take about two of the car's six CPU cores.
+- If you close the RViz window, it opens again by itself a few seconds later.
+- Changes you make to the displays last until RViz closes. To keep them, use **File → Save Config As** and save into `~/roboracer_ws/rviz2/`, then reopen your file later with **File → Open Config**.
+- To stop RViz, press `Ctrl-C` in its tmux pane.
+
+To start RViz by hand, for example after stopping it, run this on the car:
 
 ```bash
 cd ~/roboracer_ws
-./container shell
-rm $HOME/.vnc/passwd
+airfield package cmd rviz2 -- bash -lc 'DISPLAY=:9 vglrun -d egl rviz2 -d $HOME/roboracer_ws/rviz2/sensors.rviz'
 ```
 
-Stop the VNC server, also inside the docker container.
+Use `navstack.rviz` instead of `sensors.rviz` for the map view. This needs a plan with a `vnc` pane to be running.
 
-```bash
-vncserver -kill :9
-```
+## Troubleshooting
 
-Then start VNC again, also inside the docker container.
+### The viewer can't connect
 
-```bash
-vnc
-```
+- Check that WireGuard is on and that you can `ssh` to the car.
+- Check that the plan is running and that its `vnc` pane says `VNC Server started`.
+- Check the address ends in `:5909`.
+
+### The desktop is there but RViz isn't
+
+Look at the `rviz2` pane. It waits for the `vnc` pane's display before it starts, so it sits silently until the display is up. If it keeps waiting, or shows an error about connecting to display `:9`, tear the plan down with `airfield project down --prune` and launch it again.
+
+### The viewer asks for a password
+
+The plans' VNC server never asks for one, so you have probably reached a different server. Check the port is `5909`.
+
+!!! warning "No password means anyone on the network can connect"
+    Anyone who can reach port 5909 on the car can see the desktop and use it while a plan runs. Connect to the cars over the WireGuard VPN.

@@ -99,7 +99,7 @@ cd ~/roboracer_ws
 airfield package run orin_rp2_csi mono_processor
 ```
 
-The node runs with `display_mode:=none`, because containers have no screen to open a window on. View the images from another machine, for example in [Foxglove](../tools/foxglove.md).
+The node runs with `display_mode:=none`, because containers have no screen to open a window on. To see the images, use RViz on the car's remote desktop: the `teleop` plan shows the camera there. See [VNC and RViz](../tools/vnc.md).
 
 ??? note "Without airfield"
     ```bash

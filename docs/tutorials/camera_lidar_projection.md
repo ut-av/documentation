@@ -190,7 +190,7 @@ airfield package cmd av_description -- ros2 launch av_description description.la
 
 ### 7. Project Lidar into the Image
 
-1. Now that you have created the camera calibration file you can launch the `teleop` plan to start the camera, lidar, robot description, foxglove bridge, and teleop nodes:
+1. Now that you have created the camera calibration file you can launch the `teleop` plan to start the camera, lidar, robot description, teleop nodes, and RViz:
 
    ```bash
    cd ~/roboracer_ws
@@ -199,15 +199,13 @@ airfield package cmd av_description -- ros2 launch av_description description.la
 
    > The camera node picks up `params/cameras/0/calibration.txt` as it starts, so this launch is the first one that publishes rectified images. If the camera pane logs `proceeding without rectification`, revisit the tip in step 4.
 
-2. Open Foxglove Studio on your laptop and connect to your car.
-3. Adjust the panels as follows:
-    - Ensure the Image panel is subscribing to `/camera_0/image_rect/compressed` topic to view the undistorted camera feed.
-    > You should notice the edges around the camera are no longer straight. This is because the internal distortion of the camera has been corrected and the pixels moved appropriately to project the image correctly onto the image plane.
-    - With the Image panel selected, enabled the `/scan` topic by clicking the eye icon next to it in the topic list (left side).
-    - Increase the `/scan` marker size until the points are visible.
-    - Now you should be able to see the lidar points projected onto the undistorted camera image (shown on the right view).
-    - For debugging, it may also be useful to enable the camera view in the 3D panel to see the camera image projected into 3D space relative to the camera frame (shown on the middle view).
-    ![LiDAR Camera Projection](../img/lidar_projection.png)
+2. Connect to the car with the [TurboVNC viewer](../tools/vnc.md) at `<your car>:5909`. RViz is already open there.
+3. In RViz's **Displays** panel, tick the **Lidar on camera** display. A new panel opens with the rectified camera image (`/camera_0/image_rect`), and the lidar points drawn on top of it where the camera sees them.
+    - The image is undistorted: compare it with the raw image in the **Image** panel, and notice that straight edges near the corners of the raw image are curved. The calibration moved the pixels to undo the lens distortion.
+    - The lidar points are placed using the camera's intrinsics from your calibration and the extrinsics between `base_link` and `camera_frame` from the robot description. If the points don't line up with the objects they hit, one of the two is off.
+    - To make the points easier to see, expand the **LaserScan** display and increase **Size (m)**.
+    - To make the panel bigger, drag its edge, or double-click its title bar to float it as its own window.
+    ![LiDAR points drawn on the camera image in RViz](../img/rviz_lidar_on_camera.png)
 4. When you are done, tear the session down cleanly:
 
    ```bash
@@ -223,7 +221,7 @@ airfield package cmd av_description -- ros2 launch av_description description.la
     tmuxinator
     ```
 
-    The Foxglove steps above are unchanged: the topic names and the panel setup are the same either way.
+    That configuration doesn't start RViz. Start the VNC desktop with `vnc` and then `rviz2` from another container shell, and add the **LaserScan** and **Camera** displays yourself with **Add**. See [Simulation](../tools/simulation.md) for the same steps on a laptop.
 
 !!! success "Lab Notebook"
     Take a screenshot showing the projected lidar points overlaid on the rectified camera images in your lab notebook titled "Lidar Points Projected onto Camera Image".

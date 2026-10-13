@@ -67,7 +67,6 @@ nav:
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
     - Docker: tools/docker.md
-    - Foxglove Studio: tools/foxglove.md
     - GUI: tools/gui.md
     - Networking Basics: tools/networking.md
     - Platform Code: tools/ros_workspace.md
@@ -77,7 +76,7 @@ nav:
     - tmux: tools/tmux.md
     - Git: tools/git.md
     - Vim: tools/vim.md
-    - VNC: tools/vnc.md
+    - VNC and RViz: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md
     - RoboStack: tools/robostack.md

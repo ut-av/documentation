@@ -332,22 +332,19 @@ airfield project down
 
 Once your car is calibrated, you can build a map of your environment using SLAM.
 
-The necessary nodes for mapping are configured in the `record_map` plan: SLAM Toolbox, the lidar, the vesc driver, the joystick, the robot description, the Foxglove bridge, the on-car GUI, the VNC desktop, and an `rviz2` window on that desktop. Launch it from the GUI on the car or ssh into your car and run the commands:
+The necessary nodes for mapping are configured in the `record_map` plan: SLAM Toolbox, the lidar, the vesc driver, the joystick, the robot description, the on-car GUI, the VNC desktop, and an `rviz2` window on that desktop. Launch it from the GUI on the car or ssh into your car and run the commands:
 
 ```bash
 cd ~/roboracer_ws
 airfield project up record_map
 ```
 
-Once the plan is up, connect Foxglove Studio to the car at `ws://<your car>:8765`. In the 3D window, visualize the `/scan` topic and the `/tf` tree to see the LIDAR data being published and the robot's frame transformations. Also, enable the `/map` topic to visualize the map as it is being built.
+Once the plan is up, connect to the car with the [TurboVNC viewer](../tools/vnc.md) at `<your car>:5909`. The plan's `rviz2` pane has RViz open there, loaded with `~/roboracer_ws/rviz2/navstack.rviz`: it shows the map as it is built, the laser scan, and the TF tree, with no panels to configure.
 
-> You can watch the same thing on the car itself instead: the plan's `rviz2` pane opens a window on the VNC display, already loaded with `~/roboracer_ws/rviz2/navstack.rviz`, so connecting with [TurboVNC](../tools/vnc.md) at `<your car>:5909` shows the map, laser scan, and TF tree with no panels to configure. Both views can run at once.
-
-Teleoperate the car around the environment using the joystick. As you drive, observe how the SLAM algorithm builds the map in real-time. Here is what a sample mapping session looks like in Foxglove:
+Teleoperate the car around the environment using the joystick. As you drive, watch in RViz how the SLAM algorithm builds the map in real time.
 
 > NOTE: Drive slowly and steadily to ensure accurate mapping. Fast and sudden movements can lead to poor map quality. If you find that the map is not building well, you may need to adjust the parameters of the SLAM algorithm, which are located in `~/roboracer_ws/packages/av_navigation/av_navigation/config/slam.yaml`. That file is loaded from the *installed* copy of the package, not the source tree you edit, so a change needs `scripts/build av_navigation` and a relaunch before it takes effect — see [the configuration step below](#update-the-navstack-configuration).
 
-![SLAM Mapping in Foxglove](../img/slam_mapping_foxglove.png)
 
 Once your map is complete, save it with `map_saver_cli`. That tool lives in the `av_navigation` container, so run it through airfield, and write it into the package's source tree — `$HOME/workspace/src/av_navigation` inside the container is `~/roboracer_ws/packages/av_navigation` on the car:
 
@@ -381,7 +378,7 @@ airfield project down
 
 ??? note "An alternative: build the map with tmuxinator"
 
-    The car previously launched the mapping nodes from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. The Foxglove steps above are unchanged.
+    The car previously launched the mapping nodes from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. Its configuration may not start RViz; if not, start the VNC desktop with `vnc` and then `rviz2` from another container shell, and add the **Map**, **LaserScan** and **TF** displays yourself.
 
     ```bash
     cd ~/roboracer_ws
@@ -451,7 +448,7 @@ scripts/build av_navigation
 
 #### Run the Navigation Stack with AMCL
 
-Now that you have a map, you can use it for localization with AMCL. The necessary nodes for localization are configured in the `navstack` plan: nav2 and AMCL, the camera, the lidar, the vesc driver, the joystick, the robot description, the Foxglove bridge, the on-car GUI, the VNC desktop, and `rviz2`. Launch it from the GUI on the car or ssh into your car and run the commands:
+Now that you have a map, you can use it for localization with AMCL. The necessary nodes for localization are configured in the `navstack` plan: nav2 and AMCL, the camera, the lidar, the vesc driver, the joystick, the robot description, the on-car GUI, the VNC desktop, and `rviz2`. Launch it from the GUI on the car or ssh into your car and run the commands:
 
 ```bash
 cd ~/roboracer_ws
@@ -467,13 +464,9 @@ Once the nodes are running, connect to the car using the TurboVNC Client:
 
 ![TurboVNC Client](../img/turbo_vnc.png)
 
-You should see an `rviz2` window when you connect to the car via TurboVNC. The plan's `rviz2` pane starts it for you, loaded with `~/roboracer_ws/rviz2/navstack.rviz`.
+You should see an `rviz2` window when you connect to the car via TurboVNC. The plan's `rviz2` pane starts it for you, loaded with `~/roboracer_ws/rviz2/navstack.rviz`, and opens it again if you close it.
 
-> If you don't see the `rviz2` window, look at the `rviz2` pane. It waits for display `:9` before starting, so it sits silently until the `vnc` pane has the display up. If it is stuck there, or exited with an error about connecting to display `:9`, tear down with `airfield project down --prune` and launch the plan again. To start it by hand instead:
->
-> ```bash
-> airfield package cmd rviz2 -- bash -lc 'DISPLAY=:9 rviz2 -d $HOME/roboracer_ws/rviz2/navstack.rviz'
-> ```
+> If you don't see the `rviz2` window, look at the `rviz2` pane. It waits for display `:9` before starting, so it sits silently until the `vnc` pane has the display up. If it is stuck there, or shows an error about connecting to display `:9`, tear down with `airfield project down --prune` and launch the plan again. See [VNC and RViz](../tools/vnc.md) for more.
 
 ??? note "An alternative: launch the navstack with tmuxinator"
 
