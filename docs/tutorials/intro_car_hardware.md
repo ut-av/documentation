@@ -228,9 +228,9 @@ The `teleop` plan you launched in the previous step also starts a remote desktop
 
     ![TurboVNC Client](../img/turbo_vnc.png)
 
-3. You'll see RViz, already set up for this plan. The red dots are the lidar's laser scan, the axes in the middle are the car's coordinate frames, and the camera image is in the panel on the left.
+3. You'll see RViz, already set up for this plan. In the middle is a model of your car with its coordinate frames, the red dots around it are the lidar's laser scan, and the camera image is in the panel on the left.
 
-    ![RViz showing the lidar, the camera, and the TF frames](../img/rviz_sensors.png)
+    ![RViz showing the car, the lidar, the camera, and the TF frames](../img/rviz_sensors.png)
 
     > If the desktop is there but RViz isn't, give it up to a minute after the plan starts. If it still doesn't appear, see [VNC troubleshooting](../tools/vnc.md#troubleshooting).
 

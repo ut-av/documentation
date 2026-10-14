@@ -22,8 +22,8 @@ There is no password. You'll see a desktop with the RViz window on it. The windo
 
 | Plan | On the desktop |
 |---|---|
-| `teleop` | RViz with the camera, the lidar and the TF tree, from `~/roboracer_ws/rviz2/sensors.rviz` |
-| `record_map` | RViz with the map as it is built, the lidar and the TF tree, from `navstack.rviz`, and the [GUI](gui.md) |
+| `teleop` | RViz with a model of the car, the camera, the lidar and the TF tree, from `~/roboracer_ws/rviz2/sensors.rviz` |
+| `record_map` | RViz with the map as it is built, the car on it, the lidar, the camera and the TF tree, from `navstack.rviz`, and the [GUI](gui.md) |
 | `navstack` | The same RViz view, plus the costmap, the planned path and the AMCL pose, and the GUI |
 | `imitation_inference` | RViz with the camera, from `sensors.rviz`, and the GUI |
 | `camera_calibration` | The camera calibration window |
