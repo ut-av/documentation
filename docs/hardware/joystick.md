@@ -1,6 +1,6 @@
 # PS4 Controller Setup
 
-A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. The fleet's controllers are AceGamer clones that identify themselves as Sony DualShock 4s. This guide describes how to set up the controller to work with the car.
+A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. Most of the fleet's controllers are AceGamer clones that identify themselves as Sony DualShock 4s, and some cars have a genuine Sony one. This guide describes how to set up the controller to work with the car.
 
 Everything here runs on the car itself (over SSH or on its touchscreen), not inside a container.
 
@@ -18,7 +18,7 @@ JetPack's kernel leaves out Linux's PlayStation controller driver. Without it, t
 
 > This only needs to be done once per car and controller combination.
 
-1. Plug the controller into the car with a USB cable. The driver runs a handshake the clones need before they will pair over Bluetooth. Note the controller's address, which appears in this folder name:
+1. Plug the controller into the car with a USB cable. The driver runs a handshake the clones need before they will pair over Bluetooth. A genuine Sony controller doesn't need it, so you can skip this step for one. Note the controller's address, which appears in this folder name:
     ```bash
     ls /sys/class/power_supply/        # ps-controller-battery-<MAC>
     ```
@@ -41,7 +41,7 @@ JetPack's kernel leaves out Linux's PlayStation controller driver. Without it, t
     [bluetooth]# scan off
     [bluetooth]# quit
     ```
-    `pair` ends with `Pairing successful` and `connect` with `Connection successful`, and the light bar stops flashing. Keep the scan on until then: `pair` can only find a controller the scan has just seen.
+    After the first couple of characters of an address, Tab fills in the rest. `pair` ends with `Pairing successful` and `connect` with `Connection successful`, and the light bar stops flashing. Keep the scan on until then: `pair` can only find a controller the scan has just seen.
 
     `bluetoothctl` also prints a line like `Controller CC:47:40:...`. That's the car's own Bluetooth, not the game controller, so don't pair with that address. Lines about other devices nearby, such as phones and badges, are normal.
 
