@@ -51,7 +51,7 @@ airfield project up car_calibration
 When tmux launches, the left pane will contain instructions. The steps described here summarize and help describe the process that you will be guided through in the tmux session.
 
 !!! info "Where the script saves your calibration"
-    Each step writes its result to `car.lua`, and on a migrated workspace there are two copies of that file: the source copy at `~/roboracer_ws/packages/ut_automata/config/car.lua`, which is what you commit to git, and the installed copy under `~/roboracer_ws/.airfield/workspace/install/`, which is the one the vesc driver actually loads. The script writes both, so a value takes effect as soon as you restart the vesc driver — there is no build step in the middle.
+    Each step writes its result to `car.lua`, and on a migrated workspace there are two copies of that file: the source copy at `~/roboracer_ws/packages/ut_automata/config/car.lua`, which every build copies over the installed one, and the installed copy under `~/roboracer_ws/.airfield/workspace/install/`, which is the one the vesc driver actually loads. The script writes both, so a value takes effect as soon as you restart the vesc driver — there is no build step in the middle.
 
     The script names the files it wrote in each save message, so you can confirm both were updated:
 
@@ -257,15 +257,9 @@ This step will calibrate the relationship between velocity commands and actual s
 
 **Expected Result:** `speed_to_erpm_gain` around 5000-6000 (depends on gearing)
 
-#### Commit your Calibration
+#### Keep your Calibration
 
-Your calibration is now in both copies of `car.lua`, but only the source copy is tracked in git. Commit it so the values survive a rebuild and so your team has them:
-
-```bash
-cd ~/roboracer_ws/packages/ut_automata
-git add config/car.lua
-git commit -m "Calibrate car12"
-```
+Your calibration is now in both copies of `car.lua`. There's nothing to commit: `car.lua` holds this car's own values, so ut_automata's `.gitignore` leaves it out of git. The file stays on the car, and the [lab notebook record](#record-your-calibration-results) below is your backup if the car is ever reflashed.
 
 > A `colcon build` regenerates the installed copy *from source*, so the source copy is the one that has to be right. If you ever hand-edit a calibration value, edit `~/roboracer_ws/packages/ut_automata/config/car.lua` and rebuild with `scripts/build ut_automata`, rather than editing the installed copy under `.airfield/`.
 
@@ -286,7 +280,7 @@ Drive the car around using the joystick and observe its behavior. In particular,
 !!! Info "Minor Adjustments"
     If you find later that the car is not moving in a straight line, you can make minor adjustments by tapping the right and left arrows on the PS4 Joystick D-Pad. Each tap will slightly adjust the steering offset and save this update to the configuration file.
 
-    The driver saves that trim to the `car.lua` it was given with `--config_dir`, which is the *installed* copy. That survives a driver restart but not a rebuild, so once you are happy with the trim, copy the final `steering_angle_to_servo_offset` into `~/roboracer_ws/packages/ut_automata/config/car.lua` and commit it, as in [Commit your Calibration](#commit-your-calibration) above.
+    The driver saves that trim to the `car.lua` it was given with `--config_dir`, which is the *installed* copy. That survives a driver restart but not a rebuild, so once you are happy with the trim, copy the final `steering_angle_to_servo_offset` into `~/roboracer_ws/packages/ut_automata/config/car.lua` as well (see [Keep your Calibration](#keep-your-calibration) above).
 
 #### Record your Calibration Results
 
