@@ -24,6 +24,6 @@ To fix it, turn the lidar's frame around by setting `rpy="0 0 3.14159265"` on th
 </joint>
 ```
 
-Then rebuild the package with `scripts/build av_description`. To check, put something in front of the car: in [Foxglove](../tools/foxglove.md)'s 3D view it should appear in front of `base_link` (positive X).
+Then rebuild the package with `scripts/build av_description`. To check, put something in front of the car: in RViz, with the `teleop` plan running (see [VNC and RViz](../tools/vnc.md)), it should appear in front of `base_link` (positive X).
 
 This depends on which lidar the car has, so keep it as a local change rather than committing it. Set it back to `0 0 0` if the car goes back to a Hokuyo.

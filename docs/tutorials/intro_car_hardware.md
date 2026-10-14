@@ -1,12 +1,12 @@
 # Intro to Car Hardware and Sensor Bring-Up
 
 ## Overview
-Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, teleoperate the car, and visualize the camera, lidar, and robot state in Foxglove Studio.
+Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, teleoperate the car, and visualize the camera, lidar, and robot state in RViz.
 
 ## Prerequisites
 - Install WireGuard on your computer by following the [WireGuard setup guide](../tools/wireguard.md)
 - Set up your SSH keys for accessing the car by following the [SSH key setup guide](../tools/ssh.md)
-- Install the Foxglove visualization tool on your computer by following the [Foxglove installation guide](../tools/foxglove.md)
+- Install the TurboVNC viewer on your computer by following the [VNC guide](../tools/vnc.md#install-the-viewer)
 - The car powered off, with a charged battery
 
 ## Learning Objectives
@@ -14,7 +14,7 @@ Get your autonomous racecar powered on, connected to the network, and streaming 
 - Establish an [ssh](../tools/ssh.md) connection over [WireGuard](../tools/wireguard.md) to the car
 - Identify major compute, sensing, and actuation subsystems
 - Teleoperate the car
-- Stream camera, lidar, and robot TF data into Foxglove Studio
+- View camera, lidar, and robot TF data in RViz
 
 ## Tutorial
 
@@ -174,7 +174,7 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
    ```
 4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
 
-    > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, foxglove bridge, and the GUI. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
+    > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, the GUI, the VNC desktop, and RViz. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
 
     ![Teleop tmux session](../img/tmuxinator_teleop.png)
 
@@ -219,22 +219,23 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
 
     > This opens a tmux session with one pane for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yaml`.
 
-### 8. Stream Sensors into Foxglove
-1. The `teleop` plan you launched in the previous step already runs `foxglove_bridge` in its own pane. This node is what streams the car's topics to Foxglove, so leave that session running. If you need to start the bridge yourself, its command is:
-   ```bash
-   ros2 launch foxglove_bridge foxglove_bridge_launch.xml
-   ```
-2. Open Foxglove Studio on your laptop and connect to `ws://orin07:8765`. (substitute `07` for your car's id, if different)
-    - Open Foxglove Studio on your computer.
-    - Create a new websocket connection
-    - Enter the websocket url using the hostname (e.g. `orin07`) or wireguard ip address of your car (e.g., `10.1.0.107`).
-    ![Foxglove Connection](../img/foxglove_connection.png)
-3. View the topics being published by the car.
+### 8. View the Sensors in RViz
 
-    ![Foxglove Topics](../img/foxglove_topics.png)
+The `teleop` plan you launched in the previous step also starts a remote desktop on the car, with [RViz](../tools/vnc.md) open on it. RViz is the standard ROS tool for looking at sensor data. You open the desktop from your laptop with the TurboVNC viewer, so leave the plan running.
+
+1. Make sure your WireGuard tunnel is on.
+2. Open the TurboVNC viewer on your laptop and connect to `10.1.0.107:5909` (substitute `07` for your car's id, if different). There is no password.
+
+    ![TurboVNC Client](../img/turbo_vnc.png)
+
+3. You'll see RViz, already set up for this plan. In the middle is a model of your car with its coordinate frames, the red dots around it are the lidar's laser scan, and the camera image is in the panel on the left.
+
+    ![RViz showing the car, the lidar, the camera, and the TF frames](../img/rviz_sensors.png)
+
+    > If the desktop is there but RViz isn't, give it up to a minute after the plan starts. If it still doesn't appear, see [VNC troubleshooting](../tools/vnc.md#troubleshooting).
 
 !!! success "Lab Notebook"
-    Include screenshots of the Foxglove Studio panels showing camera and lidar in your lab notebook with the title "Sensor Streams in Foxglove".
+    Include screenshots of RViz showing the camera and lidar in your lab notebook with the title "Sensor Streams in RViz".
 
 ### 9. Validate Sensor Health
 
@@ -262,12 +263,12 @@ You can also check the publishing rate of the lidar and camera in the shell.
             min: 0.027s max: 0.046s std dev: 0.00214s window: 92
     ```
 
-- Inspect TF tree. In foxglove, click on the "3D" view, then select the "Transforms" tab on the left panel. Confirm that the `camera_frame` and `laser` frames are connected.
+- Inspect the TF tree. In RViz's **Displays** panel, under **TF**, open **Tree** and click the arrows to unfold it. Confirm that `camera_frame` and `laser` are both connected to `base_link` (`laser` through `hokuyo`).
 
-![TF Tree camera_frame to laser](../img/tf_tree_camera_laser.png)
+![The TF tree in RViz: camera_frame and laser under base_link](../img/rviz_tf_tree.png)
 
 !!! success "Lab Notebook"
-    Include screenshots of the Foxglove Studio panels showing camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in Foxglove".
+    Include screenshots of RViz showing the camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in RViz".
 
 ### 10. Safe Shutdown
 

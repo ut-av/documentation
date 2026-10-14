@@ -84,7 +84,7 @@ Always stop with `scripts/down` or `airfield project down`, not by closing tmux.
 
 Plans live in `plans/`. [Create a Plan](https://airfield.io/docs/create-plan/) on airfield.io explains how to write one.
 
-To watch from your laptop, point [Foxglove Studio](foxglove.md) at `ws://<car>:8765`, or a [VNC](vnc.md) viewer at `<car>:5909` for rviz and the GUI.
+To watch from your laptop, point a [VNC viewer](vnc.md) at `<car>:5909`: the plans open RViz there, and some open the GUI too.
 
 ## Running a command in a package's container
 
@@ -203,7 +203,6 @@ The F1TENTH cars use the [setup script](../hardware/car_bringup.md). On any othe
 
 ## Troubleshooting
 
-- **Foxglove bridge logs "Failed to load schemaDefinition ... not found".** Harmless: those topics just can't be shown in Foxglove, because the bridge's image doesn't have their message packages. Add them to `dependencies:` in `packages/foxglove_bridge/airfield.yaml` to see them.
 - **The GUI or rviz panes crash at startup.** They draw on the VNC pane's display `:9`, and a crash can leave a stale lock for it. `scripts/down` then `scripts/up` clears it.
 - **The camera pane says "Captured image is invalid or empty".** See [Raspberry Pi Camera troubleshooting](../hardware/pi_camera.md#troubleshooting).
 - **`nvidia-smi` says "No devices" and the camera can't start.** The GPU occasionally fails to start at boot. Reboot the car.

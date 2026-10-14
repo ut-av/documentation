@@ -40,8 +40,7 @@ These tools will allow you to connect to your robot car remotely.
 
 Tools to see what the robot sees.
 
-- [Foxglove Studio](tools/foxglove.md): A visualization tool for robotics data that allows you to monitor and debug sensor data and robot states.
-- [VNC](tools/vnc.md): A remote desktop protocol that allows you to connect to the simulator screen or the car's desktop remotely. The ROS Visualization tools (RViz) can be run on the car an you can connect remotely to it using VNC.
+- [VNC and RViz](tools/vnc.md): RViz, the ROS visualization tool, runs on the car, on a remote desktop that you open from your laptop with the TurboVNC viewer. The simulator's screen works the same way.
 
 ## 4. Verification
 

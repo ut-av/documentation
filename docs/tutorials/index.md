@@ -2,7 +2,7 @@
 
 These tutorials provide an introduction to using the Autonomous Driving Platform. Work through them in order to bring your hardware online, collaborate effectively, and iterate on increasingly advanced autonomy stacks.
 
-- [Intro to Car Hardware](intro_car_hardware.md) - Bring the platform online, connect over WireGuard, and stream core sensors through Foxglove.
+- [Intro to Car Hardware](intro_car_hardware.md) - Bring the platform online, connect over WireGuard, and view the core sensors in RViz.
 - [Building Robots in Teams](building_robots_in_teams.md) - Collaborate with your team to learn the basics of ROS2 and create a shared GitHub project.
 - [Camera Calibration and LiDAR Projection](camera_lidar_projection.md) - Calibrate the camera, undistort imagery, and overlay LiDAR points for multi-sensor perception.
 - [Navigation](navigation.md) - Build a map of the environment using SLAM, localize the robot on the map, and navigate to a goal using the ROS2 navigation stack.
