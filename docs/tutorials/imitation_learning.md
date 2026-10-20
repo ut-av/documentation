@@ -296,7 +296,7 @@ airfield package cmd av_imitation -- ros2 run av_imitation export_onnx --experim
 
 > Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with the command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
 
-The node that inferences the policy is `ros2 run av_imitation play --experiment-name <your experiment>`. It is incorporated into the `imitation_inference` plan, which also launches the camera, joystick, vesc driver, robot description, GUI, VNC desktop, and `rviz2`. The plan reads the experiment name from the `EXPERIMENT` environment variable, so pass it on the launch line:
+The node that inferences the policy is `ros2 run av_imitation play --experiment-name <your experiment>`. It is incorporated into the `imitation_inference` plan, which also launches the recorder, the camera, joystick, vesc driver, robot description, GUI, VNC desktop, and `rviz2`. The plan reads the experiment name from the `EXPERIMENT` environment variable, so pass it on the launch line:
 
 > Note: Replace `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment
 
@@ -328,9 +328,11 @@ airfield project down
 
 ### 7. Collect additional data
 
-Dataset augmentation, or DAgger, is a technique where we collect additional data by running the policy on the car and collecting the data. This can be done by running the policy on the car and collecting the data.
+DAgger collects more data by letting your policy drive and recording what you do when it makes a mistake. Launch the `imitation_inference` plan as in [step 6](#6-rollout-the-policy-on-the-car) and hold R1 to let the policy drive. Press the red circle on the joystick to start recording. When the car starts to drift off course, release R1 and hold L1 to drive it back on course yourself, then release L1 and hold R1 again to hand control back to the policy. Press the red circle again to stop recording.
 
-In order to collect this additional data, simply run the inference for your model, and turn on recording by pressing the red circle on the joystick. You will see the recording indicator on the GUI change to green. Then, if the car goes off course, use the joystick to correct the car's path and let it run in autonomous mode again. The recording tool will automatically save the data when you correct the car's path and the "override" topic will be published with a boolean positive value.
+> Note: Correct the car with L1, not by moving the sticks while holding R1. The sticks will steer the car either way, but the annotator only keeps the sections where L1 was held.
+
+When you process the bag in the annotator, the default cuts keep only the sections where L1 was held, which are your corrections. Add these bags to your dataset alongside your original demonstrations and retrain.
 
 ## Troubleshooting
 
