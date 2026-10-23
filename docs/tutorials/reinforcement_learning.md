@@ -89,20 +89,56 @@ PPO is particularly well-suited for continuous control tasks (like autonomous ra
 
 ## Tutorial Steps
 
-First, setup the [simulation](../tools/simulation.md) environment on your computer or a lab machine.
+First, set up the [simulation](../tools/simulation.md) environment on a lab machine, or on your own computer if it runs x86_64 Linux with an NVIDIA GPU. The simulator doesn't run on the car.
 
-> Note: once you have the simulation environment set up, you may need to run the `checkout.sh` script in `~/roboracer_ws/scripts` to pull the latest changes for the simulation repository. If the `Dockerfile` has changed, be sure to run `./container build` to rebuild the container.
+> Note: to get the latest simulator code later, run `git -C ~/roboracer_ws/packages/simulator pull`. If its `airfield.yaml` changed, rebuild the image with `airfield package build simulator`.
 
 ### 1. Training a PPO Policy
 
-Once your simulation environment is ready, you can train a PPO policy by running the `rl_ppo` tmux config or by running (in a `./container shell`).
-
-First, start the vnc server: `vnc`.
-
-Then, run the simulator:
+Once your simulation environment is ready, start the `rl_ppo` plan:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/roboracer_ws
+airfield project up rl_ppo
+```
+
+The plan starts the VNC server and, once its display is up, starts training with the default command shown below. The first launch downloads the simulator and installs the Python dependencies, which takes a few minutes.
+
+Connect to your lab machine using the [TurboVNC viewer](../tools/vnc.md), at the machine's address followed by `:5909`, and you should see the simulator running.
+
+When you are done, stop the plan with `airfield project down`.
+
+#### Running your own training commands
+
+Most of this tutorial runs `ppo_pufferlib.py` with different options. To run your own command, press `Ctrl-C` in the training pane to stop the default run, then open a shell in the simulator's container from that pane (or the empty one), and tell it to use the VNC display:
+
+```bash
+cd ~/roboracer_ws
+airfield package shell simulator
+cd ~/workspace/src/simulator
+export DISPLAY=:9
+```
+
+> The VNC server keeps running in its own pane, so leave the plan up while you work. Each pane is a separate container, which is why the shell needs `DISPLAY=:9` set again.
+
+??? note "An alternative: train with the container shell"
+
+    On a machine that has not been migrated to airfield, the simulator is in `~/roboracer_ws/simulator`. Start the VNC server and train from the container shell instead:
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    vnc
+    export DISPLAY=:9
+    cd ~/roboracer_ws/simulator
+    ```
+
+    Then run the commands below from there.
+
+Every command below is run from that shell. This is the default training command the plan runs:
+
+```bash
+cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --random-spawn \
   --random-spawn-max-cte-offset 0.8 \
@@ -112,8 +148,6 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --visualize \
   --env-name donkey-roboracingleague-track-v0
 ```
-
-Connect to your lab machine using the [TurboVNC viewer](../tools/vnc.md) and you should see the simulator running.
 
 > Note that while the total timesteps is set to 2M, you can stop the training when the policy achieves the desired level of performance.
 
@@ -145,20 +179,20 @@ You'll first see the simulator window open, then you'll see the visualization wi
 
     <iframe width="560" height="315" src="https://www.youtube.com/embed/f5kQBD96aVg?si=_RiXFX5RnAk4ik_y" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-As you train, the associated data will be saved in 3 folders within the `output` directory. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
+As you train, the associated data will be saved in 3 folders within the `output` directory: `~/workspace/src/simulator/output` in the container, which is `~/roboracer_ws/packages/simulator/output` on the lab machine, so it's kept after the container exits. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
 
 - `models`: Contains the latest checkpoint of the policy.
 - `tensorboard`: Contains the training metrics.
 - `videos`: Contains the videos of the car following the lane.
 
-As the policy begins to train, launch tensorboard to view the training metrics:
+As the policy begins to train, launch tensorboard to view the training metrics, from a second `airfield package shell simulator`:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/workspace/src/simulator
 uv run tensorboard --logdir ./output/tensorboard/ --host 0.0.0.0
 ```
 
-And open `http://localhost:6006` in your browser to view the training metrics.
+And open `http://<lab machine address>:6006` in your browser (`http://localhost:6006` if you're sitting at it) to view the training metrics.
 
 ![rl_tensorboard](../img/rl_tensorboard.png)
 
@@ -185,7 +219,7 @@ After a period of time, you should start to see the car follow the lane and make
 If you are satisfied with the performance of the policy, you can stop the training. Or if you stop training and want to resume later, you can use the same command, but also include the `--model-path` flag with the checkpoint to resume training from that checkpoint, for example:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --random-spawn \
   --random-spawn-max-cte-offset 0.8 \
@@ -220,10 +254,10 @@ To give you an idea of how well your policy might perform, I trained a policy un
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/WLiWNv4UDfk?si=TKhrlkonwEgEoC5K" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-If you would like to replay this trained policy, download the model weights ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) to your `~/roboracer_ws/simulator/output/models/2025-12-03_15-56-49` folder (which you will need to create) and run the following command:
+If you would like to replay this trained policy, download the model weights ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) to the `~/roboracer_ws/packages/simulator/output/models/2025-12-03_15-56-49` folder on the lab machine (which you will need to create) and run the following command:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
@@ -267,7 +301,7 @@ Collision Statistics:
 Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder and ppo_donkey_final.pt with the model checkpoint you want to test:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
@@ -288,7 +322,7 @@ Once the 10 runs complete, you'll see something like the following in your termi
 Now, test how well your policy performs in an environment that it was _not_ trained on, by running:
 
 ```bash
-cd ~/roboracer_ws/simulator
+cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
@@ -399,7 +433,7 @@ You can enable action smoothing to prevent the car from making jerky movements. 
 If you see a parsing error, like this:
 
 ```
-[docker]:ntsoi@thor:~/roboracer_ws/simulator$ uv run python src/algorithms/ppo_pufferlib.py --random-spawn --random-spawn-max-cte-offset 0.8 --random-spawn-max-rotation-offset 10.0 --num-envs 1 --total-timesteps 200000000 --visualize --env-name donkey-roboracingleague-track-v0
+$ uv run python src/algorithms/ppo_pufferlib.py --random-spawn --random-spawn-max-cte-offset 0.8 --random-spawn-max-rotation-offset 10.0 --num-envs 1 --total-timesteps 200000000 --visualize --env-name donkey-roboracingleague-track-v0
 /home/ntsoi/.venv/lib/python3.14/site-packages/torch/cuda/__init__.py:63: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
   import pynvml  # type: ignore[import]
 Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
@@ -462,10 +496,10 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf6 in position 78: invalid
 [W1202 18:31:44.236492559 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
 ```
 
-Then, check the log file, like so:
+Then, check the simulator's log file. Its path is printed in the output (`Logging simulator output to: ...`), under `logs/` in the simulator folder. The paths here are from the older workspace layout:
 
 ```bash
-[docker]:ntsoi@thor:~/roboracer_ws/simulator$ cat  /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
+$ cat  /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
 [UnityMemory] Configuration Parameters - Can be set up in boot.config
     "memorysetup-allocator-temp-initial-block-size-main=262144"
     "memorysetup-allocator-temp-initial-block-size-worker=262144"
@@ -533,8 +567,10 @@ error: XDG_RUNTIME_DIR not set in the environment.
 Error creating MainPlayerWindow: No available video device
 ```
 
-To fix the error "no available video device", you need to set the `DISPLAY` environment variable to the display of your host machine. For example:
+To fix the error "no available video device", make sure the `rl_ppo` plan's VNC pane is running, and set the `DISPLAY` environment variable to its display in your simulator shell:
 
 ```bash
-[docker]:ntsoi@thor:~/roboracer_ws/simulator$ export DISPLAY=:1
+$ export DISPLAY=:9
 ```
+
+If you're running the container on a machine with its own desktop and want the windows there instead, use that desktop's display (for example `:1`).
