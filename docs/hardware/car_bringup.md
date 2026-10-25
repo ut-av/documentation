@@ -72,6 +72,22 @@ Flashing needs an x86 computer running Ubuntu, with NVIDIA's SDK Manager.
 Plug a USB keyboard and mouse into the Orin, and log in on the car's touchscreen with the car's account (`utav01` for car 1).
 
 1. **Get online.** Join a Wi-Fi network from the menu in the top-right corner of the screen. Use one that lets the car on straight away, such as `utexas` with your EID and password. You take your login back off the car in [step 5](#register-the-car-on-robofleet).
+
+    `utexas` doesn't just ask for a username and password: it opens a window with several security fields. Fill them in like this:
+
+    | Field | Value |
+    |---|---|
+    | Security | WPA & WPA2 Enterprise |
+    | Authentication | Tunneled TLS |
+    | Anonymous identity | leave empty |
+    | Domain | leave empty |
+    | CA certificate | (None) |
+    | CA certificate password | leave empty |
+    | No CA certificate is required | checked |
+    | Inner authentication | MSCHAPv2 (no EAP) |
+    | Username | your EID |
+    | Password | your UT password |
+
 2. **Install JetPack's components.** Open a terminal with `Ctrl+Alt+T`, then:
     ```bash
     sudo apt update
