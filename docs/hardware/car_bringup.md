@@ -5,6 +5,9 @@ This page takes a new car's Jetson Orin Nano from a blank disk to a car that dri
 !!! warning "These steps may have been completed for you"
     Prior to the FRI course, these steps have been completed for you, but are included here for completeness.
 
+!!! info "You do this at the car"
+    Apart from flashing in step 1, all of this setup happens at the car itself: on the keyboard and mouse plugged into the Orin, and on the car's touchscreen. Every command on this page goes into a terminal on the car's desktop (open one with `Ctrl+Alt+T`), unless a step says otherwise. You don't need SSH or VS Code, and until the car is [registered](#register-the-car-on-robofleet) they can't reach it anyway.
+
 The setup script lives in the [ut-av/ot_orin_ros2](https://github.com/ut-av/ot_orin_ros2) repository, which is private to the course staff. You need access to it to set up a car.
 
 ## Before you start
@@ -232,7 +235,7 @@ This switches to the new power mode and reboots in one go. A plain `sudo reboot`
 
 ## 5. Finish the per-car jobs
 
-These need a person. The setup script lists them at the end of every run, leaving out the ones it can see are done: a paired controller, and a lidar and motor controller it found. You don't have to wait for the registration before doing the others.
+These need a person, at the car's keyboard like the rest of the setup. The setup script lists them at the end of every run, leaving out the ones it can see are done: a paired controller, and a lidar and motor controller it found. You don't have to wait for the registration before doing the others.
 
 ### Register the car on robofleet
 
@@ -312,13 +315,23 @@ Follow [Car Calibration](../tutorials/navigation.md#1-car-calibration) in the Na
 
 ### Turn on the IMU
 
-If the car has an MPU6050 IMU, turn it on, so the car's heading comes from the gyro rather than from the wheels and steering. Check that the chip answers with `sudo i2cdetect -y -r 7`, which shows it as `68`. Then add this line to `~/roboracer_ws/packages/ut_automata/config/car.lua`:
+This step is optional. Without it the car drives normally, and takes its heading from the wheels and steering. If the car has an MPU6050 IMU (every car built from the [assembly guide](platform_assembly.md#step-7-mount-the-imu) does), turn it on, so the heading comes from the gyro instead. In a terminal on the car:
 
-```lua
-fuse_imu = true;
-```
+1. Check that the chip answers:
+    ```bash
+    sudo i2cdetect -y -r 7      # the MPU6050 shows up as 68
+    ```
+    If `i2cdetect` isn't found, install it with `sudo apt install -y i2c-tools`. If nothing shows up at `68`, check the IMU's wiring before going on.
+2. Turn the IMU on in this car's `car.lua`, then rebuild:
+    ```bash
+    cd ~/roboracer_ws/packages/ut_automata/config
+    sed -i '/^fuse_imu/d' car.lua 2>/dev/null; echo 'fuse_imu = true;' >> car.lua
+    grep fuse_imu car.lua       # fuse_imu = true;
+    cd ~/roboracer_ws && scripts/build ut_automata
+    ```
+    The second line removes any `fuse_imu` line that's already there and adds `fuse_imu = true;` at the end, so it's safe to run twice. `car.lua` holds this car's own settings and isn't in git, so the change stays on this car.
 
-and rebuild with `cd ~/roboracer_ws && scripts/build ut_automata`. The [IMU page](mpu6050_imu.md#software) explains what the driver measures at startup, and how to check that it's working.
+The [IMU page](mpu6050_imu.md#software) explains what the driver measures at startup, and how to check that it's working.
 
 ## 6. Check and launch
 
