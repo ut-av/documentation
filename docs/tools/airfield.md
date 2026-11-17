@@ -114,6 +114,8 @@ mounts:
   - /run/user/$UID/gdm
   # keep rosbags, datasets and models: each container is deleted when its pane exits
   - ~/roboracer_ws/data
+  # camera calibration files (params/cameras/<id>/calibration.txt)
+  - ~/roboracer_ws/params
 EOF
 ```
 

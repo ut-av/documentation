@@ -168,7 +168,7 @@ SENSOR_ID=1 airfield project up camera_calibration
 
 Now that you've completed the camera intrinsic calibration, we will review the extrinsic calibration between the lidar and camera frames. The intrinsic calibration parameters describe the internal properties of the camera, while the extrinsic calibration defines the rigid body transform between the lidar and camera frames. Perfoming both calibrations allows us to accurately project lidar points into the camera image plane. Because the LIDAR and camera are rigidly mounted to the roboracer chassis, this information is published as a [static transform](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Tf2.html) in ROS.
 
-The extrinsic calibration between the lidar and camera frames has already been measured for you. This transformation is then specified in the [roboracer's robot description package](https://github.com/ut-av/av_description/blob/master/urdf/roboracer.urdf.xml#L71-L75), as the `camera_connect` joint between `base_link` and `camera_frame`.
+The extrinsic calibration between the lidar and camera frames has already been measured for you. This transformation is then specified in the [roboracer's robot description package](https://github.com/ut-av/av_description/blob/master/urdf/roboracer.urdf.xml#L93-L97), as the `camera_connect` joint between `base_link` and `camera_frame`.
 
 The `av_description` package publishes those transforms. It runs in its own pane in the `teleop` plan you launch in the next step, so you do not normally start it by hand. To run it on its own:
 

@@ -239,11 +239,18 @@ The `teleop` plan you launched in the previous step also starts a remote desktop
 
 ### 9. Validate Sensor Health
 
-You can also check the publishing rate of the lidar and camera in the shell.
+You can also check the publishing rate of the lidar and camera in the shell. `ros2` is installed in the package containers, not on the car itself, so first open a shell in one. Use the empty first pane of the `teleop` session, or a second ssh session, and leave the plan running:
 
-- Check the lidar is publishing at the expected rate (~40 Hz), in your container shell:
+```bash
+cd ~/roboracer_ws
+airfield package shell ut_automata
+```
+
+The shell already has the workspace loaded, and it shares the car's network, so it sees the topics the plan's nodes publish. Type `exit` to leave it.
+
+- Check the lidar is publishing at the expected rate (~40 Hz):
     ```bash
-    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /scan
+    $ ros2 topic hz /scan
     average rate: 39.971
             min: 0.017s max: 0.034s std dev: 0.00190s window: 41
     average rate: 39.956
@@ -252,9 +259,9 @@ You can also check the publishing rate of the lidar and camera in the shell.
             min: 0.017s max: 0.034s std dev: 0.00114s window: 121
     ```
 
-- Check the camera is publishing images at the expected rate (~30 Hz), in your container shell:
+- Check the camera is publishing images at the expected rate (~30 Hz):
     ```bash
-    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /camera_0/image_raw
+    $ ros2 topic hz /camera_0/image_raw
     average rate: 29.969
             min: 0.031s max: 0.036s std dev: 0.00116s window: 31
     average rate: 29.784
