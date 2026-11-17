@@ -174,6 +174,8 @@ The workspace is managed with airfield, which keeps each ROS2 package in its own
    airfield subpackages pull
    ```
 
+   It asks before pulling each package that is behind, and the default answer is no, so type `y` for each one. To pull them all without being asked, run `airfield subpackages pull --auto`.
+
 > `airfield subpackages status` prints the git status of every package at once. Run it before you start working to see which packages have uncommitted changes, and which are behind their remote.
 
 ??? note "An alternative: update with the checkout script"
@@ -558,34 +560,21 @@ Now, check github to make sure your new project has been pushed. You should see 
 
 Have your partner checkout the new repository.
 
-Your package now has a home on GitHub, but the workspace does not know about it yet. Record it in the workspace so anyone can restore it later. Run this from the workspace root:
+Your partner gets the package by cloning it into the `packages/` folder of their own workspace:
 
 ```bash
-cd ~/roboracer_ws
-airfield subpackages track
+cd ~/roboracer_ws/packages
+git clone git@github.com:nathantsoi/team_tutorial.git
 ```
 
-Airfield reads the remote URL and branch from your package's git repository and adds them to the `subprojects` list in `~/roboracer_ws/airfield.yaml`:
+Use the URL of your own repository. That is all airfield needs: it finds every package in `packages/` by its `airfield.yaml`, so `airfield package cmd team_tutorial ...` works for your partner right away. Because the folder is a git repository, `airfield subpackages status`, `pull`, `commit` and `push` include it along with the course packages.
 
-```yaml
-subprojects:
-  team_tutorial:
-    url: git@github.com:nathantsoi/team_tutorial.git
-    version: master
-```
-
-Your partner can then clone every package the workspace knows about, including yours, with one command:
-
-```bash
-cd ~/roboracer_ws
-airfield subpackages checkout
-```
-
-> This is the same mechanism that brings in the course packages (`ut_automata`, `av_navigation`, and the rest). Each one is an independent repository with its own history and its own collaborators, and the project's `airfield.yaml` is the list that ties them together.
+!!! warning "Don't run `airfield subpackages track` in the course workspace"
+    `track` adds your package to the `subprojects` list in `~/roboracer_ws/airfield.yaml`, which is the course's file, not yours. It rewrites the whole file, deleting its comments. The change also stays on your machine: your partner's `airfield.yaml` never gets the entry, so `airfield subpackages checkout` on their side clones nothing, and the edited file can block your next `git pull` of the workspace. If you already ran it, undo it with `git -C ~/roboracer_ws checkout airfield.yaml`.
 
 ??? note "An alternative: share the package by hand"
 
-    Without airfield, there is no list of packages to track. Your partner clones your repository directly into the workspace source folder:
+    On a workspace that has not been migrated to airfield, packages live in the workspace source folder instead. Your partner clones your repository there:
 
     ```bash
     cd ~/roboracer_ws/src
