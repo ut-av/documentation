@@ -4,91 +4,84 @@ Simulation is useful for testing and validating models in a controlled environme
 
 ## Setup
 
-There are two main steps required to setup the simulator:
+The simulator is a Unity game built for **x86_64 Linux**, so it runs on a lab machine or a Linux desktop, not on the car. It doesn't run on an Apple Silicon Mac either, even under Docker's x86 emulation: the game's Mono runtime crashes at startup. Use a machine with an NVIDIA GPU if you plan to train policies on it, as in the [Reinforcement Learning](../tutorials/reinforcement_learning.md) tutorial.
 
-First we will setup the docker container to run ROS2. Then, we will install the Unity game engine and load the simulator project.
+The simulator is a package of the `roboracer_ws` [airfield](airfield.md) project, `packages/simulator`. Its image has its own x86_64 base image, [uv](https://docs.astral.sh/uv/) for the Python dependencies, and the [TurboVNC server](vnc.md) that graphical programs draw on.
 
-### Setup ROS2 in Docker
+1. Set up airfield and the workspace on the machine, following [Setting up another machine](airfield.md#setting-up-another-machine) up to and including `airfield subpackages checkout`. That clones the simulator into `~/roboracer_ws/packages/simulator`. Skip the Jetson base image step.
 
-We'll use the docker container to run ROS2 commands. In order to allow graphical programs to run inside the container, we'll use a [TurboVNC server](vnc.md) inside the container.
+2. To give the containers the GPU, install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then add this line to your `~/.bashrc` and open a new terminal:
 
-1. Install [Docker](docker.md) on your computer, if you haven't already.
+    ```bash
+    export AIRFIELD_TORCH_INSTALL_TARGET=gpu
+    ```
 
-    > NOTE: Verify docker is working in your terminal by running `docker --version`.
-    > If you get an error, ensure docker is installed, and if using MacOS or Windows, ensure that the Docker Desktop app is running.
+    > Off the Jetson, airfield only passes the GPU into a container when this is set. Without it, training still runs, but on the CPU, and much more slowly.
 
-2. Clone the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository. To your home directory:
+3. Build the simulator's image:
+
+    ```bash
+    cd ~/roboracer_ws
+    airfield package build simulator
+    ```
+
+4. Test it. Open a shell in the simulator's container, download the simulator binary and the Python dependencies, and start the VNC server:
+
+    ```bash
+    cd ~/roboracer_ws
+    airfield package shell simulator
+    cd ~/workspace/src/simulator
+    ./scripts/download_sim.sh
+    uv sync
+    ~/roboracer_ws/scripts/vnc
+    ```
+
+    > `download_sim.sh` downloads the simulator only the first time. `uv sync` installs PyTorch and the other Python dependencies into `.venv`, in the package folder, so they are kept after the container exits. The first sync takes a few minutes.
+
+5. Download and install the [TurboVNC viewer](vnc.md) on your computer, and connect it to the machine's address followed by `:5909` (`localhost:5909` if you're sitting at it).
+
+6. Back in the container shell, launch the simulator on the VNC display:
+
+    ```bash
+    DISPLAY=:9 ./simulator/build/linux/sim.x86_64 --scene circuit_launch --port 9999
+    ```
+
+    You should see the simulator window in the viewer. Press `Ctrl-C` to stop it, and `exit` to leave the container.
+
+??? note "An alternative: set up with the container shell"
+
+    On a machine that has not been migrated to airfield, the older single-container workspace still works. The setup script clones the simulator into `~/roboracer_ws/simulator` and downloads its binary there:
 
     ```bash
     cd ~
     git clone https://github.com/ut-av/roboracer_ws.git
-    ```
-
-3. Check out the child git projects inside the roboracer_ws directory:
-
-    ```bash
     cd ~/roboracer_ws
     ./scripts/checkout.sh
-    ```
-
-    > Note: this will checkout the latest ROS code and download a copy of the simulator binary that will run inside the docker container.
-
-4. Build the docker container:
-
-    ```bash
     ./container build
-    ```
-
-5. Test the docker container:
-
-    ```bash
     ./container shell
-    ```
-
-6. Launch the turbovnc server inside the container:
-
-    ```bash
     vnc
     ```
 
-7. Download and install the [TurboVNC viewer](vnc.md) on your computer.
+    Then connect the TurboVNC viewer to `localhost:5909`, and install the Python dependencies with `cd ~/roboracer_ws/simulator && uv sync`.
 
-8. Open TurboVNC and connect to the vnc server running locally on your computer, inside the docker container at `localhost:5909`.
+### Launch the Simulator with ROS
 
-9. Now launch `rviz2` from inside the container.
+The `sim_teleop` plan runs the simulator together with the ROS bridge, RViz and the joystick, so you can drive the simulated car.
+
+!!! warning "Not available on airfield yet"
+    `airfield project up sim_teleop` can't run on an x86_64 machine yet. Its ROS packages (`rviz2`, `av_sim`, `ut_automata`, `av_description`) use the car's Jetson base image, which doesn't build there. The simulator on its own, and the [Reinforcement Learning](../tutorials/reinforcement_learning.md) tutorial, only need the `simulator` package and work.
+
+??? note "An alternative: sim_teleop with tmuxinator"
+
+    A workspace that still has the older layout (a `tmux/` folder and a `container` script) can run it from the container shell:
 
     ```bash
-    rviz2
+    cd ~/roboracer_ws
+    ./container shell
+    make
+    cd ~/roboracer_ws/tmux/sim_teleop
+    tmuxinator
     ```
-
-### Build the ROS workspace
-
-Enter the container and build the ROS workspace:
-
-```bash
-./container shell
-make
-```
-
-### Launch the Simulator
-
-Run the simulator tmux config inside the container:
-
-```bash
-cd ~/roboracer_ws
-./container shell
-cd ~/roboracer_ws/tmux/sim_teleop
-tmuxinator
-```
-
-### Python Dependencies
-
-Install the python dependencies for the simulator:
-
-```bash
-cd ~/roboracer_ws/simulator
-uv sync
-```
 
 ### (Optional) Setup Unity
 
@@ -100,7 +93,7 @@ If you want to modify the simulator, you will need to setup Unity.
 
 3. Open the simulator project in Unity Hub
 
-- Click "Add", "Add project from disk", then choose the directory "~/simulator/simulator/unity"
+- Click "Add", "Add project from disk", then choose the directory `~/roboracer_ws/packages/simulator/simulator/unity` (`~/roboracer_ws/simulator/simulator/unity` on the older container workspace)
 
 - When prompted, Install the latest LTS version of Unity.
 

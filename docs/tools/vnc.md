@@ -28,6 +28,7 @@ There is no password. You'll see a desktop with the RViz window on it. The windo
 | `imitation_inference` | RViz with the camera, from `sensors.rviz`, and the GUI |
 | `camera_calibration` | The camera calibration window |
 | `car_calibration`, `record_sensors` | The GUI |
+| `rl_ppo` | The simulator and the training visualization, on the lab machine rather than a car (see [Simulation](simulation.md)) |
 
 ## Using RViz
 
