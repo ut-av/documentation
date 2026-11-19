@@ -176,6 +176,14 @@ The workspace is managed with airfield, which keeps each ROS2 package in its own
 
    It asks before pulling each package that is behind, and the default answer is no, so type `y` for each one. To pull them all without being asked, run `airfield subpackages pull --auto`.
 
+   If `pull` reports nothing to pull although your partner or the course has pushed changes, your airfield is older than November 2026 and compares against the remote without fetching it first. Update airfield, then run `pull` again:
+
+   ```bash
+   airfield system update --force
+   ```
+
+   Without `--force`, `airfield system update` can say airfield is up to date when it isn't.
+
 > `airfield subpackages status` prints the git status of every package at once. Run it before you start working to see which packages have uncommitted changes, and which are behind their remote.
 
 ??? note "An alternative: update with the checkout script"

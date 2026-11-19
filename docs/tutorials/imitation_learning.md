@@ -99,6 +99,17 @@ Once you've copied the data from your car to your development machine using the 
 
 The webapp runs in a container that only sees `~/roboracer_ws/data` if your development machine's `.air` file shares that folder in. The setup script writes `.air` on a car, but on any other machine you create it yourself: see [The `.air` file](../tools/airfield.md#the-air-file), and keep its `~/roboracer_ws/data` line. Without it the Bags tab is empty.
 
+!!! tip "On a lab machine or laptop, override the base image"
+    The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2.1`), and `av_imitation` inherits it. That image only exists on the cars, so on any other machine the build fails when it can't find it. Add a base image line to `~/roboracer_ws/packages/av_imitation/airfield.yaml`:
+
+    ```yaml
+    base_image: osrf/ros:jazzy-desktop
+    ```
+
+    This file belongs to the course's `av_imitation` repository, so don't commit the change, and don't copy it to the car. Undo it with `git -C ~/roboracer_ws/packages/av_imitation checkout airfield.yaml`.
+
+    The GPU torch recipe in `roboracer_ws/dependencies/arm64/` is for the Orin only. On an x86 machine airfield uses the shared CPU-only torch, so the webapp works but training runs on the CPU.
+
 On your development machine, start the webapp through airfield:
 
 ```bash
