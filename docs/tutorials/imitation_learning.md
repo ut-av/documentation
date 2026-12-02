@@ -90,10 +90,10 @@ In order to get the data from the car onto your computer, use the `rsync` comman
 For example, on your development machine (not the car), run:
 
 ```bash
-rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ ~/roboracer_ws/data/rosbags/
+rsync -avP utavXX@utavXX:roboracer_ws/data/rosbags/ ~/roboracer_ws/data/rosbags/
 ```
 
-> Note that the `orinXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
+> Note that the `utavXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
 
 Once you've copied the data from your car to your development machine using the `rsync` command, start the AV Imitation Annotator webapp on your development machine. This tool will allow you to process the rosbag files, extract the relevant data and create a dataset suitable for training a policy.
 
@@ -179,7 +179,7 @@ Loading dataset metadata...
 Output Steps: 2
 ...
 Epoch [1/1] Train Loss: 0.0120 Val Loss: 0.0182
-Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
+Saved best model to /home/utavXX/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
 Training finished.
 ```
 
@@ -240,7 +240,7 @@ Monitor the training process by watching the tensorboard logs and the output of 
 
 ```bash
 Epoch [30/1000] Train Loss: 0.0047 Val Loss: 0.0128
-Saved best model to /home/orin/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s/models/best_model.pth
+Saved best model to /home/utavXX/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s/models/best_model.pth
 Epoch [31/1000] Train Loss: 0.0047 Val Loss: 0.0130
 Epoch [32/1000] Train Loss: 0.0047 Val Loss: 0.0129
 Epoch [33/1000] Train Loss: 0.0047 Val Loss: 0.0129
@@ -305,7 +305,7 @@ airfield package cmd av_imitation -- ros2 run av_imitation export_onnx --experim
 
 ### 6. Rollout the policy on the car
 
-> Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with the command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
+> Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s utavXX@utavXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with the command: `ssh utavXX@utavXX mkdir -p roboracer_ws/data/experiments/`
 
 The node that inferences the policy is `ros2 run av_imitation play --experiment-name <your experiment>`. It is incorporated into the `imitation_inference` plan, which also launches the recorder, the camera, joystick, vesc driver, robot description, GUI, VNC desktop, and `rviz2`. The plan reads the experiment name from the `EXPERIMENT` environment variable, so pass it on the launch line:
 
@@ -370,9 +370,9 @@ NvMapMemHandleAlloc: error 0
 NvMapMemAllocInternalTagged: 1075072515 error 12
 NvMapMemHandleAlloc: error 0
 Traceback (most recent call last):
-  File "/home/orin/workspace/src/av_imitation/av_imitation/src/main.py", line 147, in <module>
+  File "/home/utavXX/workspace/src/av_imitation/av_imitation/src/main.py", line 147, in <module>
     train(args)
-  File "/home/orin/workspace/src/av_imitation/av_imitation/src/main.py", line 88, in train
+  File "/home/utavXX/workspace/src/av_imitation/av_imitation/src/main.py", line 88, in train
     optimizer.step()
   File "/usr/local/lib/python3.12/dist-packages/torch/optim/optimizer.py", line 487, in wrapper
     out = func(*args, **kwargs)

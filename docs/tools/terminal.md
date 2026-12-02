@@ -19,7 +19,7 @@ Depending on your operating system, the terminal may vary:
 
 ## Why it matters for SSH and tooling
 
-- SSH is a protocol and client program that connects your local terminal to a remote shell on another machine. When you run `ssh orin03`, your terminal is connected over the network to a shell session on that remote host.
+- SSH is a protocol and client program that connects your local terminal to a remote shell on another machine. When you run `ssh utav03`, your terminal is connected over the network to a shell session on that remote host.
 - Some features (like agent forwarding or interactive editors) depend on both the terminal emulator and the shell configuration working together, so it's useful to know which shell you're using when following guides.
 
 ## Using a unix compatible shell

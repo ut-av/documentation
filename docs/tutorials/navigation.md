@@ -57,8 +57,8 @@ When tmux launches, the left pane will contain instructions. The steps described
 
     ```
     [INFO] [vesc_calibrator]: Updated steering_offset to 0.4555 in
-      /home/orin/workspace/src/ut_automata/config/car.lua,
-      /home/orin/workspace/install/ut_automata/share/ut_automata/config/car.lua
+      /home/utavXX/workspace/src/ut_automata/config/car.lua,
+      /home/utavXX/workspace/install/ut_automata/share/ut_automata/config/car.lua
     ```
 
     Those are the container's paths for the two host files above.

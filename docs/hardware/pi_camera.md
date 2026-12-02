@@ -130,7 +130,7 @@ $ ros2 run orin_rp2_csi mono_processor --ros-args -p width:=320 -p height:=240 -
 Using pipeline: nvarguscamerasrc sensor-id=0 ! video/x-raw(memory:NVMM), width=320, height=240, framerate=30/1, format=NV12 ! nvvidconv ! video/x-raw, format=BGRx ! videoconvert ! video/x-raw, format=BGR ! appsink
 Error generated. /dvs/git/dirty/git-master_linux/multimedia/nvgstreamer/gst-nvarguscamera/gstnvarguscamerasrc.cpp, execute:794 No cameras available
 [ WARN:0@0.290] global cap_gstreamer.cpp:1728 open OpenCV | GStreamer warning: Cannot query video position: status=0, value=-1, duration=-1
-[INFO] [1760906220.596398368] [mono_processor]: Successfully loaded calibration from: /home/orin/roboracer_ws/params/cameras/0/calibration.txt
+[INFO] [1760906220.596398368] [mono_processor]: Successfully loaded calibration from: /home/utavXX/roboracer_ws/params/cameras/0/calibration.txt
 MonoProcessor constructor completed
 Display mode: none
 Image format: raw

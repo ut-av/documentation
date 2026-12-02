@@ -120,7 +120,7 @@ The car builds and launches its software with airfield, which wraps each ROS2 pa
 
 > Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout and you should follow the container shell instructions below instead. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
-1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
+1. ssh into your car using the command `ssh utav07` (replace `07` with your car number if different).
 > Read the [SSH guide](../tools/ssh.md) if you are unfamiliar with SSH.
 2. Change directory into the `roboracer_ws` folder:
    ```bash
@@ -138,7 +138,7 @@ You only run this once. There is no container shell to enter first, and no need 
 
     The car previously used a `./container` script and a Makefile. This flow still works if airfield is unavailable or the build above fails.
 
-    1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
+    1. ssh into your car using the command `ssh utav07` (replace `07` with your car number if different).
     2. Change directory into the `roboracer_ws` folder:
        ```bash
        cd ~/roboracer_ws
@@ -163,7 +163,7 @@ Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
 Airfield groups the nodes needed for a task into a *plan*, and launches that plan as a tmux session with one pane per node. Teleoperation is the `teleop` plan.
 
-1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
+1. SSH into the car by running the following command in your terminal (`ssh utav07@10.1.0.107` or if you've configured your ssh and hosts file `ssh utav07`).
 2. Change directory into the `roboracer_ws` folder:
    ```bash
    cd ~/roboracer_ws
@@ -201,7 +201,7 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
 
     The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable or the plan above fails to launch.
 
-    1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
+    1. SSH into the car by running the following command in your terminal (`ssh utav07@10.1.0.107` or if you've configured your ssh and hosts file `ssh utav07`).
     2. Enter the container shell:
        ```bash
        cd ~/roboracer_ws

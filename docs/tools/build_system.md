@@ -40,7 +40,7 @@ After you change one package, rebuild just that one, for example `scripts/build 
     ./container shell
     ```
 
-    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:orin@orin03:~/roboracer_ws$`, where `orin03` is the hostname of the car.
+    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:utav03@utav03:~/roboracer_ws$`, where `utav03` is the hostname of the car.
 
     Then, in the container, build the workspace:
 

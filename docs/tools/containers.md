@@ -36,7 +36,7 @@ To add software to a package's container, list it in the package's `package.xml`
     ./container build
     ```
 
-    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:orin@orin03:~/roboracer_ws$`, where `orin03` is the hostname of the car.
+    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:utav03@utav03:~/roboracer_ws$`, where `utav03` is the hostname of the car.
 
 ## Troubleshooting
 
@@ -47,7 +47,7 @@ To add software to a package's container, list it in the package's `package.xml`
 If you see an error like the following, reinstall Docker using the command: `sudo apt install -y docker-ce`. On an F1TENTH car, running the [setup script](../hardware/car_bringup.md) again also fixes it.
 
 ```bash
-orin@orin12:~/roboracer_ws$ ./container shell
+utav12@utav12:~/roboracer_ws$ ./container shell
 ./container: line 56: docker: command not found
 ./container: line 108: docker: command not found
 ./container: line 121: docker: command not found

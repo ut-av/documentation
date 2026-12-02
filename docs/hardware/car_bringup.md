@@ -31,7 +31,7 @@ Each car has a number, and its name comes from that number:
 | Car name, hostname and login account | `utav01` | `utav20` |
 | WireGuard VPN address | `10.1.0.101` | `10.1.0.120` |
 
-Cars set up before this naming use the account `orin` and hostnames like `orin07` (the examples in the tutorials), with the same VPN addresses.
+Cars set up before this naming use the account `orin` and hostnames like `orin07`, with the same VPN addresses.
 
 ## 1. Flash the Orin
 
