@@ -1,6 +1,8 @@
 site_name: Autonomous Driving - An Introduction to Robotics
 site_description: A comprehensive guide to the fundamentals of autonomous driving and robotics.
 site_author: Nathan Tsoi
+repo_url: https://github.com/ut-av/documentation
+repo_name: ut-av/documentation
 copyright: Copyright &copy; 2025 Nathan Tsoi
 extra:
   generator: false
