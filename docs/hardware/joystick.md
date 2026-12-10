@@ -63,7 +63,7 @@ Things that are easy to get wrong:
 - **PS alone never starts pairing.** On a controller that hasn't been paired, it blinks for a few seconds while it looks for a known car, then turns off. That's normal and says nothing about the battery. Pairing needs **Share + PS** held for about 5 seconds.
 - **The USB step is required for the clones**, and does nothing on a car without the driver.
 - Battery level, with the controller connected either way: `cat /sys/class/power_supply/ps-controller-battery-*/capacity`
-- To list, unpair or reset controllers later: `~/roboracer_ws/scripts/bluetooth_controller_manager.sh`
+- To see connected controllers: `~/roboracer_ws/scripts/bluetooth_controller_manager.sh connected`. Run it without `connected` to see its other commands (list paired, unpair, reset).
 
 ## Driving with the controller
 
