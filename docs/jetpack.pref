@@ -1,0 +1,21 @@
+# Keeps this car on JetPack 7.2.1 (Jetson Linux / L4T 39.2.1), the fleet's version.
+# NVIDIA puts newer 7.2 releases in the same apt source, so without this file
+# `apt upgrade` and `apt install nvidia-jetpack` install the newest one.
+# Installed by step 2 of https://ut-av.pages.dev/hardware/car_bringup/
+# To move a car to a newer JetPack on purpose, see the "JetPack version" section there.
+
+Package: nvidia-l4t-*
+Pin: version /39\.2\.1-/
+Pin-Priority: 1001
+
+Package: nvidia-*
+Pin: version 7.2.1-b49
+Pin-Priority: 1001
+
+Package: tensorrt* libnvinfer* libnvonnxparsers* python3-libnvinfer*
+Pin: version 10.16.2.10-1+cuda13.2
+Pin-Priority: 1001
+
+Package: *vpi4*
+Pin: version 4.1.4
+Pin-Priority: 1001

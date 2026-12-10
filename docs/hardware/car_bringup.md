@@ -91,19 +91,24 @@ Plug a USB keyboard and mouse into the Orin, and log in on the car's touchscreen
     | Username | your EID |
     | Password | your UT password |
 
-2. **Install JetPack's components.** Open a terminal with `Ctrl+Alt+T`, then:
+2. **Install JetPack's components.** Open a terminal with `Ctrl+Alt+T`, then run these four commands in this order:
     ```bash
+    sudo wget -P /etc/apt/preferences.d https://ut-av.pages.dev/jetpack.pref
     sudo apt update
     sudo apt upgrade
     sudo apt install nvidia-jetpack
     ```
+    The first command must come first. It downloads a small file ([jetpack.pref](../jetpack.pref)) that tells `apt` to stay on JetPack 7.2.1. Without it, `apt upgrade` and `apt install nvidia-jetpack` install NVIDIA's newest 7.2 release instead, and the only way back is to flash the car again.
+
+    To paste these from your laptop instead of typing them, connect to the car over the USB-C cable (see [the alternative in step 3](#get-the-script-onto-the-car)).
+
     If `apt update` complains that a file "is not valid yet", the Orin's clock is wrong (it has no clock battery). Run `sudo timedatectl set-ntp true`, wait a minute, and try again.
 3. **Check the version:**
     ```bash
     dpkg-query -W nvidia-jetpack     # nvidia-jetpack  7.2.1-b49
     cat /etc/nv_tegra_release        # # R39 (release), REVISION: 2.1, ...
     ```
-    R39 revision 2.1 is L4T 39.2.1, which is JetPack 7.2.1. If you see a newer version, stop and ask the course staff: `apt upgrade` installs any newer 7.2 release NVIDIA has put out, and every car has to be on the same one (see [JetPack version](#jetpack-version)).
+    R39 revision 2.1 is L4T 39.2.1, which is JetPack 7.2.1. If you see a newer version, stop and ask the course staff (see [JetPack version](#jetpack-version)).
 4. **Note the Wi-Fi MAC address.** You send it to the course staff in [step 5](#register-the-car-on-robofleet), so the car can join `utexas-iot`:
     ```bash
     ip link show wlP1p1s0
@@ -380,7 +385,12 @@ To check a car's version:
 dpkg-query -W -f='${Version}\n' nvidia-l4t-core     # 39.2.1-...
 ```
 
-NVIDIA puts new 7.2 releases in the same place `apt` installs from. Until the setup script runs, `sudo apt upgrade` installs the newest one, which is why [step 2](#2-finish-the-install-on-the-car) checks the version straight after. The setup script then holds the JetPack packages, so later upgrades leave them alone. Don't remove that hold: a newer release no longer matches the base image.
+NVIDIA puts new 7.2 releases in the same place `apt` installs from (JetPack 7.2.2 came out in November 2026). On its own, `sudo apt upgrade` or `sudo apt install nvidia-jetpack` installs the newest one, and `apt` can't move a car back to an older release afterwards: the car has to be flashed again. Two things keep a car on 7.2.1:
+
+- The file `/etc/apt/preferences.d/jetpack.pref`, which [step 2](#2-finish-the-install-on-the-car) downloads before anything is installed. It tells `apt` which JetPack versions to use.
+- The setup script, which also holds the `nvidia-l4t-*` packages.
+
+Don't remove either one: a newer release no longer matches the base image. To move the whole fleet to a newer JetPack on purpose, every car needs both removed, and the base image in `roboracer_ws` changes with it, so plan that with the course staff first.
 
 ## MAC addresses
 
