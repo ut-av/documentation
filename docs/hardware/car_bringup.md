@@ -91,6 +91,13 @@ Plug a USB keyboard and mouse into the Orin, and log in on the car's touchscreen
     | Username | your EID |
     | Password | your UT password |
 
+    To copy the commands below instead of typing them, open this page on the car. Open a terminal with `Ctrl+Alt+T` and install a browser:
+    ```bash
+    sudo apt update
+    sudo apt install epiphany-browser
+    ```
+    Open **Web** from the app menu, go to `ut-av.pages.dev`, and paste into the terminal with `Ctrl+Shift+V`. This adds only the browser and doesn't touch JetPack. Don't use Firefox: on this Ubuntu it needs Snap, which hasn't been tried on the cars. Close the browser before you run the car's software, because it uses memory the car needs. You can also paste from your laptop over the USB-C cable (see [the alternative in step 3](#get-the-script-onto-the-car)).
+
 2. **Install JetPack's components.** Open a terminal with `Ctrl+Alt+T`, then run these four commands in this order:
     ```bash
     sudo wget -P /etc/apt/preferences.d https://ut-av.pages.dev/jetpack.pref
@@ -99,8 +106,6 @@ Plug a USB keyboard and mouse into the Orin, and log in on the car's touchscreen
     sudo apt install nvidia-jetpack
     ```
     The first command must come first. It downloads a small file ([jetpack.pref](../jetpack.pref)) that tells `apt` to stay on JetPack 7.2.1. Without it, `apt upgrade` and `apt install nvidia-jetpack` install NVIDIA's newest 7.2 release instead, and the only way back is to flash the car again.
-
-    To paste these from your laptop instead of typing them, connect to the car over the USB-C cable (see [the alternative in step 3](#get-the-script-onto-the-car)).
 
     If `apt update` complains that a file "is not valid yet", the Orin's clock is wrong (it has no clock battery). Run `sudo timedatectl set-ntp true`, wait a minute, and try again.
 3. **Check the version:**
