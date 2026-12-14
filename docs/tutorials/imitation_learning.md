@@ -11,7 +11,10 @@ This tutorial will guide you through the process of training an imitation learni
 
 ## Prerequisites
 
-- Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working.
+- Ensure that you've calibrated your car and gotten the [Navigation Stack](navigation.md) working, including building the workspace on the car with `scripts/build`. Data collection and rollout are airfield plans, and their panes launch from that shared build. Plain `scripts/build` only compiles the navstack packages, so also build the ones this tutorial adds: `scripts/build av_recorder leg_detector av_imitation`. (A pane compiles a missing package the first time it starts, so skipping this still works, just with a slow first launch.)
+- The `av_imitation` image must include the GPU ML stack (torch, onnxruntime, tensorboard). On a migrated car, `airfield package build av_imitation` installs it; confirm with `airfield package shell av_imitation` and `python3 -c "import torch; print(torch.cuda.is_available())"`, which should print `True`.
+
+> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
 ## Learning Objectives
 
@@ -36,11 +39,37 @@ This process requires several careful considerations. First, the car will only b
 
 The process used to collect your dataset and the specific properties of the data will make a large difference in the performance of your policy.  Therefore, you should read through this tutorial before beginning the data collection process. The data you collect will define the cars behavior.
 
-1. Start the `record_sensors` tmuxinator configuration on your car via ssh or the GUI.
+The nodes for recording are configured in the `record_sensors` plan: the recorder, the camera, the leg detector, the lidar, the vesc driver, the joystick, the robot description, the on-car GUI, and the VNC desktop. Launch it from the GUI on the car or ssh into your car and run:
 
-- The gui will show "REC" followed by a red square in the center of the screen when the recorder is running, but not saving data. To toggle recording press the red circle on your joystick.
+```bash
+cd ~/roboracer_ws
+airfield project up record_sensors
+```
 
-1. Drive the car around the track.
+> There is no container shell to enter first. Each pane starts its own container from the package image it names, and the recorder, camera, and driver nodes are already installed in them.
+
+The GUI will show "REC" followed by a red square in the center of the screen when the recorder is running, but not saving data. To toggle recording press the red circle on your joystick.
+
+Drive the car around the track. The rosbags are written to `~/roboracer_ws/data/rosbags/` on the car, which persists across container restarts.
+
+When you are done recording, tear the session down:
+
+```bash
+airfield project down
+```
+
+> Always shut down with `airfield project down` rather than closing the tmux session, so the containers stop with it and the camera, lidar, and VESC serial port are released. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
+
+??? note "An alternative: record with tmuxinator"
+
+    The car previously started the recorder from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated. The recording indicator and joystick toggle are unchanged.
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    cd ~/roboracer_ws/tmux/record_sensors/
+    tmuxinator
+    ```
 
 ### 2. Data Processing
 
@@ -61,24 +90,48 @@ In order to get the data from the car onto your computer, use the `rsync` comman
 For example, on your development machine (not the car), run:
 
 ```bash
-rsync -avP orin@orinXX:roboracer_ws/data/rosbags/ data/rosbags/
+rsync -avP utavXX@utavXX:roboracer_ws/data/rosbags/ ~/roboracer_ws/data/rosbags/
 ```
 
-> Note that the `orinXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
+> Note that the `utavXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
 
 Once you've copied the data from your car to your development machine using the `rsync` command, start the AV Imitation Annotator webapp on your development machine. This tool will allow you to process the rosbag files, extract the relevant data and create a dataset suitable for training a policy.
 
-On your development machine, run the following command to start the webapp:
+The webapp runs in a container that only sees `~/roboracer_ws/data` if your development machine's `.air` file shares that folder in. The setup script writes `.air` on a car, but on any other machine you create it yourself: see [The `.air` file](../tools/airfield.md#the-air-file), and keep its `~/roboracer_ws/data` line. Without it the Bags tab is empty.
+
+!!! tip "On a lab machine or laptop, override the base image"
+    The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2.1`), and `av_imitation` inherits it. That image only exists on the cars, so on any other machine the build fails when it can't find it. Add a base image line to `~/roboracer_ws/packages/av_imitation/airfield.yaml`:
+
+    ```yaml
+    base_image: osrf/ros:jazzy-desktop
+    ```
+
+    This file belongs to the course's `av_imitation` repository, so don't commit the change, and don't copy it to the car. Undo it with `git -C ~/roboracer_ws/packages/av_imitation checkout airfield.yaml`.
+
+    The GPU torch recipe in `roboracer_ws/dependencies/arm64/` is for the Orin only. On an x86 machine airfield uses the shared CPU-only torch, so the webapp works but training runs on the CPU.
+
+On your development machine, start the webapp through airfield:
 
 ```bash
-ros2 run av_imitation start_webapp
+cd ~/roboracer_ws
+airfield package cmd av_imitation -- ros2 run av_imitation start_webapp
 ```
 
-Then in the browser on your computer, open a web browser and go to the URL highlighted in blue in your tmuxinator command output, as shown in the image.
+Then in a web browser on your computer, go to the URL that `start_webapp` prints in the terminal (`http://<machine>:<port>`), as shown in the image.
 
 ![av_imitation_tmuxinator.png](../img/av_imitation_tmuxinator.png)
 
-There are 3 steps in the data processing pipeline corresponding to the 3 tabs: Bags, Dataset, and Visualize.
+??? note "An alternative: start the webapp with the container shell"
+
+    On a car or dev machine that has not been migrated to airfield, start the webapp from inside the container shell instead:
+
+    ```bash
+    cd ~/roboracer_ws
+    ./container shell
+    ros2 run av_imitation start_webapp
+    ```
+
+The webapp has 5 tabs: Bags, Dataset, Visualize, Analysis, and Inference. Data processing uses the first 3; the Inference tab is covered in [step 5](#5-check-the-models-output-on-the-validation-set-and-convert-to-onnx).
 
 1. In the Bags tab, you will see a list of rosbag files that were recorded on the car.
 
@@ -100,27 +153,37 @@ There are 3 steps in the data processing pipeline corresponding to the 3 tabs: B
 
     ![av_imitation_webui_3.png](../img/av_imitation_webui_3.png)
 
->Note: Step 2, the training command, in the image above should only be run on the lab computer. The command is too resource-intensive for the Jetson Orin Nano.
+>Note: Step 2 in the image above, the training command, uses `--batch-size 32`, which needs more memory than the Jetson Orin Nano has. Run that command as shown only on the lab computer. To train on the car, use the smaller batch sizes in the next section.
 
 ### 3. Neural Network Training
 
 > Note: Neural network training can take some time. Instead of trying to train the network with a single battery, plug in your Jetson Orin into the wall via a power adapter so it can stay on while training.
 
-Now, train the policy inside the container for 1 epoch with a batch size of 4, to test if the training process works:
+Training runs inside the `av_imitation` container. Open a shell in it:
+
+```bash
+cd ~/roboracer_ws
+airfield package shell av_imitation
+```
+
+The shell starts in the package's source directory, so the training script is at `av_imitation/src/main.py`. First train the policy for 1 epoch with a batch size of 4, to test if the training process works:
 
 > Note: Replace `outdoor_v1` with your dataset name. If `--model mlp` does not work try `--model cnn`
 
 ```bash
-python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1 --batch-size 4
+python3 av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1 --batch-size 4
 Starting experiment: 20251124_145208_mlp_outdoor_v1
 Using device: cuda
-Loading dataset...
-Input Channels: 27
+Loading dataset metadata...
+...
 Output Steps: 2
+...
 Epoch [1/1] Train Loss: 0.0120 Val Loss: 0.0182
-Saved best model to /home/orin/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
+Saved best model to /home/utavXX/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
 Training finished.
 ```
+
+> `Using device: cuda` confirms the GPU torch build from the prerequisites is in use. If it says `cpu`, the image has the CPU-only torch from airfield's shared recipe book instead of the project's GPU recipe, `roboracer_ws/dependencies/arm64/torch.yaml`, which takes priority over the shared one. Pull the latest `roboracer_ws` and `av_imitation`, then rebuild with `airfield package build av_imitation`. Run `airfield status` in `packages/av_imitation` to see which recipe each dependency comes from; see the [Airfield](../tools/airfield.md#dependencies) dependencies section for how recipes are found.
 
 Once the test training run successfully completes, you can train the policy for a longer duration by setting the `--epochs` flag to a higher value and the `--batch-size` flag to a higher value.
 
@@ -130,29 +193,29 @@ For example, to train the model:
 
 > Note: Training will use almost all the memory available on the Orin, so be sure to close any unnecessary processes. Use `htop` to check what is running and `kill [pid]` to stop any unnecessary processes. You can also reduce the batch size to fit on your GPU, however, this will slow down training and possibly reduce the performance of your model.
 
-- Start a new tmux session outside of the container
+- Start a new tmux session outside of any container
 
 - Split the window into 2 vertical panes
 
-- In the left pane, run:
+- In the left pane, open a container shell and run the training:
 
 > Note: Again, replace `outdoor_v1` with your dataset name.
 
 ```bash
-./container shell
-python3 src/av_imitation/av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1000 --batch-size 4
+airfield package shell av_imitation
+python3 av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1000 --batch-size 4
 ```
 
-- Split the right pane and in the top window run:
+- Split the right pane and in the top window run `jtop` (on the host, not inside a container):
 
 ```bash
 jtop
 ```
 
-- In the bottom window run:
+- In the bottom window open another container shell and start tensorboard:
 
 ```bash
-./container shell
+airfield package shell av_imitation
 tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
 ```
 
@@ -162,11 +225,22 @@ Your terminal will look something like this:
 
 ![imitation_tmux](../img/imitation_tmux.png)
 
+??? note "An alternative: train with the container shell"
+
+    On a workspace that has not been migrated to airfield, open the container shell and run the training script from the workspace root, where the package lives under `src/`:
+
+    ```bash
+    ./container shell
+    python3 src/av_imitation/av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1000 --batch-size 4
+    ```
+
+    Start `tensorboard` the same way, from a second container shell.
+
 Monitor the training process by watching the tensorboard logs and the output of the training script in the terminal. When training is complete, you'll see a message like this:
 
 ```bash
 Epoch [30/1000] Train Loss: 0.0047 Val Loss: 0.0128
-Saved best model to /home/orin/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s/models/best_model.pth
+Saved best model to /home/utavXX/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s/models/best_model.pth
 Epoch [31/1000] Train Loss: 0.0047 Val Loss: 0.0130
 Epoch [32/1000] Train Loss: 0.0047 Val Loss: 0.0129
 Epoch [33/1000] Train Loss: 0.0047 Val Loss: 0.0129
@@ -208,38 +282,68 @@ Open the model in the webapp's "5. Inference" tab, choose the same dataset that 
 
 Then, to convert the model to onnx format for inference on the car, open the model in the webapp's "5. Inference" tab, choose the same dataset that you trained the model on and the validation set, then click the "Convert to ONNX" button.
 
-After converting to ONNX, your dataset icon should show the text “ONNX available.”
+After converting to ONNX, your experiment should show the text “ONNX Available”.
 ![av_imitation_omnx.png](../img/av_imitation_omnx.png)
 
-Alternatively, run the bash command, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
+Alternatively, run the export through airfield, replacing `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment:
 
 ```bash
-ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
+cd ~/roboracer_ws
+airfield package cmd av_imitation -- ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
+
+> The ONNX export and the webapp's "Run Inference" tab use onnxruntime's CPU execution provider on the car — there is no GPU onnxruntime wheel for the Orin's JetPack yet. That is fine: the models are small, and the car runs the policy at the camera's frame rate. The comments in `roboracer_ws/dependencies/arm64/onnxruntime.yaml` explain why, and how to switch to a GPU build once one exists.
+
+??? note "An alternative: export with the container shell"
+
+    On a workspace that has not been migrated to airfield:
+
+    ```bash
+    ./container shell
+    ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
+    ```
 
 ### 6. Rollout the policy on the car
 
-> Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s orin@orinXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with teh command: `ssh orin@orinXX mkdir -p roboracer_ws/data/experiments/`
+> Note: If you trained the policy on a different machine, you will need to copy the onnx file to the car. For example, use this `rsync` command, run on the training machine, replacing `XX` with your car's ID: `rsync -avz ~/roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s utavXX@utavXX:roboracer_ws/data/experiments/20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`. If this command errors out because mkdir fails, first ssh into the car and create the directory with the command: `ssh utavXX@utavXX mkdir -p roboracer_ws/data/experiments/`
 
-The node that will inference the policy is `ros2 run av_imitation play --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s`.
-
-We have incoporated this node into the `imitation_inference` tmuxinator config, which also launches the camera, joystick and other required nodes. To use it, run:
+The node that inferences the policy is `ros2 run av_imitation play --experiment-name <your experiment>`. It is incorporated into the `imitation_inference` plan, which also launches the recorder, the camera, joystick, vesc driver, robot description, GUI, VNC desktop, and `rviz2`. The plan reads the experiment name from the `EXPERIMENT` environment variable, so pass it on the launch line:
 
 > Note: Replace `20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s` with the name of your experiment
 
 ```bash
-cd ~/roboracer_ws/tmux/imitation_inference
-export EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
-tmuxinator
+cd ~/roboracer_ws
+EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s airfield project up imitation_inference
 ```
+
+!!! tip "Launch from your ssh shell, not from inside tmux"
+    `EXPERIMENT` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the play node may fall back to the default experiment no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell. With no `EXPERIMENT` set, the plan falls back to a default experiment name.
 
 Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the R1 button on the joystick.
 
+When you are done, tear the session down:
+
+```bash
+airfield project down
+```
+
+??? note "An alternative: roll out with tmuxinator"
+
+    The car previously launched the inference nodes from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated.
+
+    ```bash
+    cd ~/roboracer_ws/tmux/imitation_inference
+    export EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
+    tmuxinator
+    ```
+
 ### 7. Collect additional data
 
-Dataset augmentation, or DAgger, is a technique where we collect additional data by running the policy on the car and collecting the data. This can be done by running the policy on the car and collecting the data.
+DAgger collects more data by letting your policy drive and recording what you do when it makes a mistake. Launch the `imitation_inference` plan as in [step 6](#6-rollout-the-policy-on-the-car) and hold R1 to let the policy drive. Press the red circle on the joystick to start recording. When the car starts to drift off course, release R1 and hold L1 to drive it back on course yourself, then release L1 and hold R1 again to hand control back to the policy. Press the red circle again to stop recording.
 
-In order to collect this additional data, simply run the inference for your model, and turn on recording by pressing the red circle on the joystick. You will see the recording indicator on the GUI change to green. Then, if the car goes off course, use the joystick to correct the car's path and let it run in autonomous mode again. The recording tool will automatically save the data when you correct the car's path and the "override" topic will be published with a boolean positive value.
+> Note: Correct the car with L1, not by moving the sticks while holding R1. The sticks will steer the car either way, but the annotator only keeps the sections where L1 was held.
+
+When you process the bag in the annotator, the default cuts keep only the sections where L1 was held, which are your corrections. Add these bags to your dataset alongside your original demonstrations and retrain.
 
 ## Troubleshooting
 
@@ -248,12 +352,13 @@ In order to collect this additional data, simply run the inference for your mode
 If you run into a GPU out of memory error (example error shown below), try reducing the batch size.
 
 ```bash
-$ python3 src/av_imitation/av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8
+$ python3 av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1000 --batch-size 8
 Starting experiment: 20251124_235734_mlp_outdoor_v1
 Using device: cuda
-Loading dataset...
-Input Channels: 27
+Loading dataset metadata...
+...
 Output Steps: 2
+...
 NvMapMemAllocInternalTagged: 1075072515 error 12
 NvMapMemHandleAlloc: error 0
 NvMapMemAllocInternalTagged: 1075072515 error 12
@@ -265,17 +370,17 @@ NvMapMemHandleAlloc: error 0
 NvMapMemAllocInternalTagged: 1075072515 error 12
 NvMapMemHandleAlloc: error 0
 Traceback (most recent call last):
-  File "/home/orin/roboracer_ws/src/av_imitation/av_imitation/src/main.py", line 147, in <module>
+  File "/home/utavXX/workspace/src/av_imitation/av_imitation/src/main.py", line 147, in <module>
     train(args)
-  File "/home/orin/roboracer_ws/src/av_imitation/av_imitation/src/main.py", line 88, in train
+  File "/home/utavXX/workspace/src/av_imitation/av_imitation/src/main.py", line 88, in train
     optimizer.step()
-  File "/usr/local/lib/python3.10/dist-packages/torch/optim/optimizer.py", line 487, in wrapper
+  File "/usr/local/lib/python3.12/dist-packages/torch/optim/optimizer.py", line 487, in wrapper
     out = func(*args, **kwargs)
-  File "/usr/local/lib/python3.10/dist-packages/torch/optim/optimizer.py", line 90, in _use_grad
+  File "/usr/local/lib/python3.12/dist-packages/torch/optim/optimizer.py", line 90, in _use_grad
     ret = func(self, *args, **kwargs)
-  File "/usr/local/lib/python3.10/dist-packages/torch/optim/adam.py", line 216, in step
+  File "/usr/local/lib/python3.12/dist-packages/torch/optim/adam.py", line 216, in step
     has_complex = self._init_group(
-  File "/usr/local/lib/python3.10/dist-packages/torch/optim/adam.py", line 160, in _init_group
+  File "/usr/local/lib/python3.12/dist-packages/torch/optim/adam.py", line 160, in _init_group
     state["exp_avg_sq"] = torch.zeros_like(
 RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at "/opt/pytorch/pytorch/c10/cuda/CUDACachingAllocator.cpp":838, please report a bug to PyTorch.
 ```

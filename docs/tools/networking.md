@@ -37,23 +37,29 @@ Your computer's `/etc/hosts` file needs to be updated to resolve the hostnames o
 Add the following lines to your `/etc/hosts` file:
 
 ```
-10.1.0.101   orin01
-10.1.0.102   orin02
-10.1.0.103   orin03
-10.1.0.104   orin04
-10.1.0.105   orin05
-10.1.0.106   orin06
-10.1.0.107   orin07
-10.1.0.108   orin08
-10.1.0.109   orin09
-10.1.0.110   orin10
-10.1.0.111   orin11
-10.1.0.112   orin12
-10.1.0.113   orin13
-10.1.0.114   orin14
+10.1.0.101   utav01
+10.1.0.102   utav02
+10.1.0.103   utav03
+10.1.0.104   utav04
+10.1.0.105   utav05
+10.1.0.106   utav06
+10.1.0.107   utav07
+10.1.0.108   utav08
+10.1.0.109   utav09
+10.1.0.110   utav10
+10.1.0.111   utav11
+10.1.0.112   utav12
+10.1.0.113   utav13
+10.1.0.114   utav14
+10.1.0.115   utav15
+10.1.0.116   utav16
+10.1.0.117   utav17
+10.1.0.118   utav18
+10.1.0.119   utav19
+10.1.0.120   utav20
 ```
 
-This will allow you to connect to your car using its hostname (e.g., `orin03`) instead of its IP address (e.g., `10.1.0.103`). Anywhere you would use the IP address of the car, you can now use the hostname instead.
+This will allow you to connect to your car using its hostname (e.g., `utav03`) instead of its IP address (e.g., `10.1.0.103`). Anywhere you would use the IP address of the car, you can now use the hostname instead.
 
 > For more details, see the instructions in [Getting Started](../getting_started.md) to set this up.
 

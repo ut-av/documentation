@@ -8,7 +8,7 @@ Read more about each of these components in their respective documentation pages
 
 - [**Platform Assembly**](platform_assembly.md): Complete guide to assembling the RoboRacer hardware platform, including chassis setup, sensor mounting, wiring, and mechanical integration.
 
-- [**Car Bring-Up**](car_bringup.md): Step-by-step guide to flashing the Orin, checking out the workspace, and preparing a new car for its first run.
+- [**Car Bring-Up**](car_bringup.md): Flashing the Orin, then running the setup script that prepares a new car for its first run.
 
 - [**NVIDIA Jetson Orin Nano**](orin_nano.md): The main compute platform responsible for running ROS 2, processing sensor data, and executing autonomy stacks, with setup and maintenance notes.
 
@@ -18,6 +18,8 @@ Read more about each of these components in their respective documentation pages
 
 - [**Hokuyo LiDAR**](hokuyo_lidar.md): Details on the UST-10LX 270-degree single-line laser scanner, including wiring, configuration, and usage for mapping and localization.
 
+- [**RPLIDAR C1**](rplidar_c1.md): The USB lidar some cars use instead of the Hokuyo, and how to make its scan face forward.
+
 - [**Joystick**](joystick.md): Instructions for pairing and configuring the PS4 joystick for teleoperation, testing, and manual control.
 
 - [**MPU6050 IMU**](mpu6050_imu.md): Overview of the 6-axis accelerometer and gyroscope, including mounting, calibration, and interpreting orientation data.
@@ -25,3 +27,5 @@ Read more about each of these components in their respective documentation pages
 - [**Raspberry Pi Camera**](pi_camera.md): Configuration steps and best practices for the Sony IMX219 module used for vision-based perception.
 
 - [**VESC Motor Driver**](vesc_motor_driver.md): Guide to configuring the motor controller for precise throttle and steering actuation.
+
+- [**Intel RealSense (optional)**](realsense.md): Scripts for adding a RealSense depth camera.

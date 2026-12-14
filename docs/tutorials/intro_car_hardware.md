@@ -1,12 +1,12 @@
 # Intro to Car Hardware and Sensor Bring-Up
 
 ## Overview
-Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, teleoperate the car, and visualize the camera, lidar, and robot state in Foxglove Studio.
+Get your autonomous racecar powered on, connected to the network, and streaming sensor data. By the end you will recognize each onboard component, teleoperate the car, and visualize the camera, lidar, and robot state in RViz.
 
 ## Prerequisites
 - Install WireGuard on your computer by following the [WireGuard setup guide](../tools/wireguard.md)
 - Set up your SSH keys for accessing the car by following the [SSH key setup guide](../tools/ssh.md)
-- Install the Foxglove visualization tool on your computer by following the [Foxglove installation guide](../tools/foxglove.md)
+- Install the TurboVNC viewer on your computer by following the [VNC guide](../tools/vnc.md#install-the-viewer)
 - The car powered off, with a charged battery
 
 ## Learning Objectives
@@ -14,7 +14,7 @@ Get your autonomous racecar powered on, connected to the network, and streaming 
 - Establish an [ssh](../tools/ssh.md) connection over [WireGuard](../tools/wireguard.md) to the car
 - Identify major compute, sensing, and actuation subsystems
 - Teleoperate the car
-- Stream camera, lidar, and robot TF data into Foxglove Studio
+- View camera, lidar, and robot TF data in RViz
 
 ## Tutorial
 
@@ -114,24 +114,45 @@ On your laptop, ensure [WireGuard](../tools/wireguard.md) is installed and confi
 2. Plug in the battery connector to the power distribution board.
 3. Turn on the master power and wait for the onboard computer (Jetson Orin) to boot.
 
-### 6. Use the Container Shell to build your Workspace
+### 6. Build your Workspace
 
-1. ssh into your car using the command `ssh orin07` (replace `07` with your car number if different).
+The car builds and launches its software with airfield, which wraps each ROS2 package in its own container image. You build the workspace once, and every package container then shares those compiled binaries.
+
+> Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout and you should follow the container shell instructions below instead. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
+
+1. ssh into your car using the command `ssh utav07` (replace `07` with your car number if different).
 > Read the [SSH guide](../tools/ssh.md) if you are unfamiliar with SSH.
 2. Change directory into the `roboracer_ws` folder:
    ```bash
    cd ~/roboracer_ws
    ```
-3. Start the container shell:
+3. Build the workspace:
    ```bash
-   ./container shell
+   scripts/build
    ```
-> If you have questions about the container, read more in the guide on [Containers](../tools/containers.md).
-4. Inside the container, build the workspace:
-   ```bash-container
-   make
-   ```
-> Note that `make` runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
+> Note that `scripts/build` compiles each package serially into the shared workspace at `.airfield/workspace/install`. Building one package at a time keeps memory usage low enough for the Orin, which has 8 GB of RAM shared between the CPU and GPU. The first build takes a while; afterwards you only need to rebuild when the source code changes.
+
+You only run this once. There is no container shell to enter first, and no need to build again before every launch.
+
+??? note "An alternative: build with the container shell"
+
+    The car previously used a `./container` script and a Makefile. This flow still works if airfield is unavailable or the build above fails.
+
+    1. ssh into your car using the command `ssh utav07` (replace `07` with your car number if different).
+    2. Change directory into the `roboracer_ws` folder:
+       ```bash
+       cd ~/roboracer_ws
+       ```
+    3. Start the container shell:
+       ```bash
+       ./container shell
+       ```
+    > If you have questions about the container, read more in the guide on [Containers](../tools/containers.md).
+    4. Inside the container, build the workspace:
+       ```bash-container
+       make
+       ```
+    > Note that `make` runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
 
 
 ### 7. Run the Teleoperation Node via SSH
@@ -140,23 +161,20 @@ Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
 > These instructions show example commands for car `07`. Adjust your commands accordingly if you are working with a different car.
 
-1. SSH into the car by running the following command in your terminal (`ssh orin@10.1.0.107` or if you've configured your ssh and hosts file `ssh orin07`).
-2. Enter the container shell:
+Airfield groups the nodes needed for a task into a *plan*, and launches that plan as a tmux session with one pane per node. Teleoperation is the `teleop` plan.
+
+1. SSH into the car by running the following command in your terminal (`ssh utav07@10.1.0.107` or if you've configured your ssh and hosts file `ssh utav07`).
+2. Change directory into the `roboracer_ws` folder:
    ```bash
    cd ~/roboracer_ws
-   ./container shell
    ```
-3. Change directory into teleop tmux configuration folder:
+3. Launch the teleop plan:
    ```bash
-   cd ~/roboracer_ws/tmux/teleop/
+   airfield project up teleop
    ```
-4. Start the teleop tmux session:
-   ```bash
-   tmuxinator
-   ```
-5. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
+4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
 
-    > This will open a tmux session with multiple panes. One pane will open for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yml`.
+    > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, the GUI, the VNC desktop, and RViz. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
 
     ![Teleop tmux session](../img/tmuxinator_teleop.png)
 
@@ -170,32 +188,69 @@ Read the [tmux guide](../tools/tmux.md) if you are unfamiliar with tmux.
 
     To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
 
+5. When you are done driving, tear the session down cleanly:
+   ```bash
+   airfield project down
+   ```
+
+> Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background.
+
 > Note that you can also manage the teleop tmux session directly on the car by using the [touchscreen GUI](../tools/gui.md).
 
-### 8. Stream Sensors into Foxglove
-1. The tmuxinator configuration you launched in the previous step should already started foxglove bridge. You'll need this node running to stream data to foxglove:
-   ```bash
-   ros2 launch foxglove_bridge foxglove_bridge_launch.xml
-   ```
-2. Open Foxglove Studio on your laptop and connect to `ws://orin07:8765`. (substitute `07` for your car's id, if different)
-    - Open Foxglove Studio on your computer.
-    - Create a new websocket connection
-    - Enter the websocket url using the hostname (e.g. `orin07`) or wireguard ip address of your car (e.g., `10.1.0.107`).
-    ![Foxglove Connection](../img/foxglove_connection.png)
-3. View the topics being published by the car.
+??? note "An alternative: launch teleop with tmuxinator"
 
-    ![Foxglove Topics](../img/foxglove_topics.png)
+    The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable or the plan above fails to launch.
+
+    1. SSH into the car by running the following command in your terminal (`ssh utav07@10.1.0.107` or if you've configured your ssh and hosts file `ssh utav07`).
+    2. Enter the container shell:
+       ```bash
+       cd ~/roboracer_ws
+       ./container shell
+       ```
+    3. Change directory into teleop tmux configuration folder:
+       ```bash
+       cd ~/roboracer_ws/tmux/teleop/
+       ```
+    4. Start the teleop tmux session:
+       ```bash
+       tmuxinator
+       ```
+    5. Press the `PS` button on the PlayStation controller to connect your controller to the car, as described above.
+
+    > This opens a tmux session with one pane for each command in the configuration file `~/roboracer_ws/tmux/teleop/.tmuxinator.yaml`.
+
+### 8. View the Sensors in RViz
+
+The `teleop` plan you launched in the previous step also starts a remote desktop on the car, with [RViz](../tools/vnc.md) open on it. RViz is the standard ROS tool for looking at sensor data. You open the desktop from your laptop with the TurboVNC viewer, so leave the plan running.
+
+1. Make sure your WireGuard tunnel is on.
+2. Open the TurboVNC viewer on your laptop and connect to `10.1.0.107:5909` (substitute `07` for your car's id, if different). There is no password.
+
+    ![TurboVNC Client](../img/turbo_vnc.png)
+
+3. You'll see RViz, already set up for this plan. In the middle is a model of your car with its coordinate frames, the red dots around it are the lidar's laser scan, and the camera image is in the panel on the left.
+
+    ![RViz showing the car, the lidar, the camera, and the TF frames](../img/rviz_sensors.png)
+
+    > If the desktop is there but RViz isn't, give it up to a minute after the plan starts. If it still doesn't appear, see [VNC troubleshooting](../tools/vnc.md#troubleshooting).
 
 !!! success "Lab Notebook"
-    Include screenshots of the Foxglove Studio panels showing camera and lidar in your lab notebook with the title "Sensor Streams in Foxglove".
+    Include screenshots of RViz showing the camera and lidar in your lab notebook with the title "Sensor Streams in RViz".
 
 ### 9. Validate Sensor Health
 
-You can also check the publishing rate of the lidar and camera in the shell.
+You can also check the publishing rate of the lidar and camera in the shell. `ros2` is installed in the package containers, not on the car itself, so first open a shell in one. Use the empty first pane of the `teleop` session, or a second ssh session, and leave the plan running:
 
-- Check the lidar is publishing at the expected rate (~40 Hz), in your container shell:
+```bash
+cd ~/roboracer_ws
+airfield package shell ut_automata
+```
+
+The shell already has the workspace loaded, and it shares the car's network, so it sees the topics the plan's nodes publish. Type `exit` to leave it.
+
+- Check the lidar is publishing at the expected rate (~40 Hz):
     ```bash
-    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /scan
+    $ ros2 topic hz /scan
     average rate: 39.971
             min: 0.017s max: 0.034s std dev: 0.00190s window: 41
     average rate: 39.956
@@ -204,9 +259,9 @@ You can also check the publishing rate of the lidar and camera in the shell.
             min: 0.017s max: 0.034s std dev: 0.00114s window: 121
     ```
 
-- Check the camera is publishing images at the expected rate (~30 Hz), in your container shell:
+- Check the camera is publishing images at the expected rate (~30 Hz):
     ```bash
-    [docker]:orin@orin06:~/roboracer_ws$ ros2 topic hz /camera_0/image_raw
+    $ ros2 topic hz /camera_0/image_raw
     average rate: 29.969
             min: 0.031s max: 0.036s std dev: 0.00116s window: 31
     average rate: 29.784
@@ -215,12 +270,12 @@ You can also check the publishing rate of the lidar and camera in the shell.
             min: 0.027s max: 0.046s std dev: 0.00214s window: 92
     ```
 
-- Inspect TF tree. In foxglove, click on the "3D" view, then select the "Transforms" tab on the left panel. Confirm that the `camera_frame` and `laser` frames are connected.
+- Inspect the TF tree. In RViz's **Displays** panel, under **TF**, open **Tree** and click the arrows to unfold it. Confirm that `camera_frame` and `laser` are both connected to `base_link` (`laser` through `hokuyo`).
 
-![TF Tree camera_frame to laser](../img/tf_tree_camera_laser.png)
+![The TF tree in RViz: camera_frame and laser under base_link](../img/rviz_tf_tree.png)
 
 !!! success "Lab Notebook"
-    Include screenshots of the Foxglove Studio panels showing camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in Foxglove".
+    Include screenshots of RViz showing the camera, lidar, and TF tree in your lab notebook with the title "Sensor Streams in RViz".
 
 ### 10. Safe Shutdown
 

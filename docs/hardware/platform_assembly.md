@@ -26,9 +26,6 @@ TODO: Download links for plate, lidar top, lidar bottom, usb hub clamps, pi came
 - **High-current connectors** (TRX, bullet connectors) can arc if shorted. Double-check polarity before making any power connections.
 ---
 
-## Power Board
-![PowerBoard](../img/power_schematic.png)
-![PCB](../img/pcb.jpeg)
 ## [Flashing VESC & Flashing Orin](car_bringup.md)
 
 ---

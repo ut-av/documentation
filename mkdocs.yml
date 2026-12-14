@@ -1,6 +1,8 @@
 site_name: Autonomous Driving - An Introduction to Robotics
 site_description: A comprehensive guide to the fundamentals of autonomous driving and robotics.
 site_author: Nathan Tsoi
+repo_url: https://github.com/ut-av/documentation
+repo_name: ut-av/documentation
 copyright: Copyright &copy; 2025 Nathan Tsoi
 extra:
   generator: false
@@ -25,13 +27,16 @@ markdown_extensions:
 theme:
   name: material
   palette:
-    primary: teal
-    accent: deep_orange
+    scheme: default
+    primary: custom
+    accent: custom
   font:
-    text: Roboto
-    code: Roboto Mono
+    text: Source Serif 4
+    code: IBM Plex Mono
   features:
     - navigation.footer
+extra_css:
+  - stylesheets/extra.css
 nav:
   - Home: index.md
   - Getting Started: getting_started.md
@@ -51,17 +56,19 @@ nav:
     - HDMI Display: hardware/hdmi_display.md
     - Power System: hardware/power_system.md
     - Hokuyo LiDAR: hardware/hokuyo_lidar.md
+    - RPLIDAR C1: hardware/rplidar_c1.md
     - Joystick: hardware/joystick.md
     - MPU6050 IMU: hardware/mpu6050_imu.md
     - Raspberry Pi Camera: hardware/pi_camera.md
     - VESC Motor Driver: hardware/vesc_motor_driver.md
+    - Intel RealSense (optional): hardware/realsense.md
     - Troubleshooting: hardware/troubleshooting.md
   - Tools:
     - Overview: tools/index.md
+    - Airfield: tools/airfield.md
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
     - Docker: tools/docker.md
-    - Foxglove Studio: tools/foxglove.md
     - GUI: tools/gui.md
     - Networking Basics: tools/networking.md
     - Platform Code: tools/ros_workspace.md
@@ -71,7 +78,7 @@ nav:
     - tmux: tools/tmux.md
     - Git: tools/git.md
     - Vim: tools/vim.md
-    - VNC: tools/vnc.md
+    - VNC and RViz: tools/vnc.md
     - VSCode: tools/vscode.md
     - WireGuard VPN Setup: tools/wireguard.md
     - RoboStack: tools/robostack.md

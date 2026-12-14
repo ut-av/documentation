@@ -42,3 +42,13 @@ After you connect, you should see data flowing in both directions in the tunnel 
 ![WireGuard Connection](../img/wireguard_connected.png)
 
 You can now access your car using its WireGuard IP address.
+
+## The cars' own VPN connection
+
+Each car connects to the same VPN with its own key pair. The [setup script](../hardware/car_bringup.md) sets that up, and a new car has to be [registered on robofleet](../hardware/car_bringup.md#register-the-car-on-robofleet) before you can reach it at its VPN address.
+
+## Troubleshooting
+
+### Can't reach the car with the UT VPN also on
+
+UT's Cisco VPN client can take over the routes WireGuard needs, so a car stops answering while both are connected. Turn the Cisco VPN off while you use WireGuard.

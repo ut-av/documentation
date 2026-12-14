@@ -16,12 +16,12 @@ Once you've configured [ssh](../tools/ssh.md), follow these steps to set up VSCo
 3. **Connect to the Car**:
     - Press `F1` to open the Command Palette.
     - Type `Remote-SSH: Connect to Host...` and select it.
-    - Enter the SSH connection string for your car (e.g., `orin12`).
+    - Enter the SSH connection string for your car (e.g., `utav12`).
     - VSCode will open a new window connected to the car.
 
 4. **Open the ROS 2 Workspace**:
     - When the remote window opens, the command palette will prompt you to open a folder.
-    - Navigate to and select your ROS 2 workspace directory (e.g., `/home/orin/roboracer_ws`).
+    - Navigate to and select your ROS 2 workspace directory (e.g., `/home/utav12/roboracer_ws`).
 
 5. **Code**
     - You can now edit files, run terminal commands, and debug code directly on the car.

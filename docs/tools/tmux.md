@@ -90,7 +90,6 @@ windows:
         - ros2 run ut_automata vesc_driver
         - ros2 run ut_automata joystick
         - ros2 launch roboracer_description description.launch.py
-        - ros2 launch foxglove_bridge foxglove_bridge_launch.xml
         - ros2 run ut_automata gui
 ```
 
