@@ -109,7 +109,7 @@ Solder the two remaining power wires on the opposite side of the VESC to female 
 
 ### Step 3: Install JST Connector
 
-TODO: Solder a JST-SM 3-pin connector onto the remaining cables from the VESC.
+Crimp a JST-SM 3-pin connector onto the remaining three servo cables from the VESC. Then crimp the mating JST-SM 3-pin connector onto the steering servo cable, matching the signal, power (+) and ground (-) wires so they line up when the two connectors are plugged together.
 
 ### Step 4: Prepare the Motor Controller Case
 
