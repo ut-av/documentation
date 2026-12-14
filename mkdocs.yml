@@ -48,6 +48,7 @@ nav:
     - Navigation: tutorials/navigation.md
     - Imitation Learning: tutorials/imitation_learning.md
     - Reinforcement Learning: tutorials/reinforcement_learning.md
+    - Foundation Models (Cosmos 3): tutorials/foundation_models_cosmos.md
   - Hardware:
     - Overview: hardware/index.md
     - Platform Assembly: hardware/platform_assembly.md
@@ -65,9 +66,11 @@ nav:
     - Troubleshooting: hardware/troubleshooting.md
   - Tools:
     - Overview: tools/index.md
+    - AI Coding Agents: tools/ai_agents.md
     - Airfield: tools/airfield.md
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
+    - Debugging Runbook: tools/debugging.md
     - Docker: tools/docker.md
     - GUI: tools/gui.md
     - Networking Basics: tools/networking.md

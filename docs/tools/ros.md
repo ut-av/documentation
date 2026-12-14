@@ -2,39 +2,31 @@
 
 The Robot Operating System (ROS) is a flexible framework for writing robot software. It is a collection of tools, libraries, and conventions that aim to simplify the task of creating complex and robust robot behavior across a wide variety of robotic platforms.
 
-> Note: "The robot operating system" is actually not an operating system the the traditional sense, but rather a middleware that runs on top of an the Ubuntu operating system. Each version of ROS depends on a specific version of Ubuntu. In this course, we will use the version of ROS2 named [Humble Hawksbill](https://docs.ros.org/en/foxy/Releases/Release-Humble-Hawksbill.html) (aka "Humble") which runs on Ubuntu 22.04.
+> Note: "The robot operating system" is actually not an operating system in the traditional sense, but rather middleware that runs on top of Ubuntu Linux. Each version of ROS depends on a specific version of Ubuntu. In this course, we use **ROS 2 [Jazzy Jalisco](https://docs.ros.org/en/jazzy/index.html)** (running on Ubuntu 24.04 / JetPack 7.2.1), orchestrated inside per-package containers with [Airfield](airfield.md).
 
-## Install ROS 2
+## Install ROS 2 (via Airfield)
 
-The recommended way to install ROS2 is to use the [roboracer_ws](#install-ros-2) repository, which has tools for building and running a ROS2 workspace inside a Docker container.
+The recommended way to develop and run ROS 2 is to use the [roboracer_ws](ros_workspace.md) repository with [Airfield](airfield.md), which handles all dependencies and builds per-package Docker containers automatically.
 
-> Note: If you are using a Windows machine, first install [Docker and WSL2](docker.md). Then, run the following commands inside the WSL2 terminal:
+> Note: On Windows laptops, install [Docker and WSL2](docker.md) if running containers locally. Most heavy training and simulation runs on your assigned UTCS GPU lab machine over SSH.
 
 Learn more about checking out and keeping the [ROS Workspace](ros_workspace.md) up to date.
 
 ```bash
-# navigate to the home directory
+# clone the roboracer_ws repository into ~/roboracer_ws
 cd ~
-
-# clone the roboracer_ws repository
 git clone https://github.com/ut-av/roboracer_ws.git
 
-# navigate to the roboracer_ws directory
+# checkout all subpackages listed in airfield.yaml
 cd roboracer_ws
+airfield subpackages checkout
+git -C packages/ut_automata submodule update --init --recursive
 
-# checkout the workspace src code
-./scripts/checkout.sh
+# build all navstack packages and container images
+scripts/build
 
-# build the docker image
-# NOTE! This will take a long time the first time you run it
-# However, you only need to build the container once
-./container build
-
-# enter the container
-./container shell
-
-# build the ros 2 workspace
-make
+# open an interactive ROS 2 shell inside a package container
+airfield package shell ut_automata
 ```
 
 ### ROS2 Concepts
@@ -77,7 +69,7 @@ If you're not familiar with ROS2, it is highly recommended that you complete the
 
 ## Alternative ROS 2 Installation Methods
 
-There are many ways to install ROS2 on your computer. The recommended way is to use the [roboracer_ws](#install-ros-2) repository via Docker. Using a Docker container ensures that all of the necessary dependencies are installed and that the environment is consistent across different machines.
+There are many ways to install ROS2 on your computer. The recommended way is to use the [roboracer_ws](#install-ros-2-via-airfield) repository via Docker/Airfield. Using containers ensures that all of the necessary dependencies are installed and that the environment is consistent across different machines.
 
 If you know what you're doing, here are some other options:
 
@@ -85,7 +77,7 @@ If you know what you're doing, here are some other options:
 - [Install ROS 2 on MacOS](#install-ros-2-on-macos)
 - [Install ROS 2 on Windows](#install-ros-2-on-windows)
 
-We are using the version of ROS 2 named [Humble Hawksbill](https://docs.ros.org/en/humble/index.html). This version of ROS2 only officially supports installation on Ubuntu 22.04 (Jammy Jellyfish). However, it is possible to install ROS2 on other operating systems (Windows and MacOS) using Docker containers, virtual machines, or the `pixi` package manager and the [robostack](https://robostack.github.io/) project.
+We are using **ROS 2 [Jazzy Jalisco](https://docs.ros.org/en/jazzy/index.html)**, which officially targets Ubuntu 24.04 (Noble Numbat). Using [Airfield](airfield.md) containers avoids host-OS conflicts across macOS, Windows, UTCS Linux workstations, and the Jetson Orin Nano.
 
 ## Install ROS 2 on Ubuntu 22.04
 
@@ -122,7 +114,7 @@ source /opt/ros/humble/setup.bash
 
 ## Install ROS 2 on MacOS
 
-Using [docker](#install-ros-2) is the recommended way to install ROS2 on MacOS. However, you can also install ROS2 on MacOS using a virtual machine.
+Using [docker](#install-ros-2-via-airfield) is the recommended way to install ROS2 on MacOS. However, you can also install ROS2 on MacOS using a virtual machine.
 
 ### ROS2 on MacOS using a Virtual Machine
 
@@ -130,6 +122,6 @@ Install the free [VMWare Fusion](https://www.vmware.com/products/desktop-hypervi
 
 ## Install ROS 2 on Windows
 
-Using [docker](#install-ros-2) is the recommended way to install ROS2 on Windows. However, you can also install ROS2 on Windows using WSL2 (Windows Subsystem for Linux). Follow the official ROS 2 Humble installation instructions for Windows using WSL2: [Install ROS2 on Windows](https://docs.ros.org/en/humble/Tutorials/Advanced/Simulators/Webots/Installation-Windows.html#install-wsl2).
+Using [docker](#install-ros-2-via-airfield) is the recommended way to install ROS2 on Windows. However, you can also install ROS2 on Windows using WSL2 (Windows Subsystem for Linux). Follow the official ROS 2 Jazzy installation instructions for Windows using WSL2: [Install ROS2 on Windows](https://docs.ros.org/en/jazzy/How-To-Guides/Installing-on-Windows.html).
 
 Be sure to use the [Ubuntu 22.04 distribution for WSL2](https://apps.microsoft.com/detail/9pn20msr04dw?hl=en-US&gl=US), as that is the only version that ROS2 Humble supports.

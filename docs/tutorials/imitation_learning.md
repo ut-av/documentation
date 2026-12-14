@@ -1,4 +1,7 @@
-# Imitation Learning Policy
+# Tutorial 5: Imitation Learning Policy (Behavior Cloning & GPU Training)
+
+- **Sense–Plan–Act Classification:** `Slot: Sense → Act` | `Span: 3 (End-to-End)` | `Regime: Behavior Cloning (+ Extra Credit EC1: DAgger)`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 5`** tab.
 
 Imitation learning is a type of machine learning where a model is trained to imitate the behavior of an expert. In this case, the expert is the driver of the car. The model is trained to imitate the behavior of the driver by learning from the dataset collected from manual driving.
 
@@ -58,6 +61,9 @@ When you are done recording, tear the session down:
 airfield project down
 ```
 
+!!! success "Lab Notebook — Data Collection Protocol"
+    Document where and how you recorded your demonstrations (track geometry, lighting, total duration, number of bags), and explain what **causal observation–action separation** means when training from camera images.
+
 > Always shut down with `airfield project down` rather than closing the tmux session, so the containers stop with it and the camera, lidar, and VESC serial port are released. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
 
 ??? note "An alternative: record with tmuxinator"
@@ -85,30 +91,29 @@ Our data was recorded as rosbag files. We will use the AV Imitation Annotator to
 
 While the commands here can be run on the car, it is much better to copy the data to a more powerful machine and run the data processing there.
 
-In order to get the data from the car onto your computer, use the `rsync` command.
-
-For example, on your development machine (not the car), run:
+In order to get the data from the car onto your assigned **UTCS GPU lab machine** (the primary training host—do **not** train large CNNs on the car unless using the fallback below), use `rsync` into `/var/local/$USER/data/` so you do not exceed your UTCS `$HOME` disk quota:
 
 ```bash
-rsync -avP utavXX@utavXX:roboracer_ws/data/rosbags/ ~/roboracer_ws/data/rosbags/
+# Run on your assigned UTCS lab machine (NOT the car)
+mkdir -p /var/local/$USER/data/rosbags
+ln -sfn /var/local/$USER/data ~/roboracer_ws/data
+rsync -avP utavXX@utavXX:roboracer_ws/data/rosbags/ /var/local/$USER/data/rosbags/
 ```
 
-> Note that the `utavXX` hostname will only work on machines that have been properly configured and are connected to the VPN. Alternatively, use the WiFi IP address of the car instead of this hostname, found on the car's display or by running `ip a` on the car.
+> Note that the `utavXX` hostname works whenever WireGuard is connected. Also verify `~/roboracer_ws/.air` mounts `/var/local/$USER/data` (or `~/roboracer_ws/data`) so the container sees your bags.
 
-Once you've copied the data from your car to your development machine using the `rsync` command, start the AV Imitation Annotator webapp on your development machine. This tool will allow you to process the rosbag files, extract the relevant data and create a dataset suitable for training a policy.
+Once you've copied the data from your car to your lab machine, pull the latest `roboracer_ws` (which includes the `dependencies/x86_64/torch.yaml` CUDA PyTorch recipe) and start the AV Imitation Annotator webapp.
 
-The webapp runs in a container that only sees `~/roboracer_ws/data` if your development machine's `.air` file shares that folder in. The setup script writes `.air` on a car, but on any other machine you create it yourself: see [The `.air` file](../tools/airfield.md#the-air-file), and keep its `~/roboracer_ws/data` line. Without it the Bags tab is empty.
+The webapp runs in a container that only sees `~/roboracer_ws/data` if your lab machine's `.air` file shares that folder in. See [The `.air` file](../tools/airfield.md#the-air-file), and keep its `~/roboracer_ws/data` line (plus `/var/local/$USER/data` if symlinked). Without it the Bags tab is empty.
 
-!!! tip "On a lab machine or laptop, override the base image"
-    The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2.1`), and `av_imitation` inherits it. That image only exists on the cars, so on any other machine the build fails when it can't find it. Add a base image line to `~/roboracer_ws/packages/av_imitation/airfield.yaml`:
+!!! tip "On a UTCS lab machine, override the base image"
+    The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2.1`), and `av_imitation` inherits it. That image only exists on the cars, so on an `x86_64` lab machine add a base image line to `~/roboracer_ws/packages/av_imitation/airfield.yaml`:
 
     ```yaml
     base_image: osrf/ros:jazzy-desktop
     ```
 
-    This file belongs to the course's `av_imitation` repository, so don't commit the change, and don't copy it to the car. Undo it with `git -C ~/roboracer_ws/packages/av_imitation checkout airfield.yaml`.
-
-    The GPU torch recipe in `roboracer_ws/dependencies/arm64/` is for the Orin only. On an x86 machine airfield uses the shared CPU-only torch, so the webapp works but training runs on the CPU.
+    This file belongs to the course's `av_imitation` repository, so don't commit the change, and don't copy it to the car. Undo it with `git -C ~/roboracer_ws/packages/av_imitation checkout airfield.yaml`. With `dependencies/x86_64/torch.yaml` present in `roboracer_ws`, `airfield package build av_imitation` installs CUDA-capable PyTorch on your lab machine's GPU.
 
 On your development machine, start the webapp through airfield:
 
@@ -155,86 +160,25 @@ The webapp has 5 tabs: Bags, Dataset, Visualize, Analysis, and Inference. Data p
 
 >Note: Step 2 in the image above, the training command, uses `--batch-size 32`, which needs more memory than the Jetson Orin Nano has. Run that command as shown only on the lab computer. To train on the car, use the smaller batch sizes in the next section.
 
-### 3. Neural Network Training
+### 3. Neural Network Training (Primary Workflow: Assigned UTCS GPU Lab Machine)
 
-> Note: Neural network training can take some time. Instead of trying to train the network with a single battery, plug in your Jetson Orin into the wall via a power adapter so it can stay on while training.
-
-Training runs inside the `av_imitation` container. Open a shell in it:
+Run training on your assigned **UTCS GPU lab machine** (which has fast GPU memory and avoids straining the car's 8 GB Orin Nano). Open a shell in `av_imitation`:
 
 ```bash
 cd ~/roboracer_ws
 airfield package shell av_imitation
 ```
 
-The shell starts in the package's source directory, so the training script is at `av_imitation/src/main.py`. First train the policy for 1 epoch with a batch size of 4, to test if the training process works:
-
-> Note: Replace `outdoor_v1` with your dataset name. If `--model mlp` does not work try `--model cnn`
+Verify CUDA is active (`python3 -c "import torch; print(torch.cuda.is_available())"` prints `True`), then test a 1-epoch smoke run:
 
 ```bash
-python3 av_imitation/src/main.py --model mlp --dataset outdoor_v1 --epochs 1 --batch-size 4
-Starting experiment: 20251124_145208_mlp_outdoor_v1
-Using device: cuda
-Loading dataset metadata...
-...
-Output Steps: 2
-...
-Epoch [1/1] Train Loss: 0.0120 Val Loss: 0.0182
-Saved best model to /home/utavXX/roboracer_ws/data/experiments/20251124_145208_mlp_outdoor_v1/models/best_model.pth
-Training finished.
+python3 av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1 --batch-size 32
 ```
 
-> `Using device: cuda` confirms the GPU torch build from the prerequisites is in use. If it says `cpu`, the image has the CPU-only torch from airfield's shared recipe book instead of the project's GPU recipe, `roboracer_ws/dependencies/arm64/torch.yaml`, which takes priority over the shared one. Pull the latest `roboracer_ws` and `av_imitation`, then rebuild with `airfield package build av_imitation`. Run `airfield status` in `packages/av_imitation` to see which recipe each dependency comes from; see the [Airfield](../tools/airfield.md#dependencies) dependencies section for how recipes are found.
+Now launch your full training run in a 2-pane `tmux` session on your lab machine (`main.py --model cnn --batch-size 32 --epochs 1000` in pane 1, `tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0` in pane 2, and optionally `nvidia-smi` to monitor GPU utilization).
 
-Once the test training run successfully completes, you can train the policy for a longer duration by setting the `--epochs` flag to a higher value and the `--batch-size` flag to a higher value.
-
-You'll want to pick a number of epochs greater than you will reach before early stopping. Set the `--batch-size` to a value that will allow the policy training to fit on your GPU, utilizing as much memory as possible, but not exceeding the available memory.
-
-For example, to train the model:
-
-> Note: Training will use almost all the memory available on the Orin, so be sure to close any unnecessary processes. Use `htop` to check what is running and `kill [pid]` to stop any unnecessary processes. You can also reduce the batch size to fit on your GPU, however, this will slow down training and possibly reduce the performance of your model.
-
-- Start a new tmux session outside of any container
-
-- Split the window into 2 vertical panes
-
-- In the left pane, open a container shell and run the training:
-
-> Note: Again, replace `outdoor_v1` with your dataset name.
-
-```bash
-airfield package shell av_imitation
-python3 av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1000 --batch-size 4
-```
-
-- Split the right pane and in the top window run `jtop` (on the host, not inside a container):
-
-```bash
-jtop
-```
-
-- In the bottom window open another container shell and start tensorboard:
-
-```bash
-airfield package shell av_imitation
-tensorboard --logdir ~/roboracer_ws/data/experiments --port 6006 --host 0.0.0.0
-```
-
-> Note: The `tensorboard` command will allow you to monitor the training process by viewing the training and validation loss curves. You can view the curves by opening a web browser and going to the IP address of the training machine at port 6006. It is possible that someone else is using port 6006 if you are on a shared machine, in which case you can change the port number in the command above and use that port number to view the curves in the browser.
-
-Your terminal will look something like this:
-
-![imitation_tmux](../img/imitation_tmux.png)
-
-??? note "An alternative: train with the container shell"
-
-    On a workspace that has not been migrated to airfield, open the container shell and run the training script from the workspace root, where the package lives under `src/`:
-
-    ```bash
-    ./container shell
-    python3 src/av_imitation/av_imitation/src/main.py --model cnn --dataset outdoor_v1 --epochs 1000 --batch-size 4
-    ```
-
-    Start `tensorboard` the same way, from a second container shell.
+??? note "Fallback: training directly on the car (smaller batch size)"
+    If you must train on the car's Jetson Orin Nano, plug the car into wall power, close unused processes (`jtop`), and reduce `--batch-size` to `4` (using `batch-size 32` on the Orin will trigger CUDA OOM).
 
 Monitor the training process by watching the tensorboard logs and the output of the training script in the terminal. When training is complete, you'll see a message like this:
 
@@ -270,7 +214,12 @@ The following screenshot shows three different model architectures trained on th
 
 ![imitation_tensorboard.png](../img/imitation_tensorboard.png)
 
-Ideally, the curves should show the training loss continuing to decrease while the validation loss increases.
+Ideally, the curves should show the training loss continuing to decrease while the validation loss plateaus or begins increasing.
+
+!!! success "Lab Notebook — Training, Early Stopping & Validation Inference"
+    1. Record your training machine hostname, exact `main.py` command, dataset sample count, and the **epoch** at which early stopping selected `best_model.pth`.
+    2. Include a screenshot of your TensorBoard training and validation loss curves and explain how fast early stopping prevents overfitting.
+    3. Include a screenshot from the Inference tab showing offline validation predictions (`Run Inference`) and confirm `"ONNX Available"`.
 
 We are using [fast early stopping](https://page.mi.fu-berlin.de/prechelt/Biblio/stop_tricks1997.pdf) to prevent overfitting. So, even though you've set the number of epochs to a high value, the training will automatically stop when the validation loss stops decreasing and we'll use the model weights with the lowest validation loss.
 
@@ -319,13 +268,19 @@ EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s airfield projec
 !!! tip "Launch from your ssh shell, not from inside tmux"
     `EXPERIMENT` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the play node may fall back to the default experiment no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell. With no `EXPERIMENT` set, the plan falls back to a default experiment name.
 
-Then, wait for the camera to load, connect the joystick and then to let the car run in autonomous mode, hold the R1 button on the joystick.
+Then, wait for the camera to load, connect the joystick, and perform an **Understand-Before-It-Acts** check: with `R1` released, point the car toward a turn vs. straight hallway and watch `ut_automata gui` to confirm predicted steering curvature responds sensibly. Then hold `R1` to let the car drive autonomously.
 
 When you are done, tear the session down:
 
 ```bash
 airfield project down
 ```
+
+!!! success "Lab Notebook — Live Rollout & Failure Diagnosis (Tier 2)"
+    1. Include a video of your Behavior Cloning ONNX rollout on the car.
+    2. **Analytical Diagnosis:** Where did your BC policy drift or fail, and why do small per-step prediction errors compound under distribution shift ($O(\epsilon T^2)$)?
+
+    **Researcher's Challenge (Optional):** Compare two models trained with different history lengths (`h-0s` single-frame vs. `h-1s` temporal window) or sampling rates (`5 Hz` vs. `15 Hz`) on the same track and report which generalized better.
 
 ??? note "An alternative: roll out with tmuxinator"
 
@@ -337,13 +292,18 @@ airfield project down
     tmuxinator
     ```
 
-### 7. Collect additional data
+### 7. Extra Credit EC1 (`+2.0 pts`): Closed-Loop Improvement with DAgger
 
-DAgger collects more data by letting your policy drive and recording what you do when it makes a mistake. Launch the `imitation_inference` plan as in [step 6](#6-rollout-the-policy-on-the-car) and hold R1 to let the policy drive. Press the red circle on the joystick to start recording. When the car starts to drift off course, release R1 and hold L1 to drive it back on course yourself, then release L1 and hold R1 again to hand control back to the policy. Press the red circle again to stop recording.
+DAgger (Dataset Aggregation; Ross, Gordon, and Bagnell 2011) collects corrective human demonstrations on the exact states visited by your learned policy. Launch `imitation_inference`, hold `R1` to let the policy drive, press the red circle on your joystick to record, and whenever the car begins drifting off-course, **release `R1` and hold `L1`** to steer it back cleanly onto the track before handing control back to `R1`.
 
-> Note: Correct the car with L1, not by moving the sticks while holding R1. The sticks will steer the car either way, but the annotator only keeps the sections where L1 was held.
+> Note: Correct the car with `L1`, not by moving the sticks while holding `R1`. The annotator only keeps segments where `L1` was held.
 
-When you process the bag in the annotator, the default cuts keep only the sections where L1 was held, which are your corrections. Add these bags to your dataset alongside your original demonstrations and retrain.
+Process the corrective bags, merge them into your dataset, retrain your policy on your lab machine, export the updated ONNX model, and roll out the DAgger-refined policy on the same track.
+
+!!! success "Lab Notebook — Extra Credit EC1 (`+2.0 pts`)"
+    To earn EC1 credit (due `Fri 3/26`), include:
+    1. Video evidence of both the **baseline BC rollout** and the **DAgger-refined rollout** on the same track.
+    2. A **quantitative comparison table** reporting before-vs-after human interventions per lap, distance traveled before intervention, and lap completion rate.
 
 ## Troubleshooting
 

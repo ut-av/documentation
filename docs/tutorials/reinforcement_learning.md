@@ -1,4 +1,7 @@
-# Reinforcement Learning for Lane Following
+# Tutorial 6: Reinforcement Learning for Lane Following (PPO)
+
+- **Sense–Plan–Act Classification:** `Slot: Sense → Act` | `Span: 3 (End-to-End in Sim)` | `Regime: Proximal Policy Optimization (PPO)`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 6`** tab.
 
 In this tutorial, you will learn how to use the Reinforcement Learning algorithm Proximal Policy Optimization (PPO) to train a lane following policy.
 
@@ -418,13 +421,30 @@ You can enable action smoothing to prevent the car from making jerky movements. 
 - `--action-history-len`: The number of past actions to use for smoothing. (default: 120)
 - `--min-throttle`: The minimum throttle value to apply. (default: 0.0)
 
-!!! success "Lab Notebook"
-    1. Run another training run using some of the options above.
-    2. Record the training command.
-    3. Observe your new policy and record your subjective observations of the policy's performance.
-    4. Has it improved? If so, how?
-    5. Does it generalize to an out-of-distribution environment?
-    6. How could you improve it further?
+!!! success "Lab Notebook — Baseline & OOD Quantitative Comparison"
+    Create a structured comparison table in your `Tutorial 6` tab reporting **Baseline PPO vs. Improved PPO** across **In-Distribution (`donkey-roboracingleague-track-v0`)** and **Out-of-Distribution (`donkey-circuit-launch-track-v0`)** (10 playback episodes each):
+    - Episodes with Laps / Total Laps Completed
+    - Mean Lap Time (s)
+    - Mean ± Std Cross-Track Error (`CTE`)
+    - Mean Speed (`m/s`) and Collision Rate (`%`)
+    - Analytical answers: Explain what happened in OOD generalization, why your reward/curriculum/smoothing change helped or hurt, and how PPO compares to Classical Nav2 and Behavior Cloning along the Sense–Plan–Act framework.
+
+    **Researcher's Challenge (Optional):** Test two distinct reward shaping weights (e.g., high speed weight vs. high centering weight) at identical training timesteps and analyze the speed-vs-safety Pareto tradeoff.
+
+### 4. Extra Credit EC2 (`+2.0 pts`): Sim-to-Real RL Deployment on the Physical Car
+
+Simulation policies must bridge visual appearance, camera geometry, and actuation latency (**the Sim-to-Real Gap**) to drive a real 1/10th-scale car. To earn **Extra Credit EC2 (`+2.0 pts`, due `Fri 3/26`)**:
+
+1. Export your trained PyTorch PPO actor (`update_*.pt`) to ONNX (matching the observation preprocessing—image resize/crop/RGB normalization—expected by `ppo_pufferlib.py`).
+2. Write or adapt a lightweight ROS 2 inference node inside your Airfield package that subscribes to `/camera_0/image_rect` (or `/camera_0/image_raw`) and publishes `amrl_msgs/msg/AckermannCurvatureDriveMsg` on `/ackermann_curvature_drive` (mapping policy steering/throttle outputs to physical `velocity` in `m/s` and `curvature` in `1/m`).
+3. Perform an **Understand-Before-It-Acts** dry-run check in `ut_automata gui` (with `R1` released) confirming commanded velocity and curvature respond sensibly to track edges before driving live.
+4. Roll out on the physical track with `R1` held and `L1`/release ready for safety.
+
+!!! success "Lab Notebook — Extra Credit EC2 (`+2.0 pts`)"
+    Document in your `Tutorial 6` tab:
+    1. Your ONNX export & ROS 2 observation/action scaling mapping.
+    2. Dry-run `ut_automata gui` verification output.
+    3. A video of your live physical track rollout and a 1-paragraph root-cause analysis of **Sim-to-Real failure modes** (lighting, lens FOV, latency, steering dynamics).
 
 ## Troubleshooting
 

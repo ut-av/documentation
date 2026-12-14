@@ -1,6 +1,14 @@
-# Touchscreen GUI
+# Touchscreen GUI ("Understand-Before-It-Acts")
 
-Launch the GUI on the car's touchscreen display to monitor system status and visualize controller inputs.
+Launch the GUI (`ros2 run ut_automata gui`) on the car's touchscreen display to monitor system status and visualize commanded velocity and curvature inputs.
+
+## The "Understand-Before-It-Acts" Protocol
+
+Crucially, the on-car GUI displays live system health tiles and the exact `velocity` (`m/s`) and `curvature` (`1/m`) commands being sent to `/ackermann_curvature_drive` **even while autonomous motors are disengaged (`R1` released)**. Before holding `R1` to drive any classical or learned policy:
+
+1. Verify every required subsystem tile on the GUI is **green**.
+2. Predict aloud what your controller *should* command in the current physical pose (e.g., *"Turning left should command positive curvature"*).
+3. Inspect the GUI's live commanded velocity/curvature vector while holding the car stationary (`R1` released). Only hold `R1` once the commanded actions match your prediction.
 
 ## Start the GUI and Launch the Teleoperation tmux Configuration
 

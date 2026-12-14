@@ -1,0 +1,194 @@
+# Tutorial 7: Foundation Models — Fine-Tuning & Deploying Cosmos 3 (DriveDC)
+
+- **Sense–Plan–Act Classification:** `Slot: Sense → Act` | `Span: 3 (End-to-End VLA)` | `Regime: Foundation Model Fine-Tuning & Distillation`
+
+In Tutorials 4–6, you built a classical navigation stack (`Nav2`), trained a small convolutional behavior-cloning policy (`av_imitation`), and trained an RL policy in simulation (`PPO`). In this capstone tutorial, you apply the **exact same Sense–Plan–Act contracts (`R1`) and data-to-deployment harness (`R3`, `R4`)** to **DriveDC**, a Vision-Language-Action (VLA) diffusion policy fine-tuned from **NVIDIA Cosmos 3** (`Cosmos3-Edge-Policy-DROID`).
+
+Instead of mapping one image directly to one instantaneous command, DriveDC takes a single forward-facing RGB image $I_t$ plus a natural-language instruction $l_t$ (such as `"loop_ccw"` or `"pass_right"`) and predicts a **32-step future action chunk** in $\mathbb{R}^9$ (`3D translation` + `6D continuous rotation`).
+
+## Prerequisites
+
+- Completed [Tutorial 5: Imitation Learning](imitation_learning.md) with recorded `.mcap`/ROS 2 driving bags from your car.
+- Access to the lab GPU server (`robolidar.csres.utexas.edu` or assigned GPU workspace) and your car connected over WireGuard VPN.
+- Completed [Tutorial 4: Navigation](navigation.md) (`car.lua` calibrated and `/ackermann_curvature_drive` verified).
+
+## Learning Objectives
+
+- Convert raw ROS 2 driving bags into **LeRobot v3** datasets using episode-level (session-level) train/val/test splits and $\mathbb{R}^9$ (`pos_xyz + rot6d`) relative pose deltas.
+- Understand Cosmos 3's two-tower architecture (frozen VLM **Reasoner** + fine-tuned diffusion **Generator**) and why `mode="joint"` training prevents action collapse while `mode="policy"` validation prevents **causal leakage**.
+- Visually debug VLA action-chunk predictions against ground truth (`check_roboracer_predictions.py`) *before* touching hardware.
+- Understand 7B→4B distillation and NF4/INT4 quantization (`31 GB → ~5.7 GB` total footprint) and safely deploy the 15 Hz receding-horizon chunk-buffered client with **Understand-Before-It-Acts** dry-run verification.
+- Synthesize quantitative and qualitative tradeoffs across all four paradigms (`Classical Nav2`, `CNN BC`, `PPO RL`, and `Cosmos 3 VLA`).
+
+---
+
+## Background: Why Cosmos 3 Needs First-Principles Robotics Debugging
+
+Four real engineering failures discovered during the development of DriveDC show why fundamentals from Tutorials 1–6 scale directly to 4B–7B foundation models:
+
+1. **Action Collapse (`mode="policy"` vs. `mode="joint"`):** When fine-tuned solely in `mode="policy"`, the shared Generator backbone had to reconstruct future video frames *and* predict actions from a single frame—collapsing to straight-line driving. Mixing `forward_dynamics`, `inverse_dynamics`, and `policy` objectives per sample (`mode="joint"`) restored responsive turning, while keeping validation strictly in `mode="policy"`.
+2. **Causal Leakage (`mode="inverse_dynamics"`):** Validating in `inverse_dynamics` gave a deceptively low loss because the model received **real future video frames**—effectively reading off a turn that had already happened rather than predicting it causally (violating `R1`!).
+3. **Observational Aliasing:** When the same hallway or intersection appears in clockwise and counter-clockwise recordings (or `pass_left` vs. `pass_right` vs. `wait`), a model that ignores language regresses to the mean straight path. Standardizing minimal-pair direction tokens resolves the ambiguity.
+4. **Normalization Drift:** Expanding a dataset changes velocity mean and yaw range. `minmax` action normalization statistics (`compute_roboracer_stats.py`) must be recomputed and versioned alongside every model checkpoint.
+
+---
+
+## Tutorial Steps
+
+### 1. Environment & Bag Quality Audit
+
+Log in to the GPU training host (`robolidar.csres.utexas.edu`) and set your cache directories to `/scratch/$USER` so you do not exhaust your 50 GB `$HOME` quota:
+
+```bash
+export UV_CACHE_DIR=/scratch/$USER/.cache/uv
+export HF_HOME=/scratch/$USER/.cache/huggingface
+```
+
+Use the course checkout (or your own fork of `DriveDCCosmos`, branch `roboracer-action-policy`):
+
+```bash
+cd /scratch/$USER/cosmos-framework   # or /scratch/tarunrav/cosmos-framework for read-only shared env
+```
+
+Copy 2–4 clean driving bags from your Tutorial 5 collection into your working bags directory, then audit them for odometry glitches before training or evaluation:
+
+```bash
+python3 scan_roboracer_bag_quality.py --bags-dir /scratch/$USER/roboracer_bags
+```
+
+> Why audit first? A single bag with dropped `/odom` frames or corrupted timestamps produces NaN pose deltas that silently poison normalization statistics.
+
+### 2. Convert ROS 2 Bags to LeRobot v3 (Session-Level Splits)
+
+Run `convert_roboracer_to_lerobot.py` to pair camera frames with nearest-timestamp `/odom` readings and compute relative $\mathbb{R}^9$ pose deltas (`[dx, dy, dz, rot6d]`):
+
+```bash
+python3 convert_roboracer_to_lerobot.py \
+  --bags-dir /scratch/$USER/roboracer_bags \
+  --output-dir /scratch/$USER/roboracer_lerobot_team \
+  --bag-split-json roboracer_bag_split.json \
+  --split train
+```
+
+Repeat with `--split val` and `--split test` using separate recording bags listed in your `roboracer_bag_split.json`. Then compute corpus-level `minmax` action normalization stats:
+
+```bash
+python3 compute_roboracer_stats.py --dataset-dir /scratch/$USER/roboracer_lerobot_team
+```
+
+> **Why split by recording session, not by frame?** At 15–30 Hz, consecutive frames are 33–67 ms apart and nearly identical. Random frame-level splitting leaks near-duplicate frames into validation and hides overfitting.
+
+!!! success "Lab Notebook — Step 1 (Data Conversion & Normalization)"
+    1. Document how many bags, episodes, and total frames your team converted into LeRobot v3.
+    2. Explain in 2–3 sentences why DriveDC uses **relative $\mathbb{R}^9$ (`pos_xyz + rot6d`) pose deltas** instead of global `(x, y)` coordinates or Euler yaw angles.
+    3. Record the `minmax` velocity and yaw ranges printed by `compute_roboracer_stats.py`.
+
+### 3. Inspect Training Config & Check Causal Leakage Visually
+
+Open and inspect `cosmos_framework/configs/base/experiment/action/posttrain_config/action_policy_roboracer_nano.py`:
+
+- Notice **`keys_to_select`**: only the Generator expert, timestep embedder, and action bridges train; the vision-language **Reasoner stays frozen** so a few hours of driving data does not overwrite pretrained visual grounding.
+- Notice **`dataloader_train` (`mode="joint"`)** vs. **`dataloader_val` (`mode="policy"`)**.
+
+Run `check_roboracer_predictions.py` on held-out test episodes using the course's distilled checkpoint in **deployable `policy` mode** (single RGB frame + instruction) and compare against **`inverse_dynamics` mode** (which leaks future frames):
+
+```bash
+/scratch/tarunrav/cosmos-framework/.venv/bin/python3 check_roboracer_predictions.py \
+  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
+  --dataset-dir /scratch/$USER/roboracer_lerobot_team \
+  --mode policy \
+  --output-dir /scratch/$USER/vla_eval_policy
+
+/scratch/tarunrav/cosmos-framework/.venv/bin/python3 check_roboracer_predictions.py \
+  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
+  --dataset-dir /scratch/$USER/roboracer_lerobot_team \
+  --mode inverse_dynamics \
+  --output-dir /scratch/$USER/vla_eval_invdyn
+```
+
+Inspect the generated trajectory plots, curvature/velocity curves, and camera-frame heading arrows in both output directories.
+
+!!! success "Lab Notebook — Step 2 (Visual Prediction & Causal Leakage Analysis)"
+    1. Include side-by-side trajectory and camera-overlay plots from `vla_eval_policy` and `vla_eval_invdyn`.
+    2. Explain why `mode="inverse_dynamics"` achieves lower error offline yet **cannot drive a real car**, and relate this directly to the **Understand-Before-It-Acts** principle.
+
+### 4. Launch the Quantized VLA Server & Smoke-Test (Off-Car)
+
+Recall the Orin Nano memory budget (`8 GB` unified CPU+GPU RAM):
+- Full BF16 4B model: `~8.34 GB` (exceeds Orin Nano memory)
+- Distilled 4B **INT4/NF4 checkpoint (`4.3 GB`) + fp16 Wan2.2 VAE (`1.4 GB`) = `~5.7 GB`**
+
+Start the inference server on a free GPU on `robolidar`:
+
+```bash
+nvidia-smi   # pick a free GPU index
+cd /scratch/tarunrav/cosmos-framework
+CUDA_VISIBLE_DEVICES=<free_gpu> \
+setsid nohup /scratch/tarunrav/cosmos-framework/.venv/bin/python3 \
+  -m cosmos_framework.scripts.action_policy_server_roboracer \
+  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
+  --vae-path /scratch/tarunrav/cosmos-framework/examples/checkpoints/wan22_vae/Wan2.2_VAE_fp16.pth \
+  --eval-root /scratch/tarunrav/roboracer_lerobot_eval \
+  --port 18766 \
+  < /dev/null > /tmp/roboracer_int4_server_$USER.log 2>&1 &
+
+tail -f /tmp/roboracer_int4_server_$USER.log
+```
+
+Wait until you see `"ready"` + `"listening on ws://0.0.0.0:18766"`. Run the quick WebSocket smoke test from the deployment guide to confirm `curvature` is roughly in `[-1, 1]` and `velocity` in `[0, 2]` with no `NaN`.
+
+### 5. Understand-Before-It-Acts Dry Run & Live Car Rollout (15 Hz)
+
+On your car (`ssh utavXX`):
+
+1. Verify VPN reachability to `robolidar` (`ping 10.0.0.211`).
+2. Start the base sensor/VESC nodes (`airfield project up teleop` or `navstack` camera + VESC + GUI).
+3. Copy `roboracer_chunk_buffered_client.py` into the running `ut_automata` container (or run inside `airfield package shell ut_automata`) and run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
+
+```bash
+python3 /tmp/roboracer_chunk_buffered_client.py \
+  --server-ip 10.0.0.211 \
+  --server-port 18766 \
+  --direction loop_ccw
+```
+
+Verify on the terminal and `ut_automata gui` that predicted curvatures and velocities respond sensibly when you point the car left vs. right by hand.
+
+4. Now run **live** with `R1` held for autonomy (and `L1` / release `R1` ready for instant human override; recall the VESC `0.5 s` watchdog means the chunk buffer publishes continuously at 15 Hz):
+
+```bash
+python3 /tmp/roboracer_chunk_buffered_client.py \
+  --server-ip 10.0.0.211 \
+  --server-port 18766 \
+  --live \
+  --direction loop_ccw
+```
+
+5. Tear down cleanly with `airfield project down` when finished and stop your server process on `robolidar`.
+
+!!! success "Lab Notebook — Step 3 (Dry-Run & Live VLA Rollout)"
+    1. Paste terminal output from your **dry-run** check showing predicted `(velocity, curvature)` values when pointing the car at a left turn vs. a straight hallway.
+    2. Include a video of your live `--direction loop_ccw` car rollout and document observed inference latency vs. 15 Hz chunk-buffer smoothness and failure modes.
+
+### 6. Phase 1 Capstone: Cross-Paradigm Evaluation (`R6`)
+
+You have now operated **four distinct Sense–Plan–Act paradigms** on the same UT-AUTOmata car and software contracts. Complete the capstone comparison table in your Lab Notebook.
+
+!!! success "Lab Notebook — Step 4 (Cross-Paradigm `R6` Synthesis Table)"
+    Fill in a comparison table across **1) Classical Nav2**, **2) CNN Behavior Cloning**, **3) PPO Reinforcement Learning (Sim)**, and **4) Cosmos 3 VLA (DriveDC)** comparing:
+    - **SPA Slot / Span / Regime**
+    - **Data / Map / Sim Requirements**
+    - **Compute & Latency Footprint**
+    - **Interpretability & Debugging Method**
+    - **Failure Mode Observed on Your Team's Car/Track**
+    - **When You Would Choose This Paradigm in a Real Research Project**
+
+---
+
+## Extra Credit EC3: Cosmos 3 VLA Research Challenge (`+2.0 pts`)
+
+To earn **Extra Credit EC3 (`+2.0 pts`)** (due `Fri 3/26 @ 11:59 PM`), complete **one** of the following documented investigations in your Lab Notebook:
+
+1. **Option A — Minimal-Pair Language Conditioning Test:** Hold the camera stationary (or feed identical recorded frames) while querying the server across minimal-pair tokens (`pass_left`, `pass_right`, `wait`, `loop_cw`, `loop_ccw`, plus 1 out-of-distribution `--caption` prompt). Plot predicted curvature/velocity distributions across tokens and analyze whether the policy genuinely grounds language or collapses to visual priors.
+2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `--live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
+3. **Option C — On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (verifying JetPack/CUDA compatibility per `code-dcdrive/CLAUDE.md`) and compare tethered `robolidar` vs. onboard execution.

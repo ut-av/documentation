@@ -1,4 +1,7 @@
-# Navigation
+# Tutorial 4: Classical Navigation (Calibration, SLAM, AMCL & Nav2)
+
+- **Sense–Plan–Act Classification:** `Slot: Sense (AMCL) + Plan (Nav2) + Act (Pure Pursuit / VESC)` | `Span: 1 per slot` | `Regime: Analytic & Probabilistic`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 4`** tab.
 
 How does a robot know where it is in the world? Mapping and localization are fundamental problems in robotics that enable autonomous navigation. In this tutorial, you will learn how to run a Simultaneous Localization and Mapping (SLAM) algorithm to build a map of the environment while keeping track of the robot's position within that map. Then, you will use Adaptive Monte Carlo Localization (AMCL) to localize the robot on the map you've collected and then use the [ROS2 Navigation Stack](https://docs.nav2.org/) to navigate the robot to a goal.
 
@@ -487,14 +490,16 @@ You've now localized the car!
 
 Now that the car is localized, we can use the classical navigation stack to make the car move to a specific location on the map.
 
-First, set the desired goal pose by clicking the "2D Nav Goal" button in the toolbar and click + drag on the map to set the goal pose.
+First, set up an **Understand-Before-It-Acts** check: set a desired goal pose by clicking the "2D Nav Goal" button in the toolbar and click + drag on the map. **Before** holding `R1`, inspect the planned path in RViz and watch `ut_automata gui` (or `ros2 topic echo /ackermann_curvature_drive --once`) to confirm the commanded velocity and curvature sign match the planned turn.
 
 ![Nav Goal](../img/goal_pose.png)
 
-After setting the goal pose, hold the R1 button on the PS4 Joystick to allow the car to move.
+Once the commanded direction matches your prediction, hold the `R1` button on the PS4 Joystick to allow the car to move.
 
-!!! success "Lab Notebook"
-    Record several videos of the car moving to different locations on the map. Observe the car as it moves and identify any issues with the localization or navigation behavior. Try moving to some locations in front of the car and some locations behind the car. How does the car perform in these different scenarios? Write down your observations in your lab notebook.
+!!! success "Lab Notebook — Map, Videos & Behavior Observations"
+    1. Include a screenshot of your saved SLAM map (`.pgm`/RViz view) and list the map filename and resolution.
+    2. Record videos of the car navigating to goals **in front** of the car and **behind** the car. Observe and explain how Ackermann `min_turning_r` constraints and AMCL particle convergence affect front vs. behind goals.
+    3. Include your `ut_automata gui` pre-actuation check confirming commanded velocity/curvature matched the planned path before holding `R1`.
 
 When you are done, tear the session down cleanly:
 
@@ -504,10 +509,12 @@ airfield project down
 
 > As with the other two sessions, always shut down with `airfield project down` rather than closing the tmux session, so the containers stop with it and the VESC, lidar, and camera are released.
 
-## Follow-up Questions
+## Follow-up Questions & Researcher's Challenge
 
-Respond to the following questions in your lab notebook:
+Respond to the following questions in your `Tutorial 4` Lab Notebook tab:
 
-1. Now that your car can localize and navigate to specific points on a pre-recorded map, how would you make the car navigate a racetrack autonomously using the classical navigation stack? What would a python script that could do this look like?
+1. Show your exact derivation connecting your measured `min_turning_radius` ($r_{\min}$) and wheelbase ($L = 0.324\text{ m}$) to `maxTurnRate` ($\text{atan}(L / r_{\min})$) and `max_curvature` ($1 / r_{\min}$).
+2. Now that your car can localize and navigate to specific points on a pre-recorded map, how would you make the car navigate a closed racetrack autonomously using the classical navigation stack? Sketch a Python script (using `nav2_simple_commander` / `FollowWaypoints` or `NavigateToPose` actions) that cycles through ordered waypoints.
+3. What issues did you encounter while configuring SLAM, AMCL, or Nav2 (including any `scripts/build av_navigation` rebuild gotchas), and how did you diagnose and resolve them?
 
-2. What are some issues that you encountered while configuring the localization and navigation stack? How did you resolve these issues?
+**Researcher's Challenge (Optional):** Implement and run a multi-waypoint autonomous lap script (`nav2_simple_commander`) on your saved hallway/track map and record lap time variance across 3 consecutive laps as your **Classical Baseline (`R6`)**.

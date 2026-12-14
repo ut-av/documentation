@@ -1,6 +1,9 @@
-# Building Robots in Teams
+# Tutorial 2: Building Robots in Teams (Git, ROS 2, Airfield & AI Coding Agents)
 
-In this tutorial you will work with your team to learn the basics of [ROS2](../tools/ros.md) and create a shared GitHub project. You'll make your first commits allowing you to share code via [git](../tools/git.md). You will set up your editor, learn to use AI Coding tools responsibly, as well as best practices effective collaboration. With the ability to edit and share code, your team will implement several ROS2 nodes to solidify the core concepts of the Robot Operating System.
+- **Sense–Plan–Act Classification:** `Slot: Cross-Slot Contracts (R1, R5)` | `Span: Infrastructure` | `Regime: Collaborative Software Engineering`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 2`** tab.
+
+In this tutorial you will work with your team to learn the basics of [ROS2](../tools/ros.md) and create a shared GitHub project. You'll make your first commits allowing you to share code via [git](../tools/git.md). You will set up VS Code + GitHub Copilot Pro, practice engineering with [AI coding agents](../tools/ai_agents.md) against typed ROS 2 contracts, and build and run a multi-node package with [Airfield](../tools/airfield.md).
 
 ## Learning Objectives
 
@@ -883,6 +886,25 @@ This opens one tmux window with both nodes side by side, which is the same thing
     ros2 run team_tutorial node_b
     ```
 
+### Engineering a ROS 2 Diagnostics Node (`node_c`) with an AI Coding Agent
+
+Now that you have built `node_a` and `node_b` by hand and understand how Airfield compiles and launches ROS 2 nodes, you will use **VS Code + GitHub Copilot Pro** (or your preferred AI coding agent) as a systems engineer—by writing an explicit interface contract first and auditing every generated line.
+
+1. Read the [AI Coding Agents guide](../tools/ai_agents.md).
+2. Create `~/roboracer_ws/packages/team_tutorial/AGENTS.md` using the starter template from that guide, and add a section specifying **`node_c`**:
+   - Subscribes to `/hello` (`std_msgs/msg/String`)
+   - Tracks total received messages and inter-arrival period (seconds) without dividing by zero when 0 messages have arrived
+   - Publishes a human-readable summary every `1.0 s` on `/hello_stats` (`std_msgs/msg/String`)
+   - Registers `'node_c = team_tutorial.node_c:main'` in `setup.py`
+3. Prompt GitHub Copilot Pro to implement `node_c.py` and update `setup.py` and `plans/team_tutorial.yaml` (3 panes: `node_a`, `node_b`, `node_c`).
+4. **Audit the diff before building:** Verify it targets **ROS 2 Jazzy** (`rclpy`, `std_msgs`), avoids deprecated ROS 1/Humble idioms, and respects your topic names and zero-message guard.
+5. Rebuild, launch `airfield project up team_tutorial`, and verify live output with `ros2 topic echo /hello_stats`. Tear down with `airfield project down`.
+
+!!! success "Lab Notebook — AI Coding Agent Contract & Audit (Tier 2)"
+    In your **individual** `Tutorial 2` tab:
+    1. Paste your `AGENTS.md` specification and a screenshot of all 3 panes (`node_a`, `node_b`, `node_c`) running via `airfield project up team_tutorial`.
+    2. Write a **1-paragraph critical audit**: What did the AI coding agent get right on the first try, what bug or assumption did you have to fix or verify, and how does `AGENTS.md` enforce interface parity (`R1`)? (Be ready to explain any line of `node_c.py` aloud to your Pod Mentor!)
+
 ### Commit any remaining changes
 
 Make sure your code is up to date on github by committing your changes and pushing to github.
@@ -904,8 +926,10 @@ airfield subpackages status
 
 > `airfield subpackages commit -m "your message"` and `airfield subpackages push` work across every package that has changes, which is useful once you are editing more than one. Both ask you to confirm each package before they touch it.
 
-!!! success "Lab Notebook"
-    Include a screenshot of your shared repositories commits.
+!!! success "Lab Notebook — Final Commit & Researcher's Challenge"
+    Include a screenshot of `git log` / `airfield subpackages status` showing your final shared repository commits (`node_a`, `node_b`, `node_c`, and `AGENTS.md`).
+
+    **Researcher's Challenge (Optional):** Modify `plans/team_tutorial.yaml` to add a 4th pane running `ros2 topic hz /hello_stats` and record the measured end-to-end latency distribution across 20 messages.
 
 For example:
 

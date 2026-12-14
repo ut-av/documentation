@@ -1,4 +1,7 @@
-# Camera Calibration and Lidar Projection
+# Tutorial 3: Camera Calibration and Lidar Projection
+
+- **Sense–Plan–Act Classification:** `Slot: Sense` | `Span: 1` | `Regime: Analytic Geometry (P = K[R|t])`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 3`** tab.
 
 In this tutorial, you will calibrate the onboard camera, undistort captured imagery, and overlay lidar points onto the rectified view. The calibration lets you fuse vision and range data for perception tasks like obstacle detection.
 
@@ -188,6 +191,14 @@ airfield package cmd av_description -- ros2 launch av_description description.la
 
     It is launched automatically in many [tmuxinator configurations](https://github.com/ut-av/roboracer_ws/tree/master/tmux).
 
+### 6.5 Physical Sensor Mount & Extrinsic Yaw Sanity Check
+
+Even with an exact URDF extrinsic transform (`camera_connect` in `av_description`), real robots experience physical wear: loose screws or bumped brackets can introduce a few degrees of **yaw** or **pitch** error on the LiDAR or camera mount. Before trusting sensor fusion:
+
+1. Visually inspect the Hokuyo LiDAR and CSI camera bracket on your chassis to confirm both sit squarely and screws are snug.
+2. In the next step (`Lidar on camera` in RViz), point the car straight at a distinct vertical feature such as a hallway corner or doorframe ~2 meters away.
+3. Verify that the `/scan` range inflection (the corner in the laser scan) aligns horizontally with the visual doorframe in `/camera_0/image_rect`. If straight walls near the edges of the image still look curved, re-check your **intrinsic** `D` vector and `.air` mount; if straight lines are crisp but *all* LiDAR points are shifted uniformly left or right, you have an **extrinsic/mount yaw offset** (note this in your Lab Notebook and ask a Pod Mentor before altering hardware).
+
 ### 7. Project Lidar into the Image
 
 1. Now that you have created the camera calibration file you can launch the `teleop` plan to start the camera, lidar, robot description, teleop nodes, and RViz:
@@ -223,5 +234,9 @@ airfield package cmd av_description -- ros2 launch av_description description.la
 
     That configuration doesn't start RViz. Start the VNC desktop with `vnc` and then `rviz2` from another container shell, and add the **LaserScan** and **Camera** displays yourself with **Add**. See [Simulation](../tools/simulation.md) for the same steps on a laptop.
 
-!!! success "Lab Notebook"
-    Take a screenshot showing the projected lidar points overlaid on the rectified camera images in your lab notebook titled "Lidar Points Projected onto Camera Image".
+!!! success "Lab Notebook — Calibration, Projection & Visual Diagnosis"
+    1. Paste your saved `~/roboracer_ws/params/cameras/0/calibration.txt` matrices (`K`, `D`, `R`, `P`) and the output of `grep params ~/roboracer_ws/.air`.
+    2. Include a screenshot and short video showing the projected `/scan` lidar points overlaid on `/camera_0/image_rect` in RViz titled **"Lidar Points Projected onto Camera Image"**.
+    3. **Analytical Synthesis (Tier 2):** Explain in 3–4 sentences the physical meaning of `K` vs. `D` vs. `[R | t]` in $P = K[R \mid t]$, and diagnose whether any residual misalignment you observed came from intrinsic distortion, calibration view coverage, or physical mount yaw.
+
+    **Researcher's Challenge (Optional):** Place a flat cardboard box at `1.0 m`, `2.0 m`, and `4.0 m` in front of the car, measure the horizontal pixel offset between the box edge and projected LiDAR edge at each distance, and report whether pixel error grows or shrinks with range (and why).
