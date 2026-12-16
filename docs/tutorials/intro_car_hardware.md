@@ -171,13 +171,13 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
    ```bash
    cd ~/roboracer_ws
    ```
-3. Turn on your paired PlayStation controller by pressing the `PS` button **before** launching the plan (if it is not paired yet, follow [Pair a controller](../hardware/joystick.md#pair-a-controller) on the host first — the containerized `joystick` node cannot pair Bluetooth or hot-plug `/dev/input/js*` devices after startup). The light bar on the controller should turn on and stay on (not blinking) once bound.
+3. Turn on your paired PlayStation controller by pressing the `PS` button **before** launching the plan (if it is not paired yet, follow [Pair a controller](../hardware/joystick.md#pair-a-controller) on the host first — the containerized `joystick` node cannot pair Bluetooth inside the container, and older Docker/Airfield versions without cgroup `/dev/input` hot-plugging will not detect controllers powered on after startup). The light bar on the controller should turn on and stay on (not blinking) once bound.
 4. Launch the teleop plan:
    ```bash
    airfield project up teleop
    ```
 
-    > If you connected the controller *after* launching the plan, confirm `/dev/input/js1` appears on the host and restart the plan (`airfield project down && airfield project up teleop`) so Docker picks up the device.
+    > If you connected the controller *after* launching the plan and `ut_automata gui` still shows no input, confirm `/dev/input/js1` appears on the host and restart the plan (`airfield project down && airfield project up teleop`).
 
     > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, the GUI, the VNC desktop, and RViz. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
 

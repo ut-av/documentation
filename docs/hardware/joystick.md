@@ -114,7 +114,7 @@ The car's touchscreen can also appear as `/dev/input/js0`. If the joystick pane 
 
 ### The controller isn't found when the plan starts
 
-`ros2 run ut_automata joystick` runs inside an Airfield container, which **cannot** pair Bluetooth controllers via the host's `bluetoothctl` daemon, and Docker snapshots `/dev/input` when the container starts (so newly connected devices do not hot-plug into an already running container).
+`ros2 run ut_automata joystick` runs inside an Airfield container, which **cannot** pair Bluetooth controllers via the host's `bluetoothctl` daemon (and on older Airfield/Docker setups without cgroup `/dev/input` hot-plugging, newly connected devices do not appear inside an already running container).
 
 1. Connect and pair the controller in a plain SSH shell on the car using `cd ~/roboracer_ws && airfield run pair-joystick` (see [Pair a controller](#pair-a-controller), or plug it in via USB).
 2. Confirm a controller device node (usually `/dev/input/js1`, since `/dev/input/js0` is the touchscreen) appeared on the host:

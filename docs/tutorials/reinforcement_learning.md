@@ -516,7 +516,7 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf6 in position 78: invalid
 [W1202 18:31:44.236492559 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
 ```
 
-Then, check the simulator's log file. Its path is printed in the output (`Logging simulator output to: ...`), under `logs/` in the simulator folder. The paths here are from the older workspace layout:
+> Note: Current `sim_starter.py` decodes stdout with `errors='replace'` to avoid the `UnicodeDecodeError` above. Check the simulator's log file (`Logging simulator output to: ...` under `logs/` in `packages/simulator`), and confirm TurboVNC (`DISPLAY=:9`) is running if launching `plans/rl_ppo.yaml` or `plans/sim_teleop.yaml` (in the older layout, logs live in `~/roboracer_ws/simulator/logs/`):
 
 ```bash
 $ cat  /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log

@@ -85,7 +85,7 @@ This calibration step will find the servo position that makes the car drive perf
 
 **Process:**
 
-1. Accept the dialog confirmation and then hold the `R1` button. The car will drive forward at 1 m/s for 5 seconds
+1. Accept the dialog confirmation and then hold the `R1` button. The car will drive forward at `0.5 m/s` for `10 seconds`
 
 2. Use the LEFT JOYSTICK (horizontal) to keep the car going straight
 
@@ -252,9 +252,7 @@ This step will calibrate the relationship between velocity commands and actual s
 
 **Tips:**
 
-- The odometry-based measurement is usually sufficient
-
-- Manual measurement improves accuracy by 5-10%
+- **Physical tape-measure measurement is strongly recommended** — `/odom` itself is integrated from the uncalibrated `speed_to_erpm_gain`, so relying on odometry alone can preserve calibration bias
 
 - A straight hallway or parking space works well
 

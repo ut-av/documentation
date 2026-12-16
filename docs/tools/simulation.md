@@ -66,10 +66,14 @@ The simulator is a package of the `roboracer_ws` [airfield](airfield.md) project
 
 ### Launch the Simulator with ROS
 
-The `sim_teleop` plan runs the simulator together with the ROS bridge, RViz and the joystick, so you can drive the simulated car.
+The `sim_teleop` plan runs the Unity simulator together with the ROS bridge (`av_sim`), `av_description`, `ut_automata` (`gui` + `joystick`), and `rviz2` on `x86_64` Linux workstations (via the `simulator` and `sim_teleop` packages, both using `osrf/ros:jazzy-desktop` so the car's Jetson-targeted packages remain untouched):
 
-!!! warning "Not available on airfield yet"
-    `airfield project up sim_teleop` can't run on an x86_64 machine yet. Its ROS packages (`rviz2`, `av_sim`, `ut_automata`, `av_description`) use the car's Jetson base image, which doesn't build there. The simulator on its own, and the [Reinforcement Learning](../tutorials/reinforcement_learning.md) tutorial, only need the `simulator` package and work.
+```bash
+cd ~/roboracer_ws
+airfield project up sim_teleop
+```
+
+Connect your TurboVNC viewer to `<machine>:5909` to see the simulator, GUI, and RViz windows, and press `Ctrl-b d` to detach or run `airfield project down` to shut down cleanly.
 
 ??? note "An alternative: sim_teleop with tmuxinator"
 
