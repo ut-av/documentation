@@ -53,7 +53,7 @@ airfield project up record_sensors
 
 The GUI will show "REC" followed by a red square in the center of the screen when the recorder is running, but not saving data. To toggle recording press the red circle on your joystick.
 
-Drive the car around the track. The rosbags are written to `~/roboracer_ws/data/rosbags/` on the car, which persists across container restarts.
+Drive the car around the track. The `.db3` (SQLite3) rosbags are written to `~/roboracer_ws/data/rosbags/` on the car, which persists across container restarts.
 
 When you are done recording, tear the session down:
 
@@ -121,6 +121,8 @@ On your development machine, start the webapp through airfield:
 cd ~/roboracer_ws
 airfield package cmd av_imitation -- ros2 run av_imitation start_webapp
 ```
+
+> Note: The webapp binds to port `5000` (`debug=False` by default); run it on a trusted lab/local network or tunnel it over SSH (`ssh -L 5000:localhost:5000 <host>`) rather than exposing it directly on public Wi-Fi.
 
 Then in a web browser on your computer, go to the URL that `start_webapp` prints in the terminal (`http://<machine>:<port>`), as shown in the image.
 

@@ -439,6 +439,8 @@ cd ~/roboracer_ws
 scripts/build av_navigation
 ```
 
+> Note: `nav2.yaml` also configures `collision_monitor` (`scan.min_height: -0.2`) to monitor `/scan` obstacles on the `z = 0.0` `base_link` LiDAR plane. If you tune `collision_monitor`, keep `min_height <= 0.0` so planar 2D scans are not filtered out.
+
 > This is the same reason `car.lua` needed a copy into the shared build. Every airfield container mounts the one shared workspace at `~/workspace` and the launch files resolve `config/`, `maps/`, and their own paths through `get_package_share_directory`, which points into `~/workspace/install`. Source edits reach the running nodes only after a build.
 
 #### Run the Navigation Stack with AMCL

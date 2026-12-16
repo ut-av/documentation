@@ -898,7 +898,8 @@ Now that you have built `node_a` and `node_b` by hand and understand how Airfiel
    - Registers `'node_c = team_tutorial.node_c:main'` in `setup.py`
 3. Prompt GitHub Copilot Pro to implement `node_c.py` and update `setup.py` and `plans/team_tutorial.yaml` (3 panes: `node_a`, `node_b`, `node_c`).
 4. **Audit the diff before building:** Verify it targets **ROS 2 Jazzy** (`rclpy`, `std_msgs`), avoids deprecated ROS 1/Humble idioms, and respects your topic names and zero-message guard.
-5. Rebuild, launch `airfield project up team_tutorial`, and verify live output with `ros2 topic echo /hello_stats`. Tear down with `airfield project down`.
+5. Add a quick `pytest` unit test under `test/test_node_c.py` exercising the zero-message guard (`0` messages -> no `ZeroDivisionError`), then run `airfield package cmd team_tutorial -- bash -lc 'cd ~/workspace && colcon test --packages-select team_tutorial && colcon test-result --verbose'`.
+6. Rebuild, launch `airfield project up team_tutorial`, and verify live output with `ros2 topic echo /hello_stats`. Tear down with `airfield project down`.
 
 !!! success "Lab Notebook — AI Coding Agent Contract & Audit (Tier 2)"
     In your **individual** `Tutorial 2` tab:
