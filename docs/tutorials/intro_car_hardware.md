@@ -171,11 +171,13 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
    ```bash
    cd ~/roboracer_ws
    ```
-3. Launch the teleop plan:
+3. Turn on your paired PlayStation controller by pressing the `PS` button **before** launching the plan (if it is not paired yet, follow [Pair a controller](../hardware/joystick.md#pair-a-controller) on the host first — the containerized `joystick` node cannot pair Bluetooth or hot-plug `/dev/input/js*` devices after startup). The light bar on the controller should turn on and stay on (not blinking) once bound.
+4. Launch the teleop plan:
    ```bash
    airfield project up teleop
    ```
-4. Press the `PS` button on the PlayStation controller to connect your controller to the car. The light bar on the controller should turn on and stay on (not blinking) once the controller is bound.
+
+    > If you connected the controller *after* launching the plan, confirm `/dev/input/js1` appears on the host and restart the plan (`airfield project down && airfield project up teleop`) so Docker picks up the device.
 
     > This will open a tmux session with multiple panes. One pane will open for each entry in the plan file `~/roboracer_ws/plans/teleop.yaml`: the camera, leg detector, lidar, VESC motor driver, joystick, robot description, the GUI, the VNC desktop, and RViz. Each pane runs in its own container, so a pane whose hardware is missing fails on its own without taking down the rest of the stack.
 

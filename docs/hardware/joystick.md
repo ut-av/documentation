@@ -1,6 +1,6 @@
 # PS4 Controller Setup
 
-A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. Most of the fleet's controllers are AceGamer clones that identify themselves as Sony DualShock 4s, and some cars have a genuine Sony one. This guide describes how to set up the controller to work with the car.
+A [PS4 Joystick](https://amzn.to/42YEBOb) is used for car control and teleoperation. Most of the fleet's controllers are AceGamer clones that identify themselves as Sony DualShock 4s, and some cars have genuine Sony DualShock 4 controllers. This guide describes how to set up both to work with the car.
 
 Everything here runs on the car itself (over SSH or on its touchscreen), not inside a container.
 
@@ -16,36 +16,50 @@ JetPack's kernel leaves out Linux's PlayStation controller driver. Without it, t
 
 ## Pair a controller
 
-> This only needs to be done once per car and controller combination.
+> This only needs to be done once per car and controller combination. *(Leaving a PS4 controller plugged in over USB also works directly without Bluetooth pairing.)*
 
-1. Plug the controller into the car with a USB cable. The driver runs a handshake the clones need before they will pair over Bluetooth. A genuine Sony controller doesn't need it, so you can skip this step for one. Note the controller's address, which appears in this folder name:
-    ```bash
-    ls /sys/class/power_supply/        # ps-controller-battery-<MAC>
-    ```
-2. Unplug the cable. Start `bluetoothctl` and turn scanning on:
-    ```bash
-    bluetoothctl
-    ```
-    ```
-    [bluetooth]# scan on
-    ```
-3. Hold the **Share** and **PS** buttons for about 5 seconds, until the light bar flashes in quick double blinks. Within a few seconds a line with the controller's address appears:
-    ```
-    [NEW] Device <MAC> Wireless Controller
-    ```
-4. Pair, trust and connect it while it's still flashing, then leave `bluetoothctl`:
-    ```
-    [bluetooth]# pair <MAC>
-    [bluetooth]# trust <MAC>
-    [bluetooth]# connect <MAC>
-    [bluetooth]# scan off
-    [bluetooth]# quit
-    ```
-    After the first couple of characters of an address, Tab fills in the rest. `pair` ends with `Pairing successful` and `connect` with `Connection successful`, and the light bar stops flashing. Keep the scan on until then: `pair` can only find a controller the scan has just seen.
+Run the pairing command on the car (in a plain SSH shell, not inside a container) and follow the prompts:
 
-    `bluetoothctl` also prints a line like `Controller CC:47:40:...`. That's the car's own Bluetooth, not the game controller, so don't pair with that address. Lines about other devices nearby, such as phones and badges, are normal.
+```bash
+cd ~/roboracer_ws
+airfield run pair-joystick
+```
 
-From then on, the **PS** button alone reconnects the controller. It shows up as `/dev/input/js*` whether it's connected by Bluetooth or by cable.
+The script walks through:
+
+1. **Plug the controller in via USB** (runs the required activation handshake for PS4 clones and automatically detects your controller's MAC).
+2. **Unplug the USB cable** when prompted.
+3. **Hold Share + PS (~5 s)** until the light bar flashes in quick double blinks — the script scans, pairs, trusts, and connects it automatically, then verifies `/dev/input/js*` and battery level.
+
+From then on, pressing the **PS** button alone reconnects the controller. It shows up as `/dev/input/js*` whether it's connected by Bluetooth or by cable.
+
+??? note "Manual pairing with bluetoothctl"
+    1. Plug the controller into the car with a USB cable to run the clone activation handshake and note its MAC address:
+        ```bash
+        ls /sys/class/power_supply/        # ps-controller-battery-<MAC>
+        ```
+    2. Unplug the cable. Start `bluetoothctl` and turn scanning on:
+        ```bash
+        bluetoothctl
+        ```
+        ```
+        [bluetooth]# scan on
+        ```
+    3. Hold the **Share** and **PS** buttons for about 5 seconds, until the light bar flashes in quick double blinks. Within a few seconds a line with the controller's address appears:
+        ```
+        [NEW] Device <MAC> Wireless Controller
+        ```
+    4. Pair, trust and connect it while it's still flashing, then leave `bluetoothctl`:
+        ```
+        [bluetooth]# pair <MAC>
+        [bluetooth]# trust <MAC>
+        [bluetooth]# connect <MAC>
+        [bluetooth]# scan off
+        [bluetooth]# quit
+        ```
+        After the first couple of characters of an address, Tab fills in the rest. `pair` ends with `Pairing successful` and `connect` with `Connection successful`, and the light bar stops flashing. Keep the scan on until then: `pair` can only find a controller the scan has just seen.
+
+        `bluetoothctl` also prints a line like `Controller CC:47:40:...`. That's the car's own Bluetooth, not the game controller, so don't pair with that address. Lines about other devices nearby, such as phones and badges, are normal.
 
 ??? note "Pairing from the touchscreen instead of steps 2 to 4"
     After step 1 and holding **Share** and **PS** until the light bar flashes, you can also pair from the car's Bluetooth settings. Plug a keyboard into the car, press the Windows key, and search for "Bluetooth".
@@ -63,7 +77,7 @@ Things that are easy to get wrong:
 - **PS alone never starts pairing.** On a controller that hasn't been paired, it blinks for a few seconds while it looks for a known car, then turns off. That's normal and says nothing about the battery. Pairing needs **Share + PS** held for about 5 seconds.
 - **The USB step is required for the clones**, and does nothing on a car without the driver.
 - Battery level, with the controller connected either way: `cat /sys/class/power_supply/ps-controller-battery-*/capacity`
-- To see connected controllers: `~/roboracer_ws/scripts/bluetooth_controller_manager.sh connected`. Run it without `connected` to see its other commands (list paired, unpair, reset).
+- To see connected controllers: `airfield run joystick-status` (or `~/roboracer_ws/scripts/bluetooth_controller_manager.sh` for list, unpair, and reset).
 
 ## Driving with the controller
 
@@ -100,4 +114,15 @@ The car's touchscreen can also appear as `/dev/input/js0`. If the joystick pane 
 
 ### The controller isn't found when the plan starts
 
-Turn the controller on before you launch the plan. The joystick pane looks for it at startup.
+`ros2 run ut_automata joystick` runs inside an Airfield container, which **cannot** pair Bluetooth controllers via the host's `bluetoothctl` daemon, and Docker snapshots `/dev/input` when the container starts (so newly connected devices do not hot-plug into an already running container).
+
+1. Connect and pair the controller in a plain SSH shell on the car using `cd ~/roboracer_ws && airfield run pair-joystick` (see [Pair a controller](#pair-a-controller), or plug it in via USB).
+2. Confirm a controller device node (usually `/dev/input/js1`, since `/dev/input/js0` is the touchscreen) appeared on the host:
+   ```bash
+   ls -l /dev/input/js*
+   ```
+3. Restart the Airfield plan so the new controller is picked up:
+   ```bash
+   airfield project down
+   airfield project up <plan>
+   ```
