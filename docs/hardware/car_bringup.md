@@ -8,7 +8,7 @@ This page takes a new car's Jetson Orin Nano from a blank disk to a car that dri
 !!! info "You do this at the car"
     Apart from flashing in step 1, all of this setup happens at the car itself: on the keyboard and mouse plugged into the Orin, and on the car's touchscreen. Every command on this page goes into a terminal on the car's desktop (open one with `Ctrl+Alt+T`), unless a step says otherwise. You don't need SSH or VS Code, and until the car is [registered](#register-the-car-on-robofleet) they can't reach it anyway.
 
-The setup script lives in the [ut-av/ot_orin_ros2](https://github.com/ut-av/ot_orin_ros2) repository, which is private to the course staff. You need access to it to set up a car.
+The setup script lives in the public [ut-av/ot_orin_ros2](https://github.com/ut-av/ot_orin_ros2) repository.
 
 ## Before you start
 
@@ -17,7 +17,7 @@ You'll need:
 - An x86 computer running Ubuntu, for flashing.
 - A USB keyboard and mouse to plug into the Orin. Most of the setup happens on the car's own touchscreen.
 - A Wi-Fi network the car can join straight away, such as `utexas` with your EID. The car's own network, `utexas-iot`, only lets it on once it's [registered](#register-the-car-on-robofleet).
-- Your GitHub account, with access to `ut-av/ot_orin_ros2`, and a phone or laptop with a web browser.
+- The `utexas-iot` Wi-Fi password from course staff (entered once during initial setup; not stored in git).
 - The Orin's wall power adapter. The first setup takes more than an hour, so run it on wall power rather than the battery.
 
 Until the setup has run and the car is registered, you can't reach it from your laptop over the network. Campus Wi-Fi doesn't let your laptop connect to the car, and the car's [VPN](../tools/wireguard.md), which gets around that, isn't working yet. So you work at the car itself until then, or over a USB-C cable from your laptop (see the alternative in [step 3](#get-the-script-onto-the-car)).
@@ -126,33 +126,23 @@ Plug a USB keyboard and mouse into the Orin, and log in on the car's touchscreen
 
 ### Get the script onto the car
 
-The repository is private, so the car needs your GitHub login to clone it. The GitHub CLI can log in with a one-time code, which needs no browser on the car. In the car's terminal:
+The repository is public, so no GitHub login is needed to clone it. In the car's terminal:
 
 ```bash
-sudo apt install -y gh
-gh auth login
+git clone https://github.com/ut-av/ot_orin_ros2.git ~/ot_orin_ros2
 ```
-
-Answer its questions with *GitHub.com*, *HTTPS*, *Yes* (to authenticate Git with your GitHub credentials) and *Login with a web browser*. It prints a one-time code. On your phone or laptop, open [github.com/login/device](https://github.com/login/device), type in the code and approve. If `gh` says it couldn't open a browser, ignore that: it finishes on its own once you approve. Then:
-
-```bash
-gh repo clone ut-av/ot_orin_ros2 ~/ot_orin_ros2
-gh auth logout
-```
-
-Logging out takes your GitHub access back off the shared car. The setup doesn't need it: everything else it downloads is public.
 
 ??? note "An alternative: over the USB-C cable from your laptop"
     The Orin's USB-C port doubles as a network cable: plug your laptop into it, and the car is at `192.168.55.1`. You can then type into the car from your laptop instead of its keyboard. The car still needs its own internet connection, so join Wi-Fi on its desktop first ([step 2](#2-finish-the-install-on-the-car)).
 
     ```bash
-    ssh -A utav01@192.168.55.1
+    ssh utav01@192.168.55.1
     ```
 
-    `-A` lends the car your laptop's SSH key for this session. If that key is on your GitHub account (see the [SSH guide](../tools/ssh.md)), the car can clone with it. Run the setup inside [tmux](../tools/tmux.md), so a dropped cable doesn't stop it:
+    Run the setup inside [tmux](../tools/tmux.md), so a dropped cable doesn't stop it:
 
     ```bash
-    git clone git@github.com:ut-av/ot_orin_ros2.git ~/ot_orin_ros2
+    git clone https://github.com/ut-av/ot_orin_ros2.git ~/ot_orin_ros2
     sudo apt install -y tmux
     tmux new -s setup
     sudo ~/ot_orin_ros2/scripts/bootstrap.sh utav01
@@ -183,7 +173,7 @@ In the car's terminal:
 sudo ~/ot_orin_ros2/scripts/bootstrap.sh utav01
 ```
 
-`sudo` asks for the car's password once, and after that the script asks nothing. The first run takes an hour or more, mostly for the build at the end. Leave it running: don't close the terminal or log out. It keeps going when the screen locks or goes dark.
+`sudo` asks for the car's password once, and on a freshly flashed car without a saved `utexas-iot` Wi-Fi profile, the script prompts once for the `utexas-iot` Wi-Fi password (or you can pass `WIFI_PSK=... sudo -E ~/ot_orin_ros2/scripts/bootstrap.sh utav01`). After that it asks nothing. The first run takes an hour or more, mostly for the build at the end. Leave it running: don't close the terminal or log out. It keeps going when the screen locks or goes dark.
 
 Every step checks first and only changes what's missing or wrong, so it's safe to run on a new car, on a half-set-up car, or again later to repair one. If it stops with an error, for example after a failed download, run the same command again. It carries on from where it stopped.
 
@@ -372,12 +362,10 @@ Code that's behind GitHub can fail to build, and a normal run warns when it find
 
 The script never switches the branch of a repository that already exists, because someone's work might be on it. It prints the command to switch instead.
 
-`--update` doesn't update the setup script itself. To get its newest version first, log in to GitHub the same way as in [step 3](#get-the-script-onto-the-car):
+`--update` doesn't update the setup script itself. To get its newest version first:
 
 ```bash
-gh auth login
 git -C ~/ot_orin_ros2 pull
-gh auth logout
 ```
 
 ## JetPack version
