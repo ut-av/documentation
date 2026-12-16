@@ -184,7 +184,7 @@ You'll first see the simulator window open, then you'll see the visualization wi
 
 As you train, the associated data will be saved in 3 folders within the `output` directory: `~/workspace/src/simulator/output` in the container, which is `~/roboracer_ws/packages/simulator/output` on the lab machine, so it's kept after the container exits. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
 
-- `models`: Contains the latest checkpoint of the policy.
+- `models`: Contains periodic (`ppo_donkey_update<N>.pt`, controlled by `--save-model-freq`, default every 10 updates), interrupt (`ppo_donkey_interrupt.pt` on `Ctrl-C`), and final (`ppo_donkey_final.pt`) policy checkpoints.
 - `tensorboard`: Contains the training metrics.
 - `videos`: Contains the videos of the car following the lane.
 
@@ -219,7 +219,7 @@ After a period of time, you should start to see the car follow the lane and make
 
 #### Resuming Training
 
-If you are satisfied with the performance of the policy, you can stop the training. Or if you stop training and want to resume later, you can use the same command, but also include the `--model-path` flag with the checkpoint to resume training from that checkpoint, for example:
+If you are satisfied with the performance of the policy, press `Ctrl-C` to stop training cleanly — `ppo_pufferlib.py` saves `ppo_donkey_interrupt.pt` (along with the model weights, optimizer state, `update`, and `global_step`) before exiting. Periodic checkpoints are also saved automatically every `--save-model-freq` updates (default `10`; set `--save-model-freq 0` to disable). To resume training later, run the same command with `--model-path` pointing to any saved checkpoint, for example:
 
 ```bash
 cd ~/workspace/src/simulator
@@ -231,10 +231,10 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --total-timesteps 2000000 \
   --visualize \
   --env-name donkey-roboracingleague-track-v0 \
-  --model-path ./output/models/2025-12-03_15-56-49/update_217.pt
+  --model-path ./output/models/2025-12-03_15-56-49/ppo_donkey_update10.pt
 ```
 
-You'll notice that when you resume training, a new run folder is created corresponding to the time at which the run was started. The model checkpoints and tensorboard logs are also saved in the new run folder. Be sure to write down a note with both the old run name (2025-12-03_15-56-49) and the new run name (2025-12-04_10-03-27) and the associated training commands so that someone else could reproduce your results.
+When resuming, `ppo_pufferlib.py` restores the model weights, optimizer state, update counter, and global step, and reports SPS relative to the resumed session while writing new logs and checkpoints into a fresh timestamped run folder. Be sure to write down both the old run name (`2025-12-03_15-56-49`) and the new run name (`2025-12-04_10-03-27`) along with the training commands so someone else can reproduce your results.
 
 ```bash
 ============================================================
