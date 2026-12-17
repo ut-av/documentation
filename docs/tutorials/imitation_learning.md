@@ -115,6 +115,8 @@ The webapp runs in a container that only sees `~/roboracer_ws/data` if your lab 
 
     This file belongs to the course's `av_imitation` repository, so don't commit the change, and don't copy it to the car. Undo it with `git -C ~/roboracer_ws/packages/av_imitation checkout airfield.yaml`. With `dependencies/x86_64/torch.yaml` present in `roboracer_ws`, `airfield package build av_imitation` installs CUDA-capable PyTorch on your lab machine's GPU.
 
+    On UTCS lab machines, also configure Apptainer and `/var/local` temp/cache paths (`AIRFIELD_CONTAINER_ENGINE=apptainer`, `AIRFIELD_TORCH_INSTALL_TARGET=gpu`); see [UTCS Linux Lab Machines (Apptainer & Podman)](../tools/airfield.md#utcs-linux-lab-machines-apptainer-podman).
+
 On your development machine, start the webapp through airfield:
 
 ```bash

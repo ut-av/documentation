@@ -9,15 +9,17 @@ Instead of mapping one image directly to one instantaneous command, DriveDC take
 ## Prerequisites
 
 - Completed [Tutorial 5: Imitation Learning](imitation_learning.md) with recorded `.db3` (SQLite3) ROS 2 driving bags from your car.
-- Access to the lab GPU server (`robolidar.csres.utexas.edu` or assigned GPU workspace) and your car connected over WireGuard VPN.
 - Completed [Tutorial 4: Navigation](navigation.md) (`car.lua` calibrated and `/ackermann_curvature_drive` verified).
+- **TACC account & course allocation** (set up in Week 1 — e.g., Lonestar6 `ls6.tacc.utexas.edu` or Vista `vista.tacc.utexas.edu` — for dataset conversion, evaluation, and fine-tuning).
+- Car reachable over WireGuard VPN (and optionally an **8 GB+ UTCS GPU workstation** such as `nuummite.cs.utexas.edu` for low-latency live INT4 serving).
 
 ## Learning Objectives
 
+- Run robotics data pipelines, offline VLA diagnostics, and Slurm GPU jobs (`idev` / `sbatch`) on **TACC** (`$WORK` and `$SCRATCH`).
 - Convert raw ROS 2 driving bags into **LeRobot v3** datasets using episode-level (session-level) train/val/test splits and $\mathbb{R}^9$ (`pos_xyz + rot6d`) relative pose deltas.
 - Understand Cosmos 3's two-tower architecture (frozen VLM **Reasoner** + fine-tuned diffusion **Generator**) and why `mode="joint"` training prevents action collapse while `mode="policy"` validation prevents **causal leakage**.
 - Visually debug VLA action-chunk predictions against ground truth (`check_roboracer_predictions.py`) *before* touching hardware.
-- Understand 7B→4B distillation and NF4/INT4 quantization (`31 GB → ~5.7 GB` total footprint) and safely deploy the 15 Hz receding-horizon chunk-buffered client with **Understand-Before-It-Acts** dry-run verification.
+- Understand 7B→4B distillation and NF4/INT4 quantization (`31 GB → ~5.7 GB` total footprint) and safely deploy the 15 Hz receding-horizon chunk-buffered client (via a TACC SSH tunnel or an 8 GB+ UTCS GPU desktop) with **Understand-Before-It-Acts** dry-run verification.
 - Synthesize quantitative and qualitative tradeoffs across all four paradigms (`Classical Nav2`, `CNN BC`, `PPO RL`, and `Cosmos 3 VLA`).
 
 ---
@@ -35,46 +37,87 @@ Four real engineering failures discovered during the development of DriveDC show
 
 ## Tutorial Steps
 
-### 1. Environment & Bag Quality Audit
+### 1. TACC HPC Setup & Bag Quality Audit
 
-Log in to the GPU training host (`robolidar.csres.utexas.edu`) and set your cache directories to `/scratch/$USER` so you do not exhaust your 50 GB `$HOME` quota:
+Log in to your assigned **TACC** cluster (`ssh <tacc-user>@<tacc-host>`, e.g., `ls6.tacc.utexas.edu` or `vista.tacc.utexas.edu`). Keep TACC storage quotas and policies in mind:
+
+- **`$HOME`**: Small quota — do not store virtualenvs, HF caches, datasets, or checkpoints here.
+- **`$WORK`**: Persistent across purges — store your `ut-av/dcdrive` checkout, `.venv`, and model checkpoints here.
+- **`$SCRATCH`**: High-capacity fast filesystem (subject to TACC's periodic purge policy) — store `UV_CACHE_DIR`, `HF_HOME`, `.db3` bags, LeRobot datasets, and evaluation plots here.
+
+!!! warning "Never run GPU workloads on TACC login nodes"
+    Login nodes (`login1`, `login2`, ...) are shared among all users for SSH, file transfers, and submitting Slurm jobs. Heavy `uv` builds, dataset conversions, training, and model inference **must** run on compute nodes via `idev` (interactive) or `sbatch` (batch).
+
+Configure your cache paths on TACC (consider adding the exports to `~/.bashrc`) and clone [`ut-av/dcdrive`](https://github.com/ut-av/dcdrive) (`roboracer-action-policy` branch) into `$WORK`:
 
 ```bash
-export UV_CACHE_DIR=/scratch/$USER/.cache/uv
-export HF_HOME=/scratch/$USER/.cache/huggingface
+export UV_CACHE_DIR="$SCRATCH/.cache/uv"
+export HF_HOME="$SCRATCH/.cache/huggingface"
+mkdir -p "$UV_CACHE_DIR" "$HF_HOME" "$SCRATCH/roboracer_bags" "$WORK/models"
+
+git clone -b roboracer-action-policy https://github.com/ut-av/dcdrive.git "$WORK/dcdrive"
+cd "$WORK/dcdrive"
 ```
 
-Use the course repository [`ut-av/dcdrive`](https://github.com/ut-av/dcdrive) (`roboracer-action-policy` branch, or the shared environment on `robolidar`):
+Install the Python environment (if `uv` is not loaded yet, run `curl -LsSf https://astral.sh/uv/install.sh | sh`; use `--group cu128-train` for CUDA 12.x systems or `--group cu130-train` for CUDA 13.x systems):
 
 ```bash
-git clone -b roboracer-action-policy https://github.com/ut-av/dcdrive.git /scratch/$USER/dcdrive
-cd /scratch/$USER/dcdrive   # or /scratch/tarunrav/cosmos-framework for read-only shared env
+cd "$WORK/dcdrive"
+uv venv --python 3.13
+UV_CACHE_DIR="$UV_CACHE_DIR" uv sync --group cu128-train --extra train
+UV_CACHE_DIR="$UV_CACHE_DIR" VIRTUAL_ENV=.venv .venv/bin/uv pip install bitsandbytes
 ```
 
-Copy 2–4 clean driving bags from your Tutorial 5 collection into your working bags directory, then audit them for odometry glitches before training or evaluation:
+Stage the course-provided distilled INT4 checkpoint and `Wan2.2_VAE_fp16.pth` from your course `$COURSE_SHARED` directory on TACC (or the course Hugging Face link announced on Canvas) into `$WORK/models/`, and point `tokenizer.vae_path` inside `config.json` to your copy:
 
 ```bash
-python3 scan_roboracer_bag_quality.py --bags-dir /scratch/$USER/roboracer_bags
+cp -r "$COURSE_SHARED/model_best_4200_int4" "$WORK/models/"
+cp "$COURSE_SHARED/Wan2.2_VAE_fp16.pth" "$WORK/models/"
+
+python3 -c '
+import json, os, pathlib
+cfg_path = pathlib.Path(os.environ["WORK"]) / "models/model_best_4200_int4/config.json"
+cfg = json.loads(cfg_path.read_text())
+cfg["tokenizer"]["vae_path"] = str(pathlib.Path(os.environ["WORK"]) / "models/Wan2.2_VAE_fp16.pth")
+cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+'
+```
+
+Transfer 2–4 clean driving bags from your Tutorial 5 collection (on your car or UTCS lab machine) to TACC `$SCRATCH/roboracer_bags/`:
+
+```bash
+# Run from the machine holding your .db3 bags (car over WireGuard or UTCS lab machine)
+rsync -avP ~/roboracer_ws/data/rosbags/<bag_dir> <tacc-user>@<tacc-host>:"\$SCRATCH/roboracer_bags/"
+```
+
+Start an interactive TACC compute session (`idev`, adjusting `-p` queue and `-A <allocation>` for your TACC system, e.g. `-p gpu-a100-small` on Lonestar6 or `-p gh-dev` on Vista) and audit your bags for odometry glitches before training or evaluation:
+
+```bash
+idev -p gpu-a100-small -N 1 -n 1 -t 01:00:00 -A <allocation>
+# Wait for compute prompt (e.g. c301-001$):
+cd "$WORK/dcdrive"
+.venv/bin/python3 scan_roboracer_bag_quality.py --bags-dir "$SCRATCH/roboracer_bags"
 ```
 
 > Why audit first? A single bag with dropped `/odom` frames or corrupted timestamps produces NaN pose deltas that silently poison normalization statistics.
 
 ### 2. Convert ROS 2 Bags to LeRobot v3 (Session-Level Splits)
 
-Create a session-level split file `team_bag_split.json` with `"train"`, `"eval"`, and `"test"` keys listing your team's bag directory names (see `roboracer_bag_split.json` for the JSON structure). Then run `convert_roboracer_to_lerobot.py` to pair camera frames with nearest-timestamp `/odom` readings and compute relative $\mathbb{R}^9$ pose deltas (`[dx, dy, dz, rot6d]`) — `--subgoal-lookahead-s` defaults to `0.0` to match the shipped checkpoints:
+On your TACC compute node, create a session-level split file `team_bag_split.json` with `"train"`, `"eval"`, and `"test"` keys listing your team's bag directory names (see `roboracer_bag_split.json` for the JSON structure). Then run `convert_roboracer_to_lerobot.py` to pair camera frames with nearest-timestamp `/odom` readings and compute relative $\mathbb{R}^9$ pose deltas (`[dx, dy, dz, rot6d]`) — `--subgoal-lookahead-s` defaults to `0.0` to match the shipped checkpoints:
 
 ```bash
-python3 convert_roboracer_to_lerobot.py \
-  --bags-dir /scratch/$USER/roboracer_bags \
-  --output-dir /scratch/$USER/roboracer_lerobot_train \
+cd "$WORK/dcdrive"
+.venv/bin/python3 convert_roboracer_to_lerobot.py \
+  --bags-dir "$SCRATCH/roboracer_bags" \
+  --output-dir "$SCRATCH/roboracer_lerobot_train" \
   --bag-split-json team_bag_split.json \
   --split train
 ```
 
-Repeat with `--split eval` (note: `"eval"`, not `"val"`) and `--split test` into separate output directories (`roboracer_lerobot_eval`, `roboracer_lerobot_test`) using separate recording bags listed in your split JSON. Then compute corpus-level `minmax` action normalization stats from the **train split only**:
+Repeat with `--split eval` (note: `"eval"`, not `"val"`) and `--split test` into separate output directories (`$SCRATCH/roboracer_lerobot_eval`, `$SCRATCH/roboracer_lerobot_test`) using separate recording bags listed in your split JSON. Then compute corpus-level `minmax` action normalization stats from the **train split only**:
 
 ```bash
-python3 compute_roboracer_stats.py --train-root /scratch/$USER/roboracer_lerobot_train
+.venv/bin/python3 compute_roboracer_stats.py --train-root "$SCRATCH/roboracer_lerobot_train"
 ```
 
 > **Why split by recording session, not by frame?** At 15–30 Hz, consecutive frames are 33–67 ms apart and nearly identical. Random frame-level splitting leaks near-duplicate frames into validation and hides overfitting.
@@ -84,30 +127,50 @@ python3 compute_roboracer_stats.py --train-root /scratch/$USER/roboracer_lerobot
     2. Explain in 2–3 sentences why DriveDC uses **relative $\mathbb{R}^9$ (`pos_xyz + rot6d`) pose deltas** instead of global `(x, y)` coordinates or Euler yaw angles.
     3. Record the `minmax` velocity and yaw ranges printed by `compute_roboracer_stats.py`.
 
-### 3. Inspect Training Config & Check Causal Leakage Visually
+### 3. Inspect Training Config & Check Causal Leakage Visually on TACC
 
 Open and inspect `cosmos_framework/configs/base/experiment/action/posttrain_config/action_policy_roboracer_nano.py`:
 
 - Notice **`keys_to_select`**: only the Generator expert, timestep embedder, and action bridges train; the vision-language **Reasoner stays frozen** so a few hours of driving data does not overwrite pretrained visual grounding.
 - Notice **`dataloader_train` (`mode="joint"`)** vs. **`dataloader_val` (`mode="policy"`)**.
 
-Run `check_roboracer_predictions.py` on held-out test episodes using the distilled Hugging Face INT4 checkpoint in **deployable `policy` mode** (single RGB frame + instruction) and compare against **`inverse_dynamics` mode** (which leaks future frames):
+Run `check_roboracer_predictions.py` on held-out test episodes using the distilled Hugging Face INT4 checkpoint in **deployable `policy` mode** (single RGB frame + instruction) and compare against **`inverse_dynamics` mode** (which leaks future frames). You can run these commands inside your active `idev` GPU session or submit them as a Slurm batch job (`sbatch eval_vla.slurm`):
 
 ```bash
-/scratch/tarunrav/cosmos-framework/.venv/bin/python3 check_roboracer_predictions.py \
-  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
-  --dataset-root /scratch/$USER/roboracer_lerobot_test \
-  --mode policy \
-  --plot-dir /scratch/$USER/vla_eval_policy
+#!/bin/bash
+#SBATCH -J vla-eval
+#SBATCH -o %x_%j.out
+#SBATCH -p gpu-a100-small          # or gh-dev on Vista; check your TACC system's GPU queue
+#SBATCH -N 1
+#SBATCH -n 1
+#SBATCH -t 00:30:00
+#SBATCH -A <allocation>
 
-/scratch/tarunrav/cosmos-framework/.venv/bin/python3 check_roboracer_predictions.py \
-  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
-  --dataset-root /scratch/$USER/roboracer_lerobot_test \
+export UV_CACHE_DIR="$SCRATCH/.cache/uv"
+export HF_HOME="$SCRATCH/.cache/huggingface"
+cd "$WORK/dcdrive"
+
+.venv/bin/python3 check_roboracer_predictions.py \
+  --checkpoint-path "$WORK/models/model_best_4200_int4" \
+  --dataset-root "$SCRATCH/roboracer_lerobot_test" \
+  --mode policy \
+  --plot-dir "$SCRATCH/vla_eval_policy"
+
+.venv/bin/python3 check_roboracer_predictions.py \
+  --checkpoint-path "$WORK/models/model_best_4200_int4" \
+  --dataset-root "$SCRATCH/roboracer_lerobot_test" \
   --mode inverse_dynamics \
-  --plot-dir /scratch/$USER/vla_eval_invdyn
+  --plot-dir "$SCRATCH/vla_eval_invdyn"
 ```
 
-Inspect the generated trajectory plots, curvature/velocity curves, and camera-frame heading arrows in both output directories.
+Copy the generated trajectory plots, curvature/velocity curves, and camera-frame heading arrows back to your laptop to inspect them:
+
+```bash
+# Run on your laptop
+rsync -avP <tacc-user>@<tacc-host>:"\$SCRATCH/vla_eval_*" ./
+```
+
+*(Optional fine-tuning on TACC: launch `torchrun` training scripts against `$SCRATCH/roboracer_lerobot_train` inside a multi-GPU or single-GPU `sbatch` script targeting `gpu-a100` / `gh`, saving checkpoints to `$WORK` or `$SCRATCH`.)*
 
 !!! success "Lab Notebook — Step 2 (Visual Prediction & Causal Leakage Analysis)"
     1. Include side-by-side trajectory and camera-overlay plots from `vla_eval_policy` and `vla_eval_invdyn`.
@@ -119,36 +182,87 @@ Recall the Orin Nano memory budget (`8 GB` unified CPU+GPU RAM):
 - Full BF16 4B model: `~8.34 GB` (exceeds Orin Nano memory)
 - Distilled 4B **INT4/NF4 checkpoint (`4.3 GB`) + fp16 Wan2.2 VAE (`1.4 GB`) = `~5.7 GB`**
 
-Start the inference server on a free GPU on `robolidar`:
+Choose **either** of the two supported tethered serving options:
+
+#### Option A: Serve from a TACC GPU Compute Node + SSH Tunnel
+
+Start an interactive GPU allocation on TACC (`idev`), note the assigned compute node hostname (`hostname -s`, e.g., `c301-001`), and launch the WebSocket server:
 
 ```bash
-nvidia-smi   # pick a free GPU index
-cd /scratch/tarunrav/cosmos-framework
-CUDA_VISIBLE_DEVICES=<free_gpu> \
-setsid nohup /scratch/tarunrav/cosmos-framework/.venv/bin/python3 \
+idev -p gpu-a100-small -N 1 -n 1 -t 01:00:00 -A <allocation>
+hostname -s   # example output: c301-001
+
+export HF_HOME="$SCRATCH/.cache/huggingface"
+cd "$WORK/dcdrive"
+.venv/bin/python3 -m cosmos_framework.scripts.action_policy_server_roboracer \
+  --checkpoint-path "$WORK/models/model_best_4200_int4" \
+  --vae-path "$WORK/models/Wan2.2_VAE_fp16.pth" \
+  --eval-root "$SCRATCH/roboracer_lerobot_eval" \
+  --port 18766 \
+  > "$SCRATCH/roboracer_int4_server.log" 2>&1 &
+
+tail -f "$SCRATCH/roboracer_int4_server.log"
+```
+
+From the car (or from a WireGuard-connected laptop), forward local port `18766` through the TACC login node to `<compute-node>:18766`:
+
+```bash
+# Run on the car in a separate terminal (then client uses --server-ip 127.0.0.1 --server-port 18766):
+ssh -N -L 18766:<compute-node>:18766 <tacc-user>@<tacc-host>
+```
+
+> **Note on TACC tunnels & latency:** SSH port forwarding routes frames through the TACC login node, adding WAN latency compared to a lab-local GPU. Keep your `idev` session running only while testing and exit `idev` when finished so you do not consume allocation hours.
+
+#### Option B: Serve from an 8 GB+ UTCS GPU Desktop (e.g., `nuummite.cs.utexas.edu`)
+
+Because the distilled INT4 model + fp16 VAE uses `~5.7 GB` VRAM, an 8 GB+ UTCS GPU desktop (such as `nuummite.cs.utexas.edu` with its NVIDIA T1000 8 GB) can host live inference directly over campus/WireGuard for lower latency, while heavy fine-tuning stays on TACC. Place caches and checkpoints under `/var/local/$USER` rather than `$HOME`:
+
+```bash
+nvidia-smi   # verify GPU memory is free
+cd /var/local/$USER/dcdrive
+CUDA_VISIBLE_DEVICES=0 \
+setsid nohup .venv/bin/python3 \
   -m cosmos_framework.scripts.action_policy_server_roboracer \
-  --checkpoint-path /scratch/tarunrav/cosmos-framework/outputs/cosmos3_action/action_sft/action_policy_roboracer_distill_v1/model_best_4200_int4 \
-  --vae-path /scratch/tarunrav/cosmos-framework/examples/checkpoints/wan22_vae/Wan2.2_VAE_fp16.pth \
-  --eval-root /scratch/tarunrav/roboracer_lerobot_eval \
+  --checkpoint-path /var/local/$USER/models/model_best_4200_int4 \
+  --vae-path /var/local/$USER/models/Wan2.2_VAE_fp16.pth \
+  --eval-root /var/local/$USER/roboracer_lerobot_eval \
   --port 18766 \
   < /dev/null > /tmp/roboracer_int4_server_$USER.log 2>&1 &
 
 tail -f /tmp/roboracer_int4_server_$USER.log
 ```
 
-Wait until you see `"ready"` + `"listening on ws://0.0.0.0:18766"`. Run the quick WebSocket smoke test from the deployment guide to confirm `curvature` is roughly in `[-1, 1]` and `velocity` in `[0, 2]` with no `NaN`.
+Wait until you see `"ready"` + `"listening on ws://0.0.0.0:18766"`. Run a quick WebSocket smoke test (pointing at `ws://localhost:18766` via your tunnel or on the server host) to confirm `curvature` is roughly in `[-1, 1]` and `velocity` in `[0, 2]` with no `NaN`:
+
+```bash
+python3 - <<'EOF'
+import asyncio, msgpack, numpy as np, websockets
+
+async def main():
+    async with websockets.connect("ws://localhost:18766", max_size=None) as ws:
+        print("handshake:", msgpack.unpackb(await ws.recv(), raw=False))
+        image = (np.random.rand(256, 256, 3) * 255).astype(np.uint8)
+        await ws.send(msgpack.packb({"image": image.tobytes(), "shape": list(image.shape), "direction": "loop_ccw"}))
+        res = msgpack.unpackb(await ws.recv(), raw=False)
+        print("curvature[:5]:", res["curvature"][:5], "velocity[:5]:", res["velocity"][:5])
+
+asyncio.run(main())
+EOF
+```
 
 ### 5. Understand-Before-It-Acts Dry Run & Live Car Rollout (15 Hz)
 
-On your car (`ssh utavXX`):
+On your car (`ssh utavXX@<car-ip>`):
 
-1. Verify VPN reachability to `robolidar` (`ping 10.0.0.211`).
+1. Verify reachability to your inference endpoint:
+   - **TACC Option A:** confirm your SSH tunnel terminal (`ssh -N -L 18766:<compute-node>:18766 <tacc-user>@<tacc-host>`) is open (`SERVER_IP=127.0.0.1`).
+   - **UTCS GPU Desktop Option B:** confirm VPN/network reachability to your GPU workstation (`SERVER_IP=<gpu-host-ip>`).
 2. Start the base sensor/VESC nodes (`airfield project up teleop` or `navstack` camera + VESC + GUI).
-3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and run inside `airfield package shell ut_automata` (`ut_automata` includes `python3-websockets` and `python3-msgpack`; copying to `/tmp/roboracer_chunk_buffered_client.py` or a workspace clone works directly), then run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
+3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and run inside `airfield package shell ut_automata` (`ut_automata` includes `python3-websockets` and `python3-msgpack`; copying to `/tmp/roboracer_chunk_buffered_client.py` or `~/roboracer_ws/packages/ut_automata/` works directly), then run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
 
 ```bash
 python3 /tmp/roboracer_chunk_buffered_client.py \
-  --server-ip 10.0.0.211 \
+  --server-ip <127.0.0.1-or-gpu-host-ip> \
   --server-port 18766 \
   --direction loop_ccw
 ```
@@ -159,13 +273,13 @@ Verify on the terminal and `ut_automata gui` that predicted curvatures and veloc
 
 ```bash
 python3 /tmp/roboracer_chunk_buffered_client.py \
-  --server-ip 10.0.0.211 \
+  --server-ip <127.0.0.1-or-gpu-host-ip> \
   --server-port 18766 \
   --live \
   --direction loop_ccw
 ```
 
-5. Tear down cleanly with `airfield project down` when finished and stop your server process on `robolidar`.
+5. Tear down cleanly with `airfield project down` when finished, stop your server process, close the SSH tunnel, and exit your TACC `idev` allocation (or `scancel` your Slurm job).
 
 !!! success "Lab Notebook — Step 3 (Dry-Run & Live VLA Rollout)"
     1. Paste terminal output from your **dry-run** check showing predicted `(velocity, curvature)` values when pointing the car at a left turn vs. a straight hallway.
@@ -191,5 +305,5 @@ You have now operated **four distinct Sense–Plan–Act paradigms** on the same
 To earn **Extra Credit EC3 (`+2.0 pts`)** (due `Fri 3/26 @ 11:59 PM`), complete **one** of the following documented investigations in your Lab Notebook:
 
 1. **Option A — Minimal-Pair Language Conditioning Test:** Hold the camera stationary (or feed identical recorded frames) while querying the server across minimal-pair tokens (`pass_left`, `pass_right`, `wait`, `loop_cw`, `loop_ccw`, plus 1 out-of-distribution `--caption` prompt via `car_deploy/roboracer_chunk_buffered_client.py --caption "..."`). Plot predicted curvature/velocity distributions across tokens and analyze whether the policy genuinely grounds language or collapses to visual priors.
-2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --server-ip 10.0.0.211 --server-port 18766 --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
-3. **Option C — On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (verifying JetPack/CUDA compatibility per `ut-av/dcdrive` `docs/roboracer_int4_deployment.md` and `car_deploy/README.md`) and compare tethered `robolidar` vs. onboard execution.
+2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --server-ip <127.0.0.1-or-gpu-host-ip> --server-port 18766 --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, copy it to TACC `$SCRATCH/roboracer_bags`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
+3. **Option C — On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (verifying JetPack/CUDA compatibility per `ut-av/dcdrive` `docs/roboracer_int4_deployment.md` and `car_deploy/README.md`) and compare tethered TACC/workstation serving vs. onboard execution.

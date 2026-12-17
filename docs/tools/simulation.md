@@ -18,6 +18,9 @@ The simulator is a package of the `roboracer_ws` [airfield](airfield.md) project
 
     > Off the Jetson, airfield only passes the GPU into a container when this is set. Without it, training still runs, but on the CPU, and much more slowly.
 
+    !!! tip "UTCS Linux workstations (`nuummite`, `special-k`, ...)"
+        On UTCS lab machines, set `AIRFIELD_CONTAINER_ENGINE=apptainer` and place `APPTAINER_TMPDIR`/`APPTAINER_CACHEDIR` in `/var/local` (avoiding `/usr/bin/docker` Podman wrappers and NFS `$HOME`). See [UTCS Linux Lab Machines (Apptainer & Podman)](airfield.md#utcs-linux-lab-machines-apptainer-podman).
+
 3. Build the simulator's image:
 
     ```bash

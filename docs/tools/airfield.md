@@ -203,6 +203,28 @@ The F1TENTH cars use the [setup script](../hardware/car_bringup.md). On any othe
 4. On a Jetson, build the [base image](#the-base-image-and-jetpack).
 5. Create the [`.air` file](#the-air-file), then run `scripts/build`.
 
+### UTCS Linux Lab Machines (Apptainer & Podman)
+
+On UTCS Ubuntu 24.04 workstations (for example `special-k.cs.utexas.edu` or `nuummite.cs.utexas.edu`), use **Apptainer** (`apptainer --nv`) instead of `docker`:
+
+- Some UTCS machines provide `/usr/bin/docker` as Ubuntu's `podman-docker` wrapper (`exec /usr/bin/podman "$@"`), which lacks NVIDIA CDI/OCI GPU hooks (`--gpus`), has no unqualified search registries in `/etc/containers/registries.conf` (failing on `FROM osrf/ros:jazzy-desktop`), and fails overlayfs storage on NFS `$HOME`.
+- Because `$HOME` (`/u/<csid>`) is on NFS with a quota, keep Apptainer's temporary build and cache directories on local `/var/local`.
+
+Add these lines to your `~/.bashrc` (or `~/.zshrc`) and open a new shell before running `airfield` commands:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+export AIRFIELD_CONTAINER_ENGINE=apptainer
+export AIRFIELD_TORCH_INSTALL_TARGET=gpu
+export APPTAINER_TMPDIR="/var/local/$USER-apptainer/tmp"
+export APPTAINER_CACHEDIR="/var/local/$USER-apptainer/cache"
+mkdir -p "$APPTAINER_TMPDIR" "$APPTAINER_CACHEDIR"
+```
+
+Verify the setup with `airfield doctor` (confirm `Container engine: apptainer ...` and `GPU accelerator: ...` both pass). Make sure your `airfield` installation is up to date (`airfield system update --force` or reinstall) so `AIRFIELD_CONTAINER_ENGINE=apptainer` properly takes precedence over `/usr/bin/docker` when passing `--nv` GPU flags.
+
+> Note: Local unprivileged `apptainer build` succeeds on UTCS hosts that have an `/etc/subuid` mapping (such as `nuummite`) or an unconfined `/usr/bin/apptainer` AppArmor rule. On hosts without either, `airfield doctor` warns at build time and you should pull prebuilt images via `image_registry`.
+
 ## Troubleshooting
 
 - **The GUI or rviz panes crash at startup.** They draw on the VNC pane's display `:9`, and a crash can leave a stale lock for it. `scripts/down` then `scripts/up` clears it.
