@@ -144,7 +144,7 @@ On your car (`ssh utavXX`):
 
 1. Verify VPN reachability to `robolidar` (`ping 10.0.0.211`).
 2. Start the base sensor/VESC nodes (`airfield project up teleop` or `navstack` camera + VESC + GUI).
-3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and into the `ut_automata` container (or run inside `airfield package shell ut_automata` from a workspace clone), then run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
+3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and run inside `airfield package shell ut_automata` (`ut_automata` includes `python3-websockets` and `python3-msgpack`; copying to `/tmp/roboracer_chunk_buffered_client.py` or a workspace clone works directly), then run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
 
 ```bash
 python3 /tmp/roboracer_chunk_buffered_client.py \
@@ -191,5 +191,5 @@ You have now operated **four distinct Sense–Plan–Act paradigms** on the same
 To earn **Extra Credit EC3 (`+2.0 pts`)** (due `Fri 3/26 @ 11:59 PM`), complete **one** of the following documented investigations in your Lab Notebook:
 
 1. **Option A — Minimal-Pair Language Conditioning Test:** Hold the camera stationary (or feed identical recorded frames) while querying the server across minimal-pair tokens (`pass_left`, `pass_right`, `wait`, `loop_cw`, `loop_ccw`, plus 1 out-of-distribution `--caption` prompt via `car_deploy/roboracer_chunk_buffered_client.py --caption "..."`). Plot predicted curvature/velocity distributions across tokens and analyze whether the policy genuinely grounds language or collapses to visual priors.
-2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
+2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --server-ip 10.0.0.211 --server-port 18766 --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
 3. **Option C — On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (verifying JetPack/CUDA compatibility per `ut-av/dcdrive` `docs/roboracer_int4_deployment.md` and `car_deploy/README.md`) and compare tethered `robolidar` vs. onboard execution.

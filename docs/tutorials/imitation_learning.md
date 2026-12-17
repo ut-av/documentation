@@ -152,6 +152,8 @@ The webapp has 5 tabs: Bags, Dataset, Visualize, Analysis, and Inference. Data p
 
     In the Process Bag section, select the image processing options and then click "Start Processing" to extract the images and the actions from the rosbag file and save them as individual images in the dataset directory.
 
+    > Note: `RGB`, `Gray`, and `HSV` channels are supported end-to-end by on-car `play.py` ONNX rollout; experimental `Canny` and `Depth` filters are disabled in the webapp because `play.py` does not replicate them during inference.
+
 2. The Dataset tab will allow you to compile the extraced data into a dataset suitable for training a policy. Choose the sampling rates and duration of each example before and after the current timestep (you can use the default sampling rates). Then click "Generate Dataset" to create the dataset. This will create a metadata file which references the images and actions in the dataset directory.
 
     ![aia_datasets.png](../img/aia_datasets.png)
