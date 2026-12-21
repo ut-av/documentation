@@ -2,7 +2,7 @@
 
 Have you ever wondered about the difference between a terminal and a shell? While they are closely related and often used interchangeably, they actually refer to different components of the command-line interface experience.
 
-- Terminal (or terminal emulator): A terminal is an application that provides a text-based interface for interacting with the computer. Historically, "terminals" were physical devices (keyboard + display) that connected to a computer. Today, a terminal emulator is a program (like the Linux Terminal program, iTerm2, or Windows Terminal) that emulates this behavior in a window. The terminal provides input and output — it shows text and sends keystrokes to the running program.
+- Terminal (or terminal emulator): A terminal is an application that provides a text-based interface for interacting with the computer. Historically, "terminals" were physical devices (keyboard + display) that connected to a computer. Today, a terminal emulator is a program (like the Linux Terminal program, iTerm2, or Windows Terminal) that emulates this behavior in a window. The terminal provides input and output: it shows text and sends keystrokes to the running program.
 
 - Shell: A shell is a command-line interpreter program that runs inside the terminal. The shell reads commands you type, interprets them, and runs programs. Common shells include bash, zsh, fish, and PowerShell. The shell provides features like command history, tab completion, scripting, and job control.
 

@@ -1,9 +1,8 @@
 # Tutorial 2: Building Robots in Teams (Git, ROS 2, Airfield & AI Coding Agents)
 
-- **Sense–Plan–Act Classification:** `Slot: Cross-Slot Contracts (R1, R5)` | `Span: Infrastructure` | `Regime: Collaborative Software Engineering`
 - **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 2`** tab.
 
-In this tutorial you will work with your team to learn the basics of [ROS2](../tools/ros.md) and create a shared GitHub project. You'll make your first commits allowing you to share code via [git](../tools/git.md). You will set up VS Code + GitHub Copilot Pro, practice engineering with [AI coding agents](../tools/ai_agents.md) against typed ROS 2 contracts, and build and run a multi-node package with [Airfield](../tools/airfield.md).
+In this tutorial you will work with your team to learn the basics of [ROS2](../tools/ros.md) and create a shared GitHub project. You'll make your first commits allowing you to share code via [git](../tools/git.md). You will set up VS Code + GitHub Copilot Pro, practice working with [AI coding tools](../tools/ai_agents.md) using clear ROS 2 topic specifications, and build and run a multi-node package with [Airfield](../tools/airfield.md).
 
 ## Learning Objectives
 
@@ -237,7 +236,7 @@ If you haven't checked out the `roboracer_ws` repository yet, you can do so by f
 
 #### 2. Create your airfield package
 
-In airfield, a *package* is the unit everything else is built around: it is one buildable ROS2 package, it becomes one container image, and it is its own git repository. Creating one is the first thing you do, and it happens on the host — there is no container to enter first.
+In airfield, a *package* is the unit everything else is built around: it is one buildable ROS2 package, it becomes one container image, and it is its own git repository. Creating one is the first thing you do, and it happens on the host (there is no container to enter first).
 
 > Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your lab machine has a `src/` folder and a `container` script instead, follow the container shell instructions at the end of this step. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
 
@@ -888,7 +887,7 @@ This opens one tmux window with both nodes side by side, which is the same thing
 
 ### Engineering a ROS 2 Diagnostics Node (`node_c`) with an AI Coding Agent
 
-Now that you have built `node_a` and `node_b` by hand and understand how Airfield compiles and launches ROS 2 nodes, you will use **VS Code + GitHub Copilot Pro** (or your preferred AI coding agent) as a systems engineer—by writing an explicit interface contract first and auditing every generated line.
+Now that you have built `node_a` and `node_b` by hand and understand how Airfield compiles and launches ROS 2 nodes, you will use **VS Code + GitHub Copilot Pro** (or your preferred AI coding assistant) by writing clear workspace rules in `AGENTS.md` first and reviewing every generated line.
 
 1. Read the [AI Coding Agents guide](../tools/ai_agents.md).
 2. Create `~/roboracer_ws/packages/team_tutorial/AGENTS.md` using the starter template from that guide, and add a section specifying **`node_c`**:
@@ -901,10 +900,10 @@ Now that you have built `node_a` and `node_b` by hand and understand how Airfiel
 5. Add a quick `pytest` unit test under `test/test_node_c.py` exercising the zero-message guard (`0` messages -> no `ZeroDivisionError`), then run `airfield package cmd team_tutorial -- bash -lc 'cd ~/workspace && colcon test --packages-select team_tutorial && colcon test-result --verbose'`.
 6. Rebuild, launch `airfield project up team_tutorial`, and verify live output with `ros2 topic echo /hello_stats`. Tear down with `airfield project down`.
 
-!!! success "Lab Notebook — AI Coding Agent Contract & Audit (Tier 2)"
+!!! success "Lab Notebook: AI Coding Workflow & Code Review"
     In your **individual** `Tutorial 2` tab:
     1. Paste your `AGENTS.md` specification and a screenshot of all 3 panes (`node_a`, `node_b`, `node_c`) running via `airfield project up team_tutorial`.
-    2. Write a **1-paragraph critical audit**: What did the AI coding agent get right on the first try, what bug or assumption did you have to fix or verify, and how does `AGENTS.md` enforce interface parity (`R1`)? (Be ready to explain any line of `node_c.py` aloud to your Pod Mentor!)
+    2. Write a **short review paragraph**: What did the AI coding tool get right on the first try, what bug or assumption did you have to fix or verify, and how did `AGENTS.md` help keep the ROS 2 interface consistent? (Be ready to explain any line of `node_c.py` to your peer mentor or instructor.)
 
 ### Commit any remaining changes
 
@@ -927,7 +926,7 @@ airfield subpackages status
 
 > `airfield subpackages commit -m "your message"` and `airfield subpackages push` work across every package that has changes, which is useful once you are editing more than one. Both ask you to confirm each package before they touch it.
 
-!!! success "Lab Notebook — Final Commit & Researcher's Challenge"
+!!! success "Lab Notebook: Final Commit & Researcher's Challenge"
     Include a screenshot of `git log` / `airfield subpackages status` showing your final shared repository commits (`node_a`, `node_b`, `node_c`, and `AGENTS.md`).
 
     **Researcher's Challenge (Optional):** Modify `plans/team_tutorial.yaml` to add a 4th pane running `ros2 topic hz /hello_stats` and record the measured end-to-end latency distribution across 20 messages.

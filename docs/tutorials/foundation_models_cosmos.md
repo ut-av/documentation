@@ -1,37 +1,37 @@
-# Tutorial 7: Foundation Models — Fine-Tuning & Deploying Cosmos 3 (DriveDC)
+# Tutorial 7: Foundation Models (Fine-Tuning & Deploying Cosmos 3 VLA)
 
-- **Sense–Plan–Act Classification:** `Slot: Sense → Act` | `Span: 3 (End-to-End VLA)` | `Regime: Foundation Model Fine-Tuning & Distillation`
+- **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 7`** tab.
 
-In Tutorials 4–6, you built a classical navigation stack (`Nav2`), trained a small convolutional behavior-cloning policy (`av_imitation`), and trained an RL policy in simulation (`PPO`). In this capstone tutorial, you apply the **exact same Sense–Plan–Act contracts (`R1`) and data-to-deployment harness (`R3`, `R4`)** to **DriveDC**, a Vision-Language-Action (VLA) diffusion policy fine-tuned from **NVIDIA Cosmos 3** (`Cosmos3-Edge-Policy-DROID`).
+In Tutorials 4-6, you built a classical navigation stack (`Nav2`), trained a small convolutional behavior-cloning policy (`av_imitation`), and trained an RL policy in simulation (`PPO`). In this final Phase 1 tutorial, you will work with a Vision-Language-Action (VLA) foundation model fine-tuned from **NVIDIA Cosmos 3** (`Cosmos3-Edge-Policy-DROID`), running through the same ROS 2 drive interface (`/ackermann_curvature_drive`) as your earlier controllers.
 
-Instead of mapping one image directly to one instantaneous command, DriveDC takes a single forward-facing RGB image $I_t$ plus a natural-language instruction $l_t$ (such as `"loop_ccw"` or `"pass_right"`) and predicts a **32-step future action chunk** in $\mathbb{R}^9$ (`3D translation` + `6D continuous rotation`).
+Instead of mapping one image to a single immediate steering command, a VLA takes a camera image and a natural-language instruction (such as `"loop_ccw"` or `"pass_right"`) and predicts a short chunk of future robot motions.
 
 ## Prerequisites
 
 - Completed [Tutorial 5: Imitation Learning](imitation_learning.md) with recorded `.db3` (SQLite3) ROS 2 driving bags from your car.
 - Completed [Tutorial 4: Navigation](navigation.md) (`car.lua` calibrated and `/ackermann_curvature_drive` verified).
-- **TACC account & course allocation** (set up in Week 1 — e.g., Lonestar6 `ls6.tacc.utexas.edu` or Vista `vista.tacc.utexas.edu` — for dataset conversion, evaluation, and fine-tuning).
-- Car reachable over WireGuard VPN (and optionally an **8 GB+ UTCS GPU workstation** such as `nuummite.cs.utexas.edu` for low-latency live INT4 serving).
+- **TACC account and course allocation** (for example, Lonestar6 `ls6.tacc.utexas.edu` or Vista `vista.tacc.utexas.edu`) for dataset conversion, evaluation, and optional fine-tuning.
+- Car reachable over WireGuard VPN (and optionally an **8 GB+ UTCS GPU workstation** such as `nuummite.cs.utexas.edu` for low-latency live serving).
 
 ## Learning Objectives
 
-- Run robotics data pipelines, offline VLA diagnostics, and Slurm GPU jobs (`idev` / `sbatch`) on **TACC** (`$WORK` and `$SCRATCH`).
-- Convert raw ROS 2 driving bags into **LeRobot v3** datasets using episode-level (session-level) train/val/test splits and $\mathbb{R}^9$ (`pos_xyz + rot6d`) relative pose deltas.
-- Understand Cosmos 3's two-tower architecture (frozen VLM **Reasoner** + fine-tuned diffusion **Generator**) and why `mode="joint"` training prevents action collapse while `mode="policy"` validation prevents **causal leakage**.
-- Visually debug VLA action-chunk predictions against ground truth (`check_roboracer_predictions.py`) *before* touching hardware.
-- Understand 7B→4B distillation and NF4/INT4 quantization (`31 GB → ~5.7 GB` total footprint) and safely deploy the 15 Hz receding-horizon chunk-buffered client (via a TACC SSH tunnel or an 8 GB+ UTCS GPU desktop) with **Understand-Before-It-Acts** dry-run verification.
-- Synthesize quantitative and qualitative tradeoffs across all four paradigms (`Classical Nav2`, `CNN BC`, `PPO RL`, and `Cosmos 3 VLA`).
+- Run robotics data pipelines, offline VLA checks, and Slurm GPU jobs (`idev` / `sbatch`) on **TACC** (`$WORK` and `$SCRATCH`).
+- Audit raw ROS 2 driving bags and convert them into **LeRobot v3** datasets using recording-session train/eval/test splits and local relative motion targets.
+- Understand how a pretrained vision-language backbone pairs with a fine-tuned action generator, and why keeping the pretrained backbone frozen or lightly adapted prevents small robot datasets from erasing general visual knowledge.
+- Inspect predicted trajectories visually (`check_roboracer_predictions.py`) before running on the car, and see why leaking future frames during evaluation gives misleadingly good offline scores.
+- Understand how model distillation, quantization, and action-chunk buffering let a multi-billion-parameter model run within real-time latency and memory budgets, and test safely on the car after a dry run.
+- Compare classical navigation (`Nav2`), imitation learning (`CNN BC`), reinforcement learning (`PPO`), and foundation models (`Cosmos 3 VLA`) across data, compute, flexibility, and failure modes.
 
 ---
 
-## Background: Why Cosmos 3 Needs First-Principles Robotics Debugging
+## Background: Key Ideas When Debugging Foundation Models on Robots
 
-Four real engineering failures discovered during the development of DriveDC show why fundamentals from Tutorials 1–6 scale directly to 4B–7B foundation models:
+Working with a large foundation model on a real robot surfaces the same fundamentals from Tutorials 1-6, at a larger scale:
 
-1. **Action Collapse (`mode="policy"` vs. `mode="joint"`):** When fine-tuned solely in `mode="policy"`, the shared Generator backbone had to reconstruct future video frames *and* predict actions from a single frame—collapsing to straight-line driving. Mixing `forward_dynamics`, `inverse_dynamics`, and `policy` objectives per sample (`mode="joint"`) restored responsive turning, while keeping validation strictly in `mode="policy"`.
-2. **Causal Leakage (`mode="inverse_dynamics"`):** Validating in `inverse_dynamics` gave a deceptively low loss because the model received **real future video frames**—effectively reading off a turn that had already happened rather than predicting it causally (violating `R1`!).
-3. **Observational Aliasing:** When the same hallway or intersection appears in clockwise and counter-clockwise recordings (or `pass_left` vs. `pass_right` vs. `wait`), a model that ignores language regresses to the mean straight path. Standardizing minimal-pair direction tokens resolves the ambiguity.
-4. **Normalization Drift:** Expanding a dataset changes velocity mean and yaw range. `minmax` action normalization statistics (`compute_roboracer_stats.py`) must be recomputed and versioned alongside every model checkpoint.
+1. **Mode Collapse and Train/Eval Consistency:** If a policy averages across conflicting behaviors or sees different input formatting at training vs. deployment time, it can predict near-constant straight-line commands even when training loss looks fine. Always plot predictions across turns and straightaways before testing on hardware.
+2. **Future-Frame Leakage:** Offline evaluation only reflects real driving when the model predicts solely from current and past camera frames (`--mode policy`). Giving the model future frames (as in `--mode inverse_dynamics`) makes offline error look artificially low because the model can see the turn that already happened.
+3. **Ambiguous Scenes and Language Prompts:** At a symmetric hallway or intersection, the camera frame alone looks identical whether the car should go left, go right, or wait. Conditioning on clear text instructions lets the model disambiguate what to do.
+4. **Action Normalization Drift:** Whenever you add new driving behaviors (like stopping or sharper turns), velocity and steering ranges shift. Always recompute action normalization statistics (`compute_roboracer_stats.py`) from your training split and keep them paired with the checkpoint.
 
 ---
 
@@ -41,9 +41,9 @@ Four real engineering failures discovered during the development of DriveDC show
 
 Log in to your assigned **TACC** cluster (`ssh <tacc-user>@<tacc-host>`, e.g., `ls6.tacc.utexas.edu` or `vista.tacc.utexas.edu`). Keep TACC storage quotas and policies in mind:
 
-- **`$HOME`**: Small quota — do not store virtualenvs, HF caches, datasets, or checkpoints here.
-- **`$WORK`**: Persistent across purges — store your `ut-av/dcdrive` checkout, `.venv`, and model checkpoints here.
-- **`$SCRATCH`**: High-capacity fast filesystem (subject to TACC's periodic purge policy) — store `UV_CACHE_DIR`, `HF_HOME`, `.db3` bags, LeRobot datasets, and evaluation plots here.
+- **`$HOME`**: Small quota. Do not store virtualenvs, Hugging Face caches, datasets, or checkpoints here.
+- **`$WORK`**: Persistent across purges. Store your `ut-av/dcdrive` checkout, `.venv`, and model checkpoints here.
+- **`$SCRATCH`**: High-capacity fast filesystem (subject to TACC's periodic purge policy). Store `UV_CACHE_DIR`, `HF_HOME`, `.db3` bags, LeRobot datasets, and evaluation plots here.
 
 !!! warning "Never run GPU workloads on TACC login nodes"
     Login nodes (`login1`, `login2`, ...) are shared among all users for SSH, file transfers, and submitting Slurm jobs. Heavy `uv` builds, dataset conversions, training, and model inference **must** run on compute nodes via `idev` (interactive) or `sbatch` (batch).
@@ -103,7 +103,7 @@ cd "$WORK/dcdrive"
 
 ### 2. Convert ROS 2 Bags to LeRobot v3 (Session-Level Splits)
 
-On your TACC compute node, create a session-level split file `team_bag_split.json` with `"train"`, `"eval"`, and `"test"` keys listing your team's bag directory names (see `roboracer_bag_split.json` for the JSON structure). Then run `convert_roboracer_to_lerobot.py` to pair camera frames with nearest-timestamp `/odom` readings and compute relative $\mathbb{R}^9$ pose deltas (`[dx, dy, dz, rot6d]`) — `--subgoal-lookahead-s` defaults to `0.0` to match the shipped checkpoints:
+On your TACC compute node, create a session-level split file `team_bag_split.json` with `"train"`, `"eval"`, and `"test"` keys listing your team's bag directory names (see `roboracer_bag_split.json` for the JSON structure). Then run `convert_roboracer_to_lerobot.py` to pair camera frames with nearest-timestamp `/odom` readings and compute relative local pose deltas (`--subgoal-lookahead-s` defaults to `0.0` to match the shipped checkpoints):
 
 ```bash
 cd "$WORK/dcdrive"
@@ -122,19 +122,19 @@ Repeat with `--split eval` (note: `"eval"`, not `"val"`) and `--split test` into
 
 > **Why split by recording session, not by frame?** At 15–30 Hz, consecutive frames are 33–67 ms apart and nearly identical. Random frame-level splitting leaks near-duplicate frames into validation and hides overfitting.
 
-!!! success "Lab Notebook — Step 1 (Data Conversion & Normalization)"
+!!! success "Lab Notebook: Step 1 (Data Conversion & Normalization)"
     1. Document how many bags, episodes, and total frames your team converted into LeRobot v3.
-    2. Explain in 2–3 sentences why DriveDC uses **relative $\mathbb{R}^9$ (`pos_xyz + rot6d`) pose deltas** instead of global `(x, y)` coordinates or Euler yaw angles.
+    2. Explain in 2-3 sentences why predicting **relative local pose changes** works better across hallways than predicting absolute room `(x, y)` coordinates.
     3. Record the `minmax` velocity and yaw ranges printed by `compute_roboracer_stats.py`.
 
-### 3. Inspect Training Config & Check Causal Leakage Visually on TACC
+### 3. Inspect Training Config & Check Predictions Visually on TACC
 
 Open and inspect `cosmos_framework/configs/base/experiment/action/posttrain_config/action_policy_roboracer_nano.py`:
 
-- Notice **`keys_to_select`**: only the Generator expert, timestep embedder, and action bridges train; the vision-language **Reasoner stays frozen** so a few hours of driving data does not overwrite pretrained visual grounding.
-- Notice **`dataloader_train` (`mode="joint"`)** vs. **`dataloader_val` (`mode="policy"`)**.
+- Notice which parameters are trained (`keys_to_select`): the pretrained vision-language backbone stays frozen while the action generator and adapters train, so a few hours of car data does not overwrite general visual knowledge.
+- Notice how training (`dataloader_train`) and validation (`dataloader_val`) are configured so validation always evaluates in deployable single-frame `policy` mode.
 
-Run `check_roboracer_predictions.py` on held-out test episodes using the distilled Hugging Face INT4 checkpoint in **deployable `policy` mode** (single RGB frame + instruction) and compare against **`inverse_dynamics` mode** (which leaks future frames). You can run these commands inside your active `idev` GPU session or submit them as a Slurm batch job (`sbatch eval_vla.slurm`):
+Run `check_roboracer_predictions.py` on held-out test episodes using the quantized checkpoint in **deployable `policy` mode** (single RGB frame + instruction) and compare against **`inverse_dynamics` mode** (which has access to future frames). You can run these commands inside your active `idev` GPU session or submit them as a Slurm batch job (`sbatch eval_vla.slurm`):
 
 ```bash
 #!/bin/bash
@@ -172,9 +172,9 @@ rsync -avP <tacc-user>@<tacc-host>:"\$SCRATCH/vla_eval_*" ./
 
 *(Optional fine-tuning on TACC: launch `torchrun` training scripts against `$SCRATCH/roboracer_lerobot_train` inside a multi-GPU or single-GPU `sbatch` script targeting `gpu-a100` / `gh`, saving checkpoints to `$WORK` or `$SCRATCH`.)*
 
-!!! success "Lab Notebook — Step 2 (Visual Prediction & Causal Leakage Analysis)"
+!!! success "Lab Notebook: Step 2 (Visual Prediction Check)"
     1. Include side-by-side trajectory and camera-overlay plots from `vla_eval_policy` and `vla_eval_invdyn`.
-    2. Explain why `mode="inverse_dynamics"` achieves lower error offline yet **cannot drive a real car**, and relate this directly to the **Understand-Before-It-Acts** principle.
+    2. Explain why `mode="inverse_dynamics"` achieves lower error offline yet **cannot drive a real car**, and why visual checks matter before testing on hardware.
 
 ### 4. Launch the Quantized VLA Server & Smoke-Test (Off-Car)
 
@@ -250,7 +250,7 @@ asyncio.run(main())
 EOF
 ```
 
-### 5. Understand-Before-It-Acts Dry Run & Live Car Rollout (15 Hz)
+### 5. Dry-Run Verification & Live Car Rollout (15 Hz)
 
 On your car (`ssh utavXX@<car-ip>`):
 
@@ -258,7 +258,7 @@ On your car (`ssh utavXX@<car-ip>`):
    - **TACC Option A:** confirm your SSH tunnel terminal (`ssh -N -L 18766:<compute-node>:18766 <tacc-user>@<tacc-host>`) is open (`SERVER_IP=127.0.0.1`).
    - **UTCS GPU Desktop Option B:** confirm VPN/network reachability to your GPU workstation (`SERVER_IP=<gpu-host-ip>`).
 2. Start the base sensor/VESC nodes (`airfield project up teleop` or `navstack` camera + VESC + GUI).
-3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and run inside `airfield package shell ut_automata` (`ut_automata` includes `python3-websockets` and `python3-msgpack`; copying to `/tmp/roboracer_chunk_buffered_client.py` or `~/roboracer_ws/packages/ut_automata/` works directly), then run a **dry-run sanity check FIRST** (no `--live` flag — prints predictions without publishing to `/ackermann_curvature_drive`):
+3. Copy `car_deploy/roboracer_chunk_buffered_client.py` from your `ut-av/dcdrive` checkout onto the car and run inside `airfield package shell ut_automata` (`ut_automata` includes `python3-websockets` and `python3-msgpack`; copying to `/tmp/roboracer_chunk_buffered_client.py` or `~/roboracer_ws/packages/ut_automata/` works directly). Run a **dry-run sanity check first** (omit `--live` so it prints predictions without publishing to `/ackermann_curvature_drive`):
 
 ```bash
 python3 /tmp/roboracer_chunk_buffered_client.py \
@@ -281,29 +281,29 @@ python3 /tmp/roboracer_chunk_buffered_client.py \
 
 5. Tear down cleanly with `airfield project down` when finished, stop your server process, close the SSH tunnel, and exit your TACC `idev` allocation (or `scancel` your Slurm job).
 
-!!! success "Lab Notebook — Step 3 (Dry-Run & Live VLA Rollout)"
+!!! success "Lab Notebook: Step 3 (Dry-Run & Live VLA Rollout)"
     1. Paste terminal output from your **dry-run** check showing predicted `(velocity, curvature)` values when pointing the car at a left turn vs. a straight hallway.
     2. Include a video of your live `--direction loop_ccw` car rollout and document observed inference latency vs. 15 Hz chunk-buffer smoothness and failure modes.
 
-### 6. Phase 1 Capstone: Cross-Paradigm Evaluation (`R6`)
+### 6. Phase 1 Capstone: Comparing Driving Approaches
 
-You have now operated **four distinct Sense–Plan–Act paradigms** on the same UT-AUTOmata car and software contracts. Complete the capstone comparison table in your Lab Notebook.
+You have now run four distinct driving methods on the same car and ROS 2 interface. Complete the capstone comparison table in your Lab Notebook.
 
-!!! success "Lab Notebook — Step 4 (Cross-Paradigm `R6` Synthesis Table)"
-    Fill in a comparison table across **1) Classical Nav2**, **2) CNN Behavior Cloning**, **3) PPO Reinforcement Learning (Sim)**, and **4) Cosmos 3 VLA (DriveDC)** comparing:
-    - **SPA Slot / Span / Regime**
-    - **Data / Map / Sim Requirements**
+!!! success "Lab Notebook: Step 4 (Cross-Paradigm Comparison Table)"
+    Fill in a comparison table across **1) Classical Nav2**, **2) CNN Behavior Cloning**, **3) PPO Reinforcement Learning (Sim)**, and **4) Cosmos 3 VLA** comparing:
+    - **How It Works (Modular vs. End-to-End)**
+    - **Data, Map, or Simulator Requirements**
     - **Compute & Latency Footprint**
     - **Interpretability & Debugging Method**
-    - **Failure Mode Observed on Your Team's Car/Track**
-    - **When You Would Choose This Paradigm in a Real Research Project**
+    - **Failure Mode Observed on Your Team's Car or Track**
+    - **When You Would Choose This Approach in a Real Project**
 
 ---
 
-## Extra Credit EC3: Cosmos 3 VLA Research Challenge (`+2.0 pts`)
+## Extra Credit EC3: Foundation Model (VLA) Challenge (`+2.0 pts`)
 
 To earn **Extra Credit EC3 (`+2.0 pts`)** (due `Fri 3/26 @ 11:59 PM`), complete **one** of the following documented investigations in your Lab Notebook:
 
-1. **Option A — Minimal-Pair Language Conditioning Test:** Hold the camera stationary (or feed identical recorded frames) while querying the server across minimal-pair tokens (`pass_left`, `pass_right`, `wait`, `loop_cw`, `loop_ccw`, plus 1 out-of-distribution `--caption` prompt via `car_deploy/roboracer_chunk_buffered_client.py --caption "..."`). Plot predicted curvature/velocity distributions across tokens and analyze whether the policy genuinely grounds language or collapses to visual priors.
-2. **Option B — VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --server-ip <127.0.0.1-or-gpu-host-ip> --server-port 18766 --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, copy it to TACC `$SCRATCH/roboracer_bags`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
-3. **Option C — On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (verifying JetPack/CUDA compatibility per `ut-av/dcdrive` `docs/roboracer_int4_deployment.md` and `car_deploy/README.md`) and compare tethered TACC/workstation serving vs. onboard execution.
+1. **Option A: Language Conditioning Test:** Hold the camera stationary (or feed identical recorded frames) while querying the server across contrasting prompts (`pass_left`, `pass_right`, `wait`, `loop_cw`, `loop_ccw`, plus one out-of-distribution `--caption` prompt via `car_deploy/roboracer_chunk_buffered_client.py --caption "..."`). Plot predicted curvature and velocity across prompts and analyze whether the policy responds to language instructions or ignores them.
+2. **Option B: VLA DAgger Data Collection & Evaluation:** Record a corrective VLA rollout bag using `car_deploy/roboracer_chunk_buffered_client.py --server-ip <127.0.0.1-or-gpu-host-ip> --server-port 18766 --live --direction loop_ccw --record-bag roboracer_$(date +%Y%m%d_%H%M%S)_dagger`, copy it to TACC `$SCRATCH/roboracer_bags`, convert it into LeRobot v3, inspect `scan_roboracer_bag_quality.py`, and evaluate where the baseline VLA failed vs. your human correction.
+3. **Option C: On-Device Jetson Orin Nano Quantization Benchmark:** Benchmark standalone on-device inference latency and memory (`jtop`) on the Orin Nano (checking JetPack and CUDA compatibility in `ut-av/dcdrive` `docs/roboracer_int4_deployment.md` and `car_deploy/README.md`) and compare tethered TACC/workstation serving vs. onboard execution.

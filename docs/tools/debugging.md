@@ -1,10 +1,10 @@
-# Visual & Systems Debugging Runbook
+# Debugging Guide
 
-When something breaks on the car, a lab machine, or in simulation, resist guessing or blindly re-running commands. Follow the **Sense–Plan–Act Debugging Loop**:
+When something breaks on the car, a lab machine, or in simulation, avoid guessing or blindly re-running commands. Follow this debugging loop:
 
 1. **Observe the exact symptom** (copy the full terminal traceback or GUI state).
-2. **Isolate the layer** (Network/VPN → Airfield Container → ROS 2 Topic/TF Contract → Algorithm/Model).
-3. **Verify visually** using `ut_automata gui`, `rviz2`, or `ros2 topic hz / echo`.
+2. **Isolate the layer** (Network/VPN -> Airfield Container -> ROS 2 Topic/TF -> Algorithm/Model).
+3. **Verify visually** using `ut_automata gui`, `rviz2`, or `ros2 topic hz` / `echo`.
 
 Use the symptom table below before posting on **Ed Discussion** or Slack.
 
@@ -51,7 +51,7 @@ Use the symptom table below before posting on **Ed Discussion** or Slack.
   scripts/build <package_name>
   ```
 
-- **Environment variable ignored (`MAP=...`, `SENSOR_ID=...`, `EXPERIMENT=...`):** Never run `airfield project up` from *inside* an existing tmux session—tmux panes inherit environment variables from the tmux server. Exit tmux (or run `airfield project down`) and launch from a plain SSH shell.
+- **Environment variable ignored (`MAP=...`, `SENSOR_ID=...`, `EXPERIMENT=...`):** Never run `airfield project up` from *inside* an existing tmux session, because tmux panes inherit environment variables from the tmux server. Exit tmux (or run `airfield project down`) and launch from a plain SSH shell.
 - **Updating outdated Airfield or recipes:**
 
   ```bash
@@ -86,7 +86,7 @@ Use the symptom table below before posting on **Ed Discussion** or Slack.
 
 - **LiDAR points miss doorway/object edges in RViz (`/camera_0/image_rect`):**
   - If straight lines near image edges are still curved → intrinsic `calibration.txt` missing or mounted wrong (`grep params ~/roboracer_ws/.air`).
-  - If straight lines are rectified but all LiDAR dots shift uniformly left/right → physical LiDAR yaw rotation or loose sensor mount (`av_description/urdf/roboracer.urdf.xml`). Notify your Pod Mentor to inspect the mount.
+  - If straight lines are rectified but all LiDAR dots shift uniformly left/right -> physical LiDAR yaw rotation or loose sensor mount (`av_description/urdf/roboracer.urdf.xml`). Ask a peer mentor to inspect the mount.
 
 ## 5. VESC, Calibration & Safe Actuation
 

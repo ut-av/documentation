@@ -1,6 +1,5 @@
 # Tutorial 4: Classical Navigation (Calibration, SLAM, AMCL & Nav2)
 
-- **Sense–Plan–Act Classification:** `Slot: Sense (AMCL) + Plan (Nav2) + Act (Pure Pursuit / VESC)` | `Span: 1 per slot` | `Regime: Analytic & Probabilistic`
 - **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 4`** tab.
 
 How does a robot know where it is in the world? Mapping and localization are fundamental problems in robotics that enable autonomous navigation. In this tutorial, you will learn how to run a Simultaneous Localization and Mapping (SLAM) algorithm to build a map of the environment while keeping track of the robot's position within that map. Then, you will use Adaptive Monte Carlo Localization (AMCL) to localize the robot on the map you've collected and then use the [ROS2 Navigation Stack](https://docs.nav2.org/) to navigate the robot to a goal.
@@ -54,7 +53,7 @@ airfield project up car_calibration
 When tmux launches, the left pane will contain instructions. The steps described here summarize and help describe the process that you will be guided through in the tmux session.
 
 !!! info "Where the script saves your calibration"
-    Each step writes its result to `car.lua`, and on a migrated workspace there are two copies of that file: the source copy at `~/roboracer_ws/packages/ut_automata/config/car.lua`, which every build copies over the installed one, and the installed copy under `~/roboracer_ws/.airfield/workspace/install/`, which is the one the vesc driver actually loads. The script writes both, so a value takes effect as soon as you restart the vesc driver — there is no build step in the middle.
+    Each step writes its result to `car.lua`, and on a migrated workspace there are two copies of that file: the source copy at `~/roboracer_ws/packages/ut_automata/config/car.lua`, which every build copies over the installed one, and the installed copy under `~/roboracer_ws/.airfield/workspace/install/`, which is the one the vesc driver actually loads. The script writes both, so a value takes effect as soon as you restart the vesc driver (no build step needed in the middle).
 
     The script names the files it wrote in each save message, so you can confirm both were updated:
 
@@ -252,7 +251,7 @@ This step will calibrate the relationship between velocity commands and actual s
 
 **Tips:**
 
-- **Physical tape-measure measurement is strongly recommended** — `/odom` itself is integrated from the uncalibrated `speed_to_erpm_gain`, so relying on odometry alone can preserve calibration bias
+- **Physical tape-measure measurement is strongly recommended:** `/odom` itself is integrated from the uncalibrated `speed_to_erpm_gain`, so relying on odometry alone can preserve calibration bias
 
 - A straight hallway or parking space works well
 
@@ -321,7 +320,7 @@ Once you have applied and recorded your calibration, tear the session down:
 airfield project down
 ```
 
-> Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the VESC serial port stays held — the next launch then fails to open it. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
+> Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the VESC serial port stays held, so the next launch fails to open it. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
 
 ### 2. Build a Map with SLAM Toolbox
 
@@ -338,16 +337,16 @@ Once the plan is up, connect to the car with the [TurboVNC viewer](../tools/vnc.
 
 Teleoperate the car around the environment using the joystick. As you drive, watch in RViz how the SLAM algorithm builds the map in real time.
 
-> NOTE: Drive slowly and steadily to ensure accurate mapping. Fast and sudden movements can lead to poor map quality. If you find that the map is not building well, you may need to adjust the parameters of the SLAM algorithm, which are located in `~/roboracer_ws/packages/av_navigation/av_navigation/config/slam.yaml`. That file is loaded from the *installed* copy of the package, not the source tree you edit, so a change needs `scripts/build av_navigation` and a relaunch before it takes effect — see [the configuration step below](#update-the-navstack-configuration).
+> NOTE: Drive slowly and steadily to ensure accurate mapping. Fast and sudden movements can lead to poor map quality. If you find that the map is not building well, you may need to adjust the parameters of the SLAM algorithm, which are located in `~/roboracer_ws/packages/av_navigation/av_navigation/config/slam.yaml`. That file is loaded from the *installed* copy of the package, not the source tree you edit, so a change needs `scripts/build av_navigation` and a relaunch before it takes effect (see [the configuration step below](#update-the-navstack-configuration)).
 
 
-Once your map is complete, save it with `map_saver_cli`. That tool lives in the `av_navigation` container, so run it through airfield, and write it into the package's source tree — `$HOME/workspace/src/av_navigation` inside the container is `~/roboracer_ws/packages/av_navigation` on the car:
+Once your map is complete, save it with `map_saver_cli`. That tool lives in the `av_navigation` container, so run it through airfield, and write it into the package's source tree (`$HOME/workspace/src/av_navigation` inside the container is `~/roboracer_ws/packages/av_navigation` on the car):
 
 ```bash
 airfield package cmd av_navigation -- bash -lc 'ros2 run nav2_map_server map_saver_cli -f $HOME/workspace/src/av_navigation/av_navigation/maps/track'
 ```
 
-Replace `track` with your desired map name. Run this from the plan's empty first pane, or from a second ssh session, while the `record_map` plan is still up — `map_saver_cli` subscribes to the `/map` topic that SLAM Toolbox is publishing, and the topic disappears when you tear the plan down.
+Replace `track` with your desired map name. Run this from the plan's empty first pane, or from a second ssh session, while the `record_map` plan is still up, because `map_saver_cli` subscribes to the `/map` topic that SLAM Toolbox is publishing, and the topic disappears when you tear the plan down.
 
 > `$HOME` is in single quotes so the *container's* shell expands it, not your host shell. The two are not always the same path.
 
@@ -430,7 +429,7 @@ Then update the `max_curvature` value, which is the inverse of the turning radiu
 ```
 
 !!! warning "Edit `navigation.launch.py`, not `twist_to_ackermann.launch.py`"
-    The package also ships a standalone `twist_to_ackermann.launch.py` with its own `max_curvature` launch argument. The `navstack` plan does not use it — it runs `navigation.launch.py`, which creates the node directly with the parameters shown above. Editing the standalone launch file has no effect on the plan.
+    The package also ships a standalone `twist_to_ackermann.launch.py` with its own `max_curvature` launch argument. The `navstack` plan does not use it; it runs `navigation.launch.py`, which creates the node directly with the parameters shown above. Editing the standalone launch file has no effect on the plan.
 
 Both of these files are read from the installed copy of the package, not from the source tree you just edited, so build `av_navigation` to install your changes:
 
@@ -455,7 +454,7 @@ MAP=track airfield project up navstack
 > Substitute `track` with the name of your saved map if different. With no `MAP` set, the plan falls back to the `gdc_3n` map that ships with the package.
 
 !!! tip "Launch from your ssh shell, not from inside tmux"
-    `MAP` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the nav2 pane may fall back to `gdc_3n` no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
+    `MAP` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server, not from the command you just typed. If you launch the plan from inside an existing tmux session, the nav2 pane may fall back to `gdc_3n` no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
 
 Once the nodes are running, connect to the car using the TurboVNC Client:
 
@@ -490,13 +489,13 @@ You've now localized the car!
 
 Now that the car is localized, we can use the classical navigation stack to make the car move to a specific location on the map.
 
-First, set up an **Understand-Before-It-Acts** check: set a desired goal pose by clicking the "2D Nav Goal" button in the toolbar and click + drag on the map. **Before** holding `R1`, inspect the planned path in RViz and watch `ut_automata gui` (or `ros2 topic echo /ackermann_curvature_drive --once`) to confirm the commanded velocity and curvature sign match the planned turn.
+First, check the planned path and commands before enabling motion: set a desired goal pose by clicking the "2D Nav Goal" button in the toolbar and click + drag on the map. **Before** holding `R1`, inspect the planned path in RViz and watch `ut_automata gui` (or `ros2 topic echo /ackermann_curvature_drive --once`) to confirm the commanded velocity and curvature sign match the planned turn.
 
 ![Nav Goal](../img/goal_pose.png)
 
 Once the commanded direction matches your prediction, hold the `R1` button on the PS4 Joystick to allow the car to move.
 
-!!! success "Lab Notebook — Map, Videos & Behavior Observations"
+!!! success "Lab Notebook: Map, Videos & Behavior Observations"
     1. Include a screenshot of your saved SLAM map (`.pgm`/RViz view) and list the map filename and resolution.
     2. Record videos of the car navigating to goals **in front** of the car and **behind** the car. Observe and explain how Ackermann `min_turning_r` constraints and AMCL particle convergence affect front vs. behind goals.
     3. Include your `ut_automata gui` pre-actuation check confirming commanded velocity/curvature matched the planned path before holding `R1`.
@@ -517,4 +516,4 @@ Respond to the following questions in your `Tutorial 4` Lab Notebook tab:
 2. Now that your car can localize and navigate to specific points on a pre-recorded map, how would you make the car navigate a closed racetrack autonomously using the classical navigation stack? Sketch a Python script (using `nav2_simple_commander` / `FollowWaypoints` or `NavigateToPose` actions) that cycles through ordered waypoints.
 3. What issues did you encounter while configuring SLAM, AMCL, or Nav2 (including any `scripts/build av_navigation` rebuild gotchas), and how did you diagnose and resolve them?
 
-**Researcher's Challenge (Optional):** Implement and run a multi-waypoint autonomous lap script (`nav2_simple_commander`) on your saved hallway/track map and record lap time variance across 3 consecutive laps as your **Classical Baseline (`R6`)**.
+**Researcher's Challenge (Optional):** Implement and run a multi-waypoint autonomous lap script (`nav2_simple_commander`) on your saved hallway/track map and record lap time variance across 3 consecutive laps as your **Classical Baseline**.

@@ -1,6 +1,5 @@
 # Tutorial 5: Imitation Learning Policy (Behavior Cloning & GPU Training)
 
-- **Sense–Plan–Act Classification:** `Slot: Sense → Act` | `Span: 3 (End-to-End)` | `Regime: Behavior Cloning (+ Extra Credit EC1: DAgger)`
 - **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 5`** tab.
 
 Imitation learning is a type of machine learning where a model is trained to imitate the behavior of an expert. In this case, the expert is the driver of the car. The model is trained to imitate the behavior of the driver by learning from the dataset collected from manual driving.
@@ -61,7 +60,7 @@ When you are done recording, tear the session down:
 airfield project down
 ```
 
-!!! success "Lab Notebook — Data Collection Protocol"
+!!! success "Lab Notebook: Data Collection Protocol"
     Document where and how you recorded your demonstrations (track geometry, lighting, total duration, number of bags), and explain what **causal observation–action separation** means when training from camera images.
 
 > Always shut down with `airfield project down` rather than closing the tmux session, so the containers stop with it and the camera, lidar, and VESC serial port are released. After a hard crash or power loss, add `--prune` to sweep any leftover containers.
@@ -91,7 +90,7 @@ Our data was recorded as rosbag files. We will use the AV Imitation Annotator to
 
 While the commands here can be run on the car, it is much better to copy the data to a more powerful machine and run the data processing there.
 
-In order to get the data from the car onto your assigned **UTCS GPU lab machine** (the primary training host—do **not** train large CNNs on the car unless using the fallback below), use `rsync` into `/var/local/$USER/data/` so you do not exceed your UTCS `$HOME` disk quota:
+In order to get the data from the car onto your assigned **UTCS GPU lab machine** (the primary training host; do **not** train large CNNs on the car unless using the fallback below), use `rsync` into `/var/local/$USER/data/` so you do not exceed your UTCS `$HOME` disk quota:
 
 ```bash
 # Run on your assigned UTCS lab machine (NOT the car)
@@ -222,7 +221,7 @@ The following screenshot shows three different model architectures trained on th
 
 Ideally, the curves should show the training loss continuing to decrease while the validation loss plateaus or begins increasing.
 
-!!! success "Lab Notebook — Training, Early Stopping & Validation Inference"
+!!! success "Lab Notebook: Training, Early Stopping & Validation Inference"
     1. Record your training machine hostname, exact `main.py` command, dataset sample count, and the **epoch** at which early stopping selected `best_model.pth`.
     2. Include a screenshot of your TensorBoard training and validation loss curves and explain how fast early stopping prevents overfitting.
     3. Include a screenshot from the Inference tab showing offline validation predictions (`Run Inference`) and confirm `"ONNX Available"`.
@@ -247,7 +246,7 @@ cd ~/roboracer_ws
 airfield package cmd av_imitation -- ros2 run av_imitation export_onnx --experiment-name 20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s
 ```
 
-> The ONNX export and the webapp's "Run Inference" tab use onnxruntime's CPU execution provider on the car — there is no GPU onnxruntime wheel for the Orin's JetPack yet. That is fine: the models are small, and the car runs the policy at the camera's frame rate. The comments in `roboracer_ws/dependencies/arm64/onnxruntime.yaml` explain why, and how to switch to a GPU build once one exists.
+> The ONNX export and the webapp's "Run Inference" tab use onnxruntime's CPU execution provider on the car, because there is no GPU onnxruntime wheel for the Orin's JetPack yet. That is fine: the models are small, and the car runs the policy at the camera's frame rate. The comments in `roboracer_ws/dependencies/arm64/onnxruntime.yaml` explain why, and how to switch to a GPU build once one exists.
 
 ??? note "An alternative: export with the container shell"
 
@@ -272,9 +271,9 @@ EXPERIMENT=20251215_033702_cnn_sidewalk_grey_25min_5hz_h-5s_f-2s airfield projec
 ```
 
 !!! tip "Launch from your ssh shell, not from inside tmux"
-    `EXPERIMENT` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the play node may fall back to the default experiment no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell. With no `EXPERIMENT` set, the plan falls back to a default experiment name.
+    `EXPERIMENT` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server, not from the command you just typed. If you launch the plan from inside an existing tmux session, the play node may fall back to the default experiment no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell. With no `EXPERIMENT` set, the plan falls back to a default experiment name.
 
-Then, wait for the camera to load, connect the joystick, and perform an **Understand-Before-It-Acts** check: with `R1` released, point the car toward a turn vs. straight hallway and watch `ut_automata gui` to confirm predicted steering curvature responds sensibly. Then hold `R1` to let the car drive autonomously.
+Then, wait for the camera to load, connect the joystick, and check the model's outputs before driving: with `R1` released, point the car toward a turn vs. straight hallway and watch `ut_automata gui` to confirm predicted steering curvature responds sensibly. Then hold `R1` to let the car drive autonomously.
 
 When you are done, tear the session down:
 
@@ -282,7 +281,7 @@ When you are done, tear the session down:
 airfield project down
 ```
 
-!!! success "Lab Notebook — Live Rollout & Failure Diagnosis (Tier 2)"
+!!! success "Lab Notebook: Live Rollout & Failure Diagnosis"
     1. Include a video of your Behavior Cloning ONNX rollout on the car.
     2. **Analytical Diagnosis:** Where did your BC policy drift or fail, and why do small per-step prediction errors compound under distribution shift ($O(\epsilon T^2)$)?
 
@@ -306,7 +305,7 @@ DAgger (Dataset Aggregation; Ross, Gordon, and Bagnell 2011) collects corrective
 
 Process the corrective bags, merge them into your dataset, retrain your policy on your lab machine, export the updated ONNX model, and roll out the DAgger-refined policy on the same track.
 
-!!! success "Lab Notebook — Extra Credit EC1 (`+2.0 pts`)"
+!!! success "Lab Notebook: Extra Credit EC1 (`+2.0 pts`)"
     To earn EC1 credit (due `Fri 3/26`), include:
     1. Video evidence of both the **baseline BC rollout** and the **DAgger-refined rollout** on the same track.
     2. A **quantitative comparison table** reporting before-vs-after human interventions per lap, distance traveled before intervention, and lap completion rate.

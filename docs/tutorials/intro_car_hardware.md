@@ -1,6 +1,5 @@
 # Tutorial 1: Intro to Car Hardware and Sensor Bring-Up
 
-- **Sense–Plan–Act Classification:** `Slot: Sense / Act Bring-Up` | `Span: Infrastructure (R1, R5)` | `Regime: Hardware & Container Telemetry`
 - **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 1`** tab.
 
 ## Overview
@@ -171,7 +170,7 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
    ```bash
    cd ~/roboracer_ws
    ```
-3. Turn on your paired PlayStation controller by pressing the `PS` button **before** launching the plan (if it is not paired yet, follow [Pair a controller](../hardware/joystick.md#pair-a-controller) on the host first — the containerized `joystick` node cannot pair Bluetooth inside the container, and older Docker/Airfield versions without cgroup `/dev/input` hot-plugging will not detect controllers powered on after startup). The light bar on the controller should turn on and stay on (not blinking) once bound.
+3. Turn on your paired PlayStation controller by pressing the `PS` button **before** launching the plan (if it is not paired yet, follow [Pair a controller](../hardware/joystick.md#pair-a-controller) on the host first, since the containerized `joystick` node cannot pair Bluetooth inside the container, and older Docker/Airfield versions without cgroup `/dev/input` hot-plugging will not detect controllers powered on after startup). The light bar on the controller should turn on and stay on (not blinking) once bound.
 4. Launch the teleop plan:
    ```bash
    airfield project up teleop
@@ -188,8 +187,8 @@ Airfield groups the nodes needed for a task into a *plan*, and launches that pla
 
     ![On-car GUI](../img/gui_green_ps4.jpg)
 
-    !!! success "Lab Notebook — On-Car GUI (Understand-Before-It-Acts)"
-        Include a photo of the GUI in your `Tutorial 1` tab titled **"On-car GUI"**, showing all green status boxes. Alongside the photo, verify the **"Understand-Before-It-Acts"** check: move the steering stick with `L1` released vs. held (car on a stand) and note how the GUI visualizes commanded velocity and steering before motion occurs.
+    !!! success "Lab Notebook: On-Car GUI Check"
+        Include a photo of the GUI in your `Tutorial 1` tab titled **"On-car GUI"**, showing all green status boxes. Alongside the photo, check the live command readout before driving: move the steering stick with `L1` released vs. held (car on a stand) and note how the GUI displays commanded velocity and steering before motion occurs.
 
     To drive your car, hold the `L1` button. Use the right joystick to control the linear velocity and the left joystick to control the steering angle.
 
@@ -279,7 +278,7 @@ The shell already has the workspace loaded, and it shares the car's network, so 
 
 ![The TF tree in RViz: camera_frame and laser under base_link](../img/rviz_tf_tree.png)
 
-!!! success "Lab Notebook — Sensor Streams in RViz (2 Deliverables)"
+!!! success "Lab Notebook: Sensor Streams in RViz (2 Deliverables)"
     1. Include screenshots of **RViz** showing the camera image, `/scan` lidar points, and unfolded TF tree (`base_link -> camera_frame` and `base_link -> hokuyo -> laser`) titled **"Sensor Streams in RViz"**.
     2. Paste the terminal output of `ros2 topic hz /scan` and `ros2 topic hz /camera_0/image_raw`, and explain in 2 sentences why both sensors must publish at steady rates for closed-loop autonomy.
 
@@ -289,5 +288,5 @@ Perform a safe shutdown of the car by closing the [GUI](../tools/gui.md) and pre
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/pLYVHZlN2k0?si=eu9gdP9aXuxaqnHQ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-!!! success "Lab Notebook — Safe Shutdown"
+!!! success "Lab Notebook: Safe Shutdown"
     Include a photo of the safely powered-off car (display off, master switch OFF) in your `Tutorial 1` tab titled **"Powered-Off Car"**.

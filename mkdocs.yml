@@ -70,7 +70,7 @@ nav:
     - Airfield: tools/airfield.md
     - Build System: tools/build_system.md
     - Containers: tools/containers.md
-    - Debugging Runbook: tools/debugging.md
+    - Debugging Guide: tools/debugging.md
     - Docker: tools/docker.md
     - GUI: tools/gui.md
     - Networking Basics: tools/networking.md

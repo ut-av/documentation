@@ -1,6 +1,5 @@
 # Tutorial 3: Camera Calibration and Lidar Projection
 
-- **Sense–Plan–Act Classification:** `Slot: Sense` | `Span: 1` | `Regime: Analytic Geometry (P = K[R|t])`
 - **Lab Notebook:** Document all deliverables in your **individual** Google Doc Lab Notebook under a dedicated **`Tutorial 3`** tab.
 
 In this tutorial, you will calibrate the onboard camera, undistort captured imagery, and overlay lidar points onto the rectified view. The calibration lets you fuse vision and range data for perception tasks like obstacle detection.
@@ -62,7 +61,7 @@ Calibration is the `camera_calibration` plan. Launching it opens a tmux session 
 > There is no container shell to enter first. Each pane starts its own container, and the `camera_calibration` tool is already installed in the `ut_automata` image that the calibrator pane uses.
 
 !!! tip "Launch from your ssh shell, not from inside tmux"
-    `SENSOR_ID` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server — not from the command you just typed. If you launch the plan from inside an existing tmux session, the panes may see an unset `SENSOR_ID` and calibrate camera 0 no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
+    `SENSOR_ID` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server, not from the command you just typed. If you launch the plan from inside an existing tmux session, the panes may see an unset `SENSOR_ID` and calibrate camera 0 no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
 
 > Wait up to 15 seconds for the camera node to initialize and start publishing images. The camera pane deliberately waits 10 seconds before starting, so the VNC display is up before the GUI tries to draw on it.
 
@@ -86,7 +85,7 @@ Connect to the car using [TurboVNC](../tools/vnc.md), at `<your car>:5909`. The 
 
 ![Calibration GUI](../img/calibration_gui.png)
 
-> If no GUI appears, look at the calibrator pane. It waits for display `:9` before starting, so it sits silently until the `vnc` pane has the display up — and it keeps waiting if a previous session left a dead display behind. If it is stuck there, or it exited with an error about connecting to display `:9`, tear down with `airfield project down` (add `--prune` if containers were left running after a crash or power loss) and launch the plan again.
+> If no GUI appears, look at the calibrator pane. It waits for display `:9` before starting, so it sits silently until the `vnc` pane has the display up, and it keeps waiting if a previous session left a dead display behind. If it is stuck there, or it exited with an error about connecting to display `:9`, tear down with `airfield project down` (add `--prune` if containers were left running after a crash or power loss) and launch the plan again.
 
 1. Watch the calibration GUI and move the checkerboard across the field of view. You'll see the rainbow overlay on the checkerboard when it is being detected.
     ![Calibration Detected](../img/calibration_detected.png)
@@ -131,7 +130,7 @@ The progress bars above the **Calibrate** button will turn green once enough div
    airfield project down
    ```
 
-   > Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the camera's capture session stays held — the next launch then fails to open the camera.
+   > Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the camera's capture session stays held, so the next launch fails to open the camera.
 
 !!! tip "Let the camera container see your calibration file"
     The camera node loads `$HOME/roboracer_ws/params/cameras/<sensor_id>/calibration.txt` from inside its container, and airfield mounts only the host paths it is told to. Check that the workspace's `.air` file lists the params directory:
@@ -148,7 +147,7 @@ The progress bars above the **Calibrate** button will turn green once enough div
 
     Paths listed there are mounted at the same path inside the container, and the container runs as your user with the same home directory, so the node finds the file exactly where it looks for it. `.air` holds per-machine settings and is not in git, so this is a once-per-car edit. Without it the camera pane logs `Calibration file not found at /home/<user>/roboracer_ws/params/cameras/0/calibration.txt, proceeding without rectification`, and `/camera_0/image_rect` never publishes.
 
-> The camera node reads the calibration file once, when it starts. Any session you had running while you wrote the file is still using the old values (or none), so the file only takes effect the next time you bring a plan up — which you do in step 7.
+> The camera node reads the calibration file once, when it starts. Any session you had running while you wrote the file is still using the old values (or none), so the file only takes effect the next time you bring a plan up (which you do in step 7).
 
 ??? note "An alternative: persist intrinsics from the container shell"
 
@@ -165,7 +164,7 @@ airfield project down
 SENSOR_ID=1 airfield project up camera_calibration
 ```
 
-> Check the camera pane after it launches: `mono_processor` prints the capture pipeline it opened, which starts with `nvarguscamerasrc sensor-id=`. If that reads `sensor-id=0` when you asked for camera 1, the environment did not reach the pane — see the tip in step 2.
+> Check the camera pane after it launches: `mono_processor` prints the capture pipeline it opened, which starts with `nvarguscamerasrc sensor-id=`. If that reads `sensor-id=0` when you asked for camera 1, the environment did not reach the pane (see the tip in step 2).
 
 ### 6. Camera and Lidar Extrinsics
 
@@ -197,7 +196,7 @@ Even with an exact URDF extrinsic transform (`camera_connect` in `av_description
 
 1. Visually inspect the Hokuyo LiDAR and CSI camera bracket on your chassis to confirm both sit squarely and screws are snug.
 2. In the next step (`Lidar on camera` in RViz), point the car straight at a distinct vertical feature such as a hallway corner or doorframe ~2 meters away.
-3. Verify that the `/scan` range inflection (the corner in the laser scan) aligns horizontally with the visual doorframe in `/camera_0/image_rect`. If straight walls near the edges of the image still look curved, re-check your **intrinsic** `D` vector and `.air` mount; if straight lines are crisp but *all* LiDAR points are shifted uniformly left or right, you have an **extrinsic/mount yaw offset** (note this in your Lab Notebook and ask a Pod Mentor before altering hardware).
+3. Verify that the `/scan` range inflection (the corner in the laser scan) aligns horizontally with the visual doorframe in `/camera_0/image_rect`. If straight walls near the edges of the image still look curved, re-check your **intrinsic** `D` vector and `.air` mount; if straight lines are crisp but *all* LiDAR points are shifted uniformly left or right, you have an **extrinsic/mount yaw offset** (note this in your Lab Notebook and ask a peer mentor before altering hardware).
 
 ### 7. Project Lidar into the Image
 
@@ -234,9 +233,9 @@ Even with an exact URDF extrinsic transform (`camera_connect` in `av_description
 
     That configuration doesn't start RViz. Start the VNC desktop with `vnc` and then `rviz2` from another container shell, and add the **LaserScan** and **Camera** displays yourself with **Add**. See [Simulation](../tools/simulation.md) for the same steps on a laptop.
 
-!!! success "Lab Notebook — Calibration, Projection & Visual Diagnosis"
+!!! success "Lab Notebook: Calibration, Projection & Visual Diagnosis"
     1. Paste your saved `~/roboracer_ws/params/cameras/0/calibration.txt` matrices (`K`, `D`, `R`, `P`) and the output of `grep params ~/roboracer_ws/.air`.
     2. Include a screenshot and short video showing the projected `/scan` lidar points overlaid on `/camera_0/image_rect` in RViz titled **"Lidar Points Projected onto Camera Image"**.
-    3. **Analytical Synthesis (Tier 2):** Explain in 3–4 sentences the physical meaning of `K` vs. `D` vs. `[R | t]` in $P = K[R \mid t]$, and diagnose whether any residual misalignment you observed came from intrinsic distortion, calibration view coverage, or physical mount yaw.
+    3. **Short Explanation:** Explain in 3-4 sentences the physical meaning of `K`, `D`, and `[R | t]` in $P = K[R \mid t]$, and diagnose whether any remaining misalignment you saw came from lens distortion, calibration view coverage, or LiDAR mount yaw.
 
     **Researcher's Challenge (Optional):** Place a flat cardboard box at `1.0 m`, `2.0 m`, and `4.0 m` in front of the car, measure the horizontal pixel offset between the box edge and projected LiDAR edge at each distance, and report whether pixel error grows or shrinks with range (and why).

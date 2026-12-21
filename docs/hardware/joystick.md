@@ -29,7 +29,7 @@ The script walks through:
 
 1. **Plug the controller in via USB** (runs the required activation handshake for PS4 clones and automatically detects your controller's MAC).
 2. **Unplug the USB cable** when prompted.
-3. **Hold Share + PS (~5 s)** until the light bar flashes in quick double blinks — the script scans, pairs, trusts, and connects it automatically, then verifies `/dev/input/js*` and battery level.
+3. **Hold Share + PS (~5 s)** until the light bar flashes in quick double blinks. The script scans, pairs, trusts, and connects it automatically, then verifies `/dev/input/js*` and battery level.
 
 From then on, pressing the **PS** button alone reconnects the controller. It shows up as `/dev/input/js*` whether it's connected by Bluetooth or by cable.
 
