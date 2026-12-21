@@ -38,3 +38,23 @@ The VESC driver reads its settings from two files in `~/roboracer_ws/packages/ut
 | `calibrate_imu` | `true` | Measure the gyro's zero offset at startup, and again whenever the car stands still |
 
 If `serial_port` changes, also change the device in `packages/ut_automata/airfield.yaml` so the container can reach it; see [Device groups](../tools/airfield.md#device-groups).
+
+## Firmware and configuration parity
+
+Every hardware plan (`teleop`, `navstack`, `car_calibration`, `record_map`, `record_sensors`, and `imitation_inference`) automatically runs `$HOME/roboracer_ws/params/vesc/vesc_provision.py --check --bringup` before starting `vesc_driver`. It verifies that the connected VESC runs firmware `3.62` (hardware `410`, `411`, or `412`) and matches the pinned `mcconf`/`appconf` blobs in `~/roboracer_ws/params/vesc/hw410_fw3.62/` (ignoring each car's `controller_id` byte). If the VESC is absent or unpowered, the check logs a warning and lets the pane continue; if it detects a firmware or configuration mismatch, it prints an error banner and stops `vesc_driver` from starting.
+
+To run a read-only parity check from the car host (outside containers):
+
+```bash
+~/roboracer_ws/scripts/vesc_provision.py --check
+```
+
+To flash firmware `3.62` and apply the parity configuration blobs on a mismatched VESC:
+
+1. Stop any running Airfield plan (`airfield project down`).
+2. With a charged battery connected (minimum `9.5 V` guard), run on the car host outside containers:
+   ```bash
+   ~/roboracer_ws/scripts/vesc_provision.py --all
+   ```
+
+The script backs up the existing VESC state to `~/vesc_backups/<host>_<timestamp>/` before writing. **Do not disconnect battery power** for ~15 seconds while the VESC bootloader finishes flashing firmware.

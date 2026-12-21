@@ -47,7 +47,16 @@ git -C packages/ut_automata submodule update --init --recursive
 
 ### Updating the Code
 
-On an F1TENTH car, the setup script updates everything, and only where nothing can be lost:
+For day-to-day updates without `sudo` (works on both F1TENTH cars and lab machines):
+
+```bash
+cd ~/roboracer_ws
+airfield run update              # update Airfield, repos, and rebuild
+airfield run update -- --check   # preview what would update
+airfield run update -- --no-build # update repos without rebuilding
+```
+
+On an F1TENTH car, for a full OS and workspace update, use the setup script (which leaves alone any repository with uncommitted changes):
 
 ```bash
 sudo ~/ot_orin_ros2/scripts/bootstrap.sh --update
@@ -55,7 +64,7 @@ sudo ~/ot_orin_ros2/scripts/bootstrap.sh --update
 
 See [Keeping a car up to date](../hardware/car_bringup.md#keeping-a-car-up-to-date).
 
-On another machine, in 3 steps:
+On another machine, you can also update manually in 3 steps:
 
 1. Run `git pull` to update the `roboracer_ws` repository.
 2. Run `airfield subpackages pull` to update all of the repositories in the `packages` folder. `airfield subpackages status` shows which ones have changes.

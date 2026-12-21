@@ -20,6 +20,8 @@ Use the symptom table below before posting on **Ed Discussion** or Slack.
 | `/camera_0/image_rect` never publishes | Calibration / `.air` | Add `~/roboracer_ws/params` to `~/roboracer_ws/.air` |
 | `Failed to find a free participant index for domain 0` | CycloneDDS / Network change | Wait 5s, `scripts/down`, or reboot car |
 | VESC driver fails to open `/dev/ttyACM0` | Leftover container holding serial | `airfield project down --prune` |
+| `VESC FIRMWARE OR CONFIGURATION DOES NOT MATCH UT-AV PARITY` | VESC FW / Config | `airfield project down`, then `~/roboracer_ws/scripts/vesc_provision.py --all` on host with battery connected |
+| PS4 controller won't pair, shows `[NOT BONDED]`, or gives no input in teleop | Host Bluetooth / Airfield | `cd ~/roboracer_ws && airfield run joystick-status` (re-pair via `airfield run pair-joystick`, then restart plan) |
 | `file not found in share directory of package` | Missing build after edit | `cd ~/roboracer_ws && scripts/build <package>` |
 | `Using device: cpu` in `av_imitation` on lab machine | PyTorch recipe | Pull `roboracer_ws` (`dependencies/x86_64/torch.yaml`) & rebuild `av_imitation` |
 | Disk quota exceeded in `$HOME` on UTCS lab machine | Home quota (`rosbags` / caches) | Store data under `/var/local/$USER/data` and point caches to `/scratch` |
@@ -53,6 +55,13 @@ Use the symptom table below before posting on **Ed Discussion** or Slack.
 
 - **Environment variable ignored (`MAP=...`, `SENSOR_ID=...`, `EXPERIMENT=...`):** Never run `airfield project up` from *inside* an existing tmux session, because tmux panes inherit environment variables from the tmux server. Exit tmux (or run `airfield project down`) and launch from a plain SSH shell.
 - **Updating outdated Airfield or recipes:**
+
+  ```bash
+  cd ~/roboracer_ws
+  airfield run update              # or: airfield run update -- --check
+  ```
+
+  Or manually:
 
   ```bash
   airfield system update --force
@@ -95,6 +104,7 @@ Use the symptom table below before posting on **Ed Discussion** or Slack.
   2. Check `ut_automata gui`: are all status boxes green? Are velocity & curvature non-zero?
   3. Remember the **0.5 s safety watchdog**: if your node publishes slower than ~2 Hz or stops publishing, the VESC auto-stops.
 - **Car drifts left/right when commanded straight:** Tap the PS4 D-pad left/right to trim `steering_angle_to_servo_offset`, then copy the updated value from `.airfield/workspace/install/ut_automata/share/ut_automata/config/car.lua` back into `packages/ut_automata/config/car.lua` and run `scripts/build ut_automata`.
+- **PS4 controller not detected or unresponsive:** Run `cd ~/roboracer_ws && airfield run joystick-status` on the host to verify bonding and the `/dev/input/js*` node; re-pair with `airfield run pair-joystick` if needed, and restart the plan if the controller was paired after launch (see [Joystick](../hardware/joystick.md#check-status-and-debug)).
 
 ## 6. Lab-Machine GPU Training, Disk Quotas & Simulator
 

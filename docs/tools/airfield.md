@@ -97,6 +97,17 @@ airfield package run orin_rp2_csi mono_processor   # a named command from the pa
 
 Every command and option is in airfield's [CLI Reference](https://airfield.io/docs/reference/).
 
+## Project helper commands
+
+`roboracer_ws/airfield.yaml` defines host-side commands run with `airfield run <name>` from `~/roboracer_ws`. Run these in a plain shell on the host OS, not inside a container.
+
+| Command | Script | What it does |
+|---|---|---|
+| `airfield run pair-joystick` | `scripts/bluetooth_controller_manager.sh pair` | Pair a PS4 controller over Bluetooth ([Joystick](../hardware/joystick.md#pair-a-controller)) |
+| `airfield run joystick-status` | `scripts/bluetooth_controller_manager.sh connected` | Show connected Bluetooth controllers, bonding state, and active `/dev/input/js*` node ([Joystick](../hardware/joystick.md#check-status-and-debug)) |
+| `airfield run install-ds4-driver` | `scripts/install_ds4_driver.sh` | Build and load the PlayStation controller kernel driver ([Joystick](../hardware/joystick.md#install-the-driver)) |
+| `airfield run update` | `scripts/update` | Update Airfield, workspace repos, and rebuild packages without `sudo` (supports `-- --check` to dry-run and `-- --no-build` to skip rebuilding) |
+
 ## Per-machine settings
 
 ### The `.air` file
@@ -116,6 +127,11 @@ mounts:
   - ~/roboracer_ws/data
   # camera calibration files (params/cameras/<id>/calibration.txt)
   - ~/roboracer_ws/params
+  - ~/roboracer_ws/scripts
+  - ~/roboracer_ws/plans
+  # connects the containerized touchscreen GUI to host scripts/plan_control_daemon.py
+  # for starting/stopping plans and VNC
+  - /run/user/$UID/roboracer-plan-control
 EOF
 ```
 
@@ -173,9 +189,18 @@ The script reads the car's L4T version, pins every NVIDIA package in the image t
 
 ## Updating
 
-On an F1TENTH car, the setup script updates airfield, its recipes, and the code: see [Keeping a car up to date](../hardware/car_bringup.md#keeping-a-car-up-to-date).
+For day-to-day updates of Airfield, workspace repositories, and package builds without `sudo` (on both cars and desktops/lab machines):
 
-On another machine:
+```bash
+cd ~/roboracer_ws
+airfield run update              # update Airfield, repos, and rebuild
+airfield run update -- --check   # preview what would update
+airfield run update -- --no-build # update repos without rebuilding
+```
+
+On an F1TENTH car, `airfield run update` delegates to `bootstrap.sh --only airfield,workspace,build --update`. For full OS and workspace updates on a car, use the setup script: see [Keeping a car up to date](../hardware/car_bringup.md#keeping-a-car-up-to-date).
+
+On another machine, you can also update manually:
 
 ```bash
 pipx reinstall airfield                 # the newest commit of the branch it was installed from

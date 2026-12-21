@@ -278,6 +278,8 @@ The Hokuyo lidar and the motor controller (VESC) run off the car's battery, so t
 
 A car with an RPLIDAR C1 usually needs its scan turned around; see [Scan direction](rplidar_c1.md#scan-direction). A Hokuyo needs nothing.
 
+Hardware plans also verify VESC firmware `3.62` and config parity before starting `vesc_driver`; see [Firmware and configuration parity](vesc_motor_driver.md#firmware-and-configuration-parity).
+
 ### Pair each game controller
 
 See [Pair a controller](joystick.md#pair-a-controller).
@@ -352,7 +354,16 @@ See [Airfield](../tools/airfield.md#launching-and-stopping) for what `scripts/up
 
 ## Keeping a car up to date
 
-To bring a car's code up to the newest version and rebuild it:
+For day-to-day Airfield and workspace updates without `sudo`:
+
+```bash
+cd ~/roboracer_ws
+airfield run update              # update Airfield, repos, and rebuild
+airfield run update -- --check   # preview what would update
+airfield run update -- --no-build # update repos without rebuilding
+```
+
+To also update OS and system configuration along with the car's code and rebuild it:
 
 ```bash
 sudo ~/ot_orin_ros2/scripts/bootstrap.sh --update
