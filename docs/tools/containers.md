@@ -6,49 +6,23 @@ Why use a container? Typically, when software is developed, it relies on specifi
 
 ## Containers on the Autonomous Driving Platform
 
-The platform uses [Docker](docker.md) containers through [airfield](airfield.md). Each ROS 2 package gets its own container image with exactly the software that package needs, and each program in a plan runs in its own container. You don't start a container yourself before running things: `scripts/build`, `scripts/up` and `airfield project up` start the ones they need.
+The platform runs software in [Docker](docker.md) (or Apptainer on UTCS lab machines) containers managed by [Airfield](airfield.md). Each ROS 2 package gets its own container image with the exact dependencies it declares, and each program in an Airfield plan runs in its own container. You do not need to start or enter a container manually before building or launching: `scripts/build`, `scripts/up`, and `airfield project up` start the containers they need automatically.
 
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your car has a `container` script instead, it is still on the older layout; see the box below.
-
-To work inside one package's container:
+To open an interactive shell inside a specific package's container:
 
 ```bash
 cd ~/roboracer_ws
 airfield package shell ut_automata
 ```
 
-> Note: editing files with [vim](vim.md) and running [git](git.md) commands should be done _outside_ the container. The container shares the package's source with the car, so any changes made outside the container are reflected inside it.
+> Note: Edit files with [VS Code](vscode.md) or [vim](vim.md) and run [git](git.md) commands *outside* the container on the host. Airfield mounts the package's source folder into the container, so edits made on the host appear inside the container immediately.
 
-To add software to a package's container, list it in the package's `package.xml` if the ROS code depends on it, or under `dependencies:` in that package's `airfield.yaml` for anything else, then rebuild. See [Dependencies](airfield.md#dependencies).
-
-??? note "On the older layout: the ./container script"
-
-    The older layout provides a simple wrapper on Docker: the `./container` script in `~/roboracer_ws`. Prior to running any shell command related to the Autonomous Driving Platform, start the container by running:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    ```
-
-    If you want to update the dependencies for your car, you can install them in the container by modifying the `docker/Dockerfile` and rebuilding the container with:
-
-    ```bash
-    ./container build
-    ```
-
-    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:utav03@utav03:~/roboracer_ws$`, where `utav03` is the hostname of the car.
+To add software to a package's container, declare it in the package's `package.xml` if your ROS code depends on it, or under `dependencies:` in that package's `airfield.yaml` for extra tools/libraries, then rebuild. See [Dependencies](airfield.md#dependencies).
 
 ## Troubleshooting
 
 ### Docker command not found
 
-> Note: lab machines are managed by UTCS, so this troubleshooting step is not relevant to lab machines.
+> Note: UTCS lab machines use Apptainer instead of Docker; see [UTCS Linux Lab Machines (Apptainer & Podman)](airfield.md#utcs-linux-lab-machines-apptainer-podman).
 
-If you see an error like the following, reinstall Docker using the command: `sudo apt install -y docker-ce`. On an F1TENTH car, running the [setup script](../hardware/car_bringup.md) again also fixes it.
-
-```bash
-utav12@utav12:~/roboracer_ws$ ./container shell
-./container: line 56: docker: command not found
-./container: line 108: docker: command not found
-./container: line 121: docker: command not found
-```
+If `airfield doctor` reports that Docker is missing on a car or Linux machine, install Docker (`sudo apt install -y docker-ce`) or re-run the [car setup script](../hardware/car_bringup.md).

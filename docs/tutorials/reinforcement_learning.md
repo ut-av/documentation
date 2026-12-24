@@ -123,20 +123,6 @@ export DISPLAY=:9
 
 > The VNC server keeps running in its own pane, so leave the plan up while you work. Each pane is a separate container, which is why the shell needs `DISPLAY=:9` set again.
 
-??? note "An alternative: train with the container shell"
-
-    On a machine that has not been migrated to airfield, the simulator is in `~/roboracer_ws/simulator`. Start the VNC server and train from the container shell instead:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    vnc
-    export DISPLAY=:9
-    cd ~/roboracer_ws/simulator
-    ```
-
-    Then run the commands below from there.
-
 Every command below is run from that shell. This is the default training command the plan runs:
 
 ```bash
@@ -202,19 +188,14 @@ You'll also be able to view the videos of the car in tensorboard:
 
 ![rl_tensorboard_videos](../img/rl_tensorboard_videos.png)
 
-!!! success "Lab Notebook"
-    1. Explore the available evaluation metrics and losses in tensorboard and record your observations in your lab notebook.
-    2. Identify the most important losses and metrics, explain how they are related to the process of learning the policy.
-    3. Watch training for a while and write down your observations of the policy's behavior.
-
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
-> Note: You can train for a large number of timesteps, however, your cars performance may not improve, and may actually decrease at a certain point. Use the videos saved to disk along with measures recorded to tensorboard to monitor the car's behavior and determine when to stop training and which model weights to test for the best performance in the next steps.
+> Note: Training for more timesteps does not always monotonically improve performance — policies can peak and then degrade. Monitor both TensorBoard metrics and saved videos to decide when to stop and which checkpoint to evaluate.
 
-!!! success "Lab Notebook"
-    1. Record the name of the machine you used and the command you ran to train the model.
-    2. As training progresses, record your observations of the policy's behavior in your lab notebook.
-    3. Does your policy's performance increase and then decrease? If so, why do you think this happens?
+!!! success "Lab Notebook: PPO Training & Diagnostics"
+    1. Record your training machine hostname and exact training command.
+    2. Identify the most important losses and metrics in TensorBoard (e.g., policy loss, value loss, entropy, KL divergence, CTE, speed) and explain how they reflect policy learning.
+    3. Record your observations of how the car's driving behavior evolved during training. If performance increased and then degraded, explain why that can happen in PPO.
 
 #### Resuming Training
 
@@ -311,17 +292,9 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
 ```
 
-> Note: be sure to use the `--env-name donkey-roboracingleague-track-v0` flag, which matches the environment name you used in training to see how well your policy performs with the "in distribution" environment.
+> Note: Use `--env-name donkey-roboracingleague-track-v0` (matching training) to evaluate **in-distribution** performance.
 
-Once the 10 runs complete, you'll see something like the following in your terminal:
-
-!!! success "Lab Notebook"
-    1. Observe how well your policy performs with the "in distribution" environment.
-    2. Record the training command and the evaluation command in your lab notebook.
-    3. In a "results" section, record your subjective observations of the policy's performance.
-    4. Include a screenshot from the run.
-
-Now, test how well your policy performs in an environment that it was _not_ trained on, by running:
+Next, test **out-of-distribution** generalization on an unseen track:
 
 ```bash
 cd ~/workspace/src/simulator
@@ -332,11 +305,8 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
 ```
 
-!!! success "Lab Notebook"
-    1. Observe how well your policy performs with the "out of distribution" environment.
-    2. Record the training command and the evaluation command in your lab notebook.
-    3. In a "results" section, record your subjective observations of the policy's performance.
-    4. Include a screenshot from the run.
+!!! success "Lab Notebook: Baseline In-Distribution vs. Out-of-Distribution Evaluation"
+    Record both playback commands, include screenshots from each track, and summarize your subjective and quantitative observations comparing in-distribution (`donkey-roboracingleague-track-v0`) vs. out-of-distribution (`donkey-circuit-launch-track-v0`) performance.
 
 ### 3. Improving the Policy
 
@@ -359,24 +329,13 @@ uv run python src/algorithms/ppo_pufferlib.py \
 
 #### Varying the starting position
 
-> This strategy is included in the default training command as its necessary to learn a reasonablly performant policy.
-
-```bash
-uv run python src/algorithms/ppo_pufferlib.py \
-  --random-spawn \
-  --random-spawn-max-cte-offset 0.8 \
-  --random-spawn-max-rotation-offset 10.0 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
-```
+Randomizing initial lateral and heading offsets (`--random-spawn`, `--random-spawn-max-cte-offset 0.8`, `--random-spawn-max-rotation-offset 10.0`) is already enabled in the default training command because it is essential for learning recovery behavior. You can widen or narrow these bounds to study robustness.
 
 #### Reward Shaping
 
 > Note: The reward calculation is defined in `src/gym_donkeycar/envs/donkey_sim.py`. Feel free to use the flags here or directly modify the reward calculation in the source code.
 
-The default reward calulation encourages the robot to move quickly and stay close to the centerline of the track, which we call Cross Track Error (CTE). The reward is calculated as the product of the speed reward and the CTE reward:
+The default reward calculation encourages the robot to move quickly and stay close to the centerline of the track, which we call Cross Track Error (CTE). The reward is calculated as the product of the speed reward and the CTE reward:
 
 ```python
 reward = (1.0 - |CTE|/max_cte) * speed_reward
@@ -447,149 +406,21 @@ Simulation policies must bridge visual appearance, camera geometry, and actuatio
 
 ## Troubleshooting
 
-- **Missing display**
+### Missing display (`No available video device`)
 
-If you see a parsing error, like this:
+If the simulator fails to start, inspect the log path printed as `Logging simulator output to: ...` under `~/roboracer_ws/packages/simulator/logs/`:
 
-```
-$ uv run python src/algorithms/ppo_pufferlib.py --random-spawn --random-spawn-max-cte-offset 0.8 --random-spawn-max-rotation-offset 10.0 --num-envs 1 --total-timesteps 200000000 --visualize --env-name donkey-roboracingleague-track-v0
-/home/ntsoi/.venv/lib/python3.14/site-packages/torch/cuda/__init__.py:63: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
-  import pynvml  # type: ignore[import]
-Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
-Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
-See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
-Creating 1 parallel environments...
-Random spawn enabled: lateral offset ±0.8m, rotation offset ±10.0°
-Reward weights: speed=1.0, centering=1.0, distance=0.0
-Done penalty: -1.0
-Reward linear combination: False
-Centering reward setpoints: x=0.3, y=0.8
-Launching simulator with command:
-  ./simulator/build/linux/sim.x86_64 --scene roboracingleague_1 --port 9091 --host 0.0.0.0 -logfile -
-Simulator process started (PID: 134)
-Logging simulator output to: /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
-Traceback (most recent call last):
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 1061, in <module>
-    main()
-    ~~~~^^
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 1051, in main
-    trainer = PPOTrainer(config)
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/ppo_pufferlib.py", line 385, in __init__
-    self.envs = make_vectorized_env(
-                ~~~~~~~~~~~~~~~~~~~^
-        env_name=config.env_name,
-        ^^^^^^^^^^^^^^^^^^^^^^^^^
-    ...<4 lines>...
-        env_config=env_config,
-        ^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 194, in make_vectorized_env
-    vecenv = pufferlib.vector.make(
-        env_creators,
-    ...<3 lines>...
-        num_envs=num_envs,
-    )
-  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/vector.py", line 708, in make
-    return backend(env_creators, env_args, env_kwargs, num_envs, **kwargs)
-  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/vector.py", line 61, in __init__
-    self.driver_env = env_creators[0](*env_args[0], **env_kwargs[0])
-                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 173, in make_env
-    return pufferlib.emulation.GymnasiumPufferEnv(env_creator=env_creator, **kwargs)
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/emulation.py", line 143, in __init__
-    self.env = make_object(env, env_creator, env_args, env_kwargs)
-               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ntsoi/.venv/lib/python3.14/site-packages/pufferlib/emulation.py", line 443, in make_object
-    return object_creator(*creator_args, **creator_kwargs)
-  File "/home/ntsoi/roboracer_ws/simulator/src/algorithms/pufferlib_wrapper.py", line 167, in env_creator
-    env = start_sim(env_name=env_name, port=port, conf=conf)
-  File "/home/ntsoi/roboracer_ws/simulator/src/utils/sim_starter.py", line 314, in start_sim
-    proc, port = launch_simulator(scene=scene, sim_path=sim_path, port=port, debug=debug)
-                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ntsoi/roboracer_ws/simulator/src/utils/sim_starter.py", line 233, in launch_simulator
-    line = proc.stdout.readline()
-  File "<frozen codecs>", line 325, in decode
-UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf6 in position 78: invalid start byte
-[W1202 18:31:44.236492559 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
-```
-
-> Note: Current `sim_starter.py` decodes stdout with `errors='replace'` to avoid the `UnicodeDecodeError` above. Check the simulator's log file (`Logging simulator output to: ...` under `logs/` in `packages/simulator`), and confirm TurboVNC (`DISPLAY=:9`) is running if launching `plans/rl_ppo.yaml` or `plans/sim_teleop.yaml` (in the older layout, logs live in `~/roboracer_ws/simulator/logs/`):
-
-```bash
-$ cat  /home/ntsoi/roboracer_ws/simulator/logs/sim_output_9091_1764700302.log
-[UnityMemory] Configuration Parameters - Can be set up in boot.config
-    "memorysetup-allocator-temp-initial-block-size-main=262144"
-    "memorysetup-allocator-temp-initial-block-size-worker=262144"
-    "memorysetup-bucket-allocator-granularity=16"
-    "memorysetup-bucket-allocator-bucket-count=8"
-    "memorysetup-bucket-allocator-block-size=4194304"
-    "memorysetup-bucket-allocator-block-count=1"
-    "memorysetup-main-allocator-block-size=16777216"
-    "memorysetup-thread-allocator-block-size=16777216"
-    "memorysetup-gfx-main-allocator-block-size=16777216"
-    "memorysetup-gfx-thread-allocator-block-size=16777216"
-    "memorysetup-cache-allocator-block-size=4194304"
-    "memorysetup-typetree-allocator-block-size=2097152"
-    "memorysetup-profiler-bucket-allocator-granularity=16"
-    "memorysetup-profiler-bucket-allocator-bucket-count=8"
-    "memorysetup-profiler-bucket-allocator-block-size=4194304"
-    "memorysetup-profiler-bucket-allocator-block-count=1"
-    "memorysetup-profiler-allocator-block-size=16777216"
-    "memorysetup-profiler-editor-allocator-block-size=1048576"
-    "memorysetup-temp-allocator-size-main=4194304"
-    "memorysetup-job-temp-allocator-block-size=2097152"
-    "memorysetup-job-temp-allocator-block-size-background=1048576"
-    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
-    "memorysetup-temp-allocator-size-background-worker=32768"
-    "memorysetup-temp-allocator-size-job-worker=262144"
-    "memorysetup-temp-allocator-size-preload-manager=262144"
-    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
-    "memorysetup-temp-allocator-size-audio-worker=65536"
-    "memorysetup-temp-allocator-size-cloud-worker=32768"
-    "memorysetup-temp-allocator-size-gfx=262144"
-Processor: AMD Ryzen 9 9950X 16-Core Processor, 32 core(s) @ 5582 MHz
-Available Memory: 126444 MB
-Linux Kernel and distribution: Linux 6.14 Ubuntu 22.04 64bit
-System Language: C
-System has not been booted with systemd as init system (PID 1). Can't operate.
-Failed to connect to bus: Host is down
-Keyboard Layout: default
-error: XDG_RUNTIME_DIR not set in the environment.
-Selected window backend: (null)
-Mono path[0] = '/home/ntsoi/roboracer_ws/simulator/simulator/build/linux/sim_Data/Managed'
-Mono config path = '/home/ntsoi/roboracer_ws/simulator/simulator/build/linux/sim_Data/MonoBleedingEdge/etc'
-Found 4 interfaces on host : 0) 10.254.254.1 1) 10.155.149.24 2) 172.17.0.1 3) 10.2.0.85
-Player connection [136335384637312]  Target information:
-
-Player connection [136335384637312]  * "[IP] 10.254.254.1 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
-
-Player connection [136335384637312]  * "[IP] 10.155.149.24 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
-
-Player connection [136335384637312]  * "[IP] 172.17.0.1 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
-
-Player connection [136335384637312]  * "[IP] 10.2.0.85 [Port] 55000 [Flags] 2 [Guid] 3464445309 [EditorId] 1286435723 [Version] 1048832 [Id] LinuxPlayer(13,10.155.149.24) [Debug] 0 [PackageName] LinuxPlayer [ProjectName] Roboracer Simulator"
-
-Player connection [136335384637312] Started UDP target info broadcast (1) on [225.0.0.222:54997].
-
-Input System module state changed to: Initialized.
-Error getting num native displays: Video subsystem has not been initialized
-[Physics::Module] Initialized fallback backend.
-[Physics::Module] Id: 0xdecafbad
-PlayerPrefs - Creating folder: /home/ntsoi/.config/unity3d/Autonomous Mobile Robotics Laboratory (AMRL)_
-PlayerPrefs - Creating folder: /home/ntsoi/.config/unity3d/Autonomous Mobile Robotics Laboratory (AMRL)_/Roboracer Simulator
-Unable to load player prefs
+```text
 Error getting num native displays: Video subsystem has not been initialized
 Desktop is 0 x 0 @ 0 Hz
 error: XDG_RUNTIME_DIR not set in the environment.
 Error creating MainPlayerWindow: No available video device
 ```
 
-To fix the error "no available video device", make sure the `rl_ppo` plan's VNC pane is running, and set the `DISPLAY` environment variable to its display in your simulator shell:
+To fix `"No available video device"`, make sure the `rl_ppo` plan's VNC pane is running, and export `DISPLAY=:9` inside your `airfield package shell simulator` session before running `ppo_pufferlib.py`:
 
 ```bash
-$ export DISPLAY=:9
+export DISPLAY=:9
 ```
 
-If you're running the container on a machine with its own desktop and want the windows there instead, use that desktop's display (for example `:1`).
+If you are running locally on a machine with its own desktop instead of VNC, set `DISPLAY` to your desktop's display (for example `:1`).

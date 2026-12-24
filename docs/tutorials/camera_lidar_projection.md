@@ -43,41 +43,18 @@ In this tutorial, we will map 3D points from the [Hokuyo LIDAR](../hardware/hoku
 
 ### 2. Launch the Calibration Session
 
-Calibration is the `camera_calibration` plan. Launching it opens a tmux session with one pane per node, each in its own container: the VNC desktop that the calibration GUI draws on (display `:9`), the camera node publishing `/camera_0/image_raw`, and the calibrator itself.
-
-> Airfield requires a workspace that has been migrated to it. Check for a `plans/` folder and the `scripts/build` file in `~/roboracer_ws`. If your car has a `tmux/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
+The `camera_calibration` plan starts the VNC desktop (display `:9`), the camera node (`/camera_0/image_raw`), and the calibration GUI.
 
 1. Power on the car and confirm the camera is connected to the desired Orin `cam0` port.
     ![CAM0](../img/pi_camera_cam0.jpg)
-2. ssh into the car and launch the calibration plan:
+2. From a plain SSH shell (not inside an existing tmux session, so `SENSOR_ID` reaches the panes), launch the calibration plan:
 
-   ```bash
-   cd ~/roboracer_ws
-   SENSOR_ID=0 airfield project up camera_calibration
-   ```
+    ```bash
+    cd ~/roboracer_ws
+    SENSOR_ID=0 airfield project up camera_calibration
+    ```
 
-   Use `SENSOR_ID=0` for CAM0 or `SENSOR_ID=1` for CAM1 to match the physical connector you are calibrating.
-
-> There is no container shell to enter first. Each pane starts its own container, and the `camera_calibration` tool is already installed in the `ut_automata` image that the calibrator pane uses.
-
-!!! tip "Launch from your ssh shell, not from inside tmux"
-    `SENSOR_ID` is expanded by the pane's shell when the plan starts, and tmux panes inherit their environment from the running tmux server, not from the command you just typed. If you launch the plan from inside an existing tmux session, the panes may see an unset `SENSOR_ID` and calibrate camera 0 no matter what you passed. Run `airfield project down` to tear down any previous session, then launch from a plain ssh shell.
-
-> Wait up to 15 seconds for the camera node to initialize and start publishing images. The camera pane deliberately waits 10 seconds before starting, so the VNC display is up before the GUI tries to draw on it.
-
-??? note "An alternative: launch the calibration session with tmuxinator"
-
-    The car previously started the camera and the calibration GUI from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated.
-
-    1. Power on the car and confirm the camera is connected to the desired Orin `cam0` port.
-    2. Inside a `./container shell`, start the publisher and calibration GUI using the tmuxinator profile:
-
-       ```bash
-       cd ~/roboracer_ws/tmux/camera_calibration/
-       SENSOR_ID=0 tmuxinator
-       ```
-
-       Use `SENSOR_ID=0` for CAM0 or `SENSOR_ID=1` for CAM1 to match the physical connector you are calibrating.
+    Use `SENSOR_ID=0` for `CAM0` or `SENSOR_ID=1` for `CAM1`. Wait ~15 seconds for the VNC desktop and camera node to initialize.
 
 ### 3. Collect Calibration Views
 
@@ -91,7 +68,8 @@ Connect to the car using [TurboVNC](../tools/vnc.md), at `<your car>:5909`. The 
     ![Calibration Detected](../img/calibration_detected.png)
 2. Tilt the board, vary its distance, and reach all image corners. The calibration tool only collects data when the checkerboard is detected. If you do not see the rainbow overlay, move the checkerboard closer to the camera or tilt it until it is detected.
     ![Calibration Not Ready](../img/calibration_not_detected.png)
-The progress bars above the **Calibrate** button will turn green once enough diverse samples are captured.
+
+    The progress bars above the **Calibrate** button will turn green once enough diverse samples are captured.
 3. Once all the indicators turn green, stop moving the board and proceed to the next step.
     ![Calibration Done](../img/calibration_ready.png)
 
@@ -122,38 +100,16 @@ The progress bars above the **Calibrate** button will turn green once enough div
     P = [308.6962585449219, 0.0, 155.39091561775058, 0.0, 0.0, 407.4623718261719, 161.38296729964168, 0.0, 0.0, 0.0, 1.0, 0.0]
     ```
 
-   > Hint: Use `vim ~/roboracer_ws/params/cameras/0/calibration.txt` to create and edit the file.
+    > Hint: Use `vim ~/roboracer_ws/params/cameras/0/calibration.txt` to create and edit the file.
 
-3. Once you've created this file, tear the calibration session down:
-
-   ```bash
-   airfield project down
-   ```
-
-   > Always shut down with `airfield project down` rather than closing the tmux session. Killing the tmux server leaves the package containers running in the background, and the camera's capture session stays held, so the next launch fails to open the camera.
-
-!!! tip "Let the camera container see your calibration file"
-    The camera node loads `$HOME/roboracer_ws/params/cameras/<sensor_id>/calibration.txt` from inside its container, and airfield mounts only the host paths it is told to. Check that the workspace's `.air` file lists the params directory:
+3. Tear down the calibration session cleanly (`airfield project down`) so the camera device is released.
+4. Confirm `~/roboracer_ws/.air` mounts `~/roboracer_ws/params` so the camera container can read `calibration.txt` on the next launch (otherwise `/camera_0/image_rect` will not publish — see [The `.air` file](../tools/airfield.md#the-air-file)):
 
     ```bash
     grep params ~/roboracer_ws/.air
     ```
 
-    If that prints nothing, add this line under `mounts:` in `~/roboracer_ws/.air`:
-
-    ```yaml
-      - ~/roboracer_ws/params
-    ```
-
-    Paths listed there are mounted at the same path inside the container, and the container runs as your user with the same home directory, so the node finds the file exactly where it looks for it. `.air` holds per-machine settings and is not in git, so this is a once-per-car edit. Without it the camera pane logs `Calibration file not found at /home/<user>/roboracer_ws/params/cameras/0/calibration.txt, proceeding without rectification`, and `/camera_0/image_rect` never publishes.
-
-> The camera node reads the calibration file once, when it starts. Any session you had running while you wrote the file is still using the old values (or none), so the file only takes effect the next time you bring a plan up (which you do in step 7).
-
-??? note "An alternative: persist intrinsics from the container shell"
-
-    The steps above are the same, with two differences. The tarball written by **Save** lands in the container shell's `/tmp`, which is the same `/tmp` every node shares, and the whole workspace is mounted into that one container, so no `.air` entry is needed for the camera to read `params/cameras/<sensor_id>/calibration.txt`.
-
-    Once you've created the calibration file, close the calibration GUI: press `ctrl-c` in the tmux pane running the calibration GUI, then exit the container shell.
+    If that prints nothing, add `- ~/roboracer_ws/params` under `mounts:` in `~/roboracer_ws/.air`. The camera reads `calibration.txt` at startup, so it takes effect when you launch `teleop` in Step 8.
 
 ### 5. Calibrate Additional Cameras
 
@@ -168,70 +124,42 @@ SENSOR_ID=1 airfield project up camera_calibration
 
 ### 6. Camera and Lidar Extrinsics
 
-Now that you've completed the camera intrinsic calibration, we will review the extrinsic calibration between the lidar and camera frames. The intrinsic calibration parameters describe the internal properties of the camera, while the extrinsic calibration defines the rigid body transform between the lidar and camera frames. Perfoming both calibrations allows us to accurately project lidar points into the camera image plane. Because the LIDAR and camera are rigidly mounted to the roboracer chassis, this information is published as a [static transform](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Tf2.html) in ROS.
+Now that you've completed intrinsic calibration, we review the extrinsic calibration (the rigid-body transform between the lidar and camera frames). Because the LiDAR and camera are rigidly mounted to the chassis, this relationship is published as a [static transform](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Tf2.html) in ROS 2.
 
-The extrinsic calibration between the lidar and camera frames has already been measured for you. This transformation is then specified in the [roboracer's robot description package](https://github.com/ut-av/av_description/blob/master/urdf/roboracer.urdf.xml#L93-L97), as the `camera_connect` joint between `base_link` and `camera_frame` (`mono_processor` defaults `frame_id` to `camera_frame` when `sensor_id:=0`, and `camera_<sensor_id>_frame` for additional cameras unless overridden via `-p frame_id:=...`).
+The extrinsic transform is specified in the [robot description package (`av_description`)](https://github.com/ut-av/av_description/blob/master/urdf/roboracer.urdf.xml#L93-L97) as the `camera_connect` joint between `base_link` and `camera_frame` (`mono_processor` defaults `frame_id` to `camera_frame` when `sensor_id:=0`, and `camera_<sensor_id>_frame` for additional cameras unless overridden via `-p frame_id:=...`).
 
-The `av_description` package publishes those transforms. It runs in its own pane in the `teleop` plan you launch in the next step, so you do not normally start it by hand. To run it on its own:
+`av_description` runs automatically in the `teleop` and `navstack` plans. To run it standalone:
 
 ```bash
 airfield package cmd av_description -- ros2 launch av_description description.launch.py
 ```
 
-> Note: `airfield package cmd <package> -- <command>` runs a single command in that package's container, building the image first if it does not exist yet. The robot description is launched automatically by most of the [plans](https://github.com/ut-av/roboracer_ws/tree/master/plans) in the workspace.
-
-??? note "An alternative: launch the robot description from the container shell"
-
-    On a car that has not been migrated the package is named `roboracer_description`, and it is launched from inside the container shell:
-
-    ```bash
-    ros2 launch roboracer_description description.launch.py
-    ```
-
-    It is launched automatically in many [tmuxinator configurations](https://github.com/ut-av/roboracer_ws/tree/master/tmux).
-
-### 6.5 Physical Sensor Mount & Extrinsic Yaw Sanity Check
+### 7. Physical Sensor Mount & Extrinsic Yaw Sanity Check
 
 Even with an exact URDF extrinsic transform (`camera_connect` in `av_description`), real robots experience physical wear: loose screws or bumped brackets can introduce a few degrees of **yaw** or **pitch** error on the LiDAR or camera mount. Before trusting sensor fusion:
 
 1. Visually inspect the Hokuyo LiDAR and CSI camera bracket on your chassis to confirm both sit squarely and screws are snug.
-2. In the next step (`Lidar on camera` in RViz), point the car straight at a distinct vertical feature such as a hallway corner or doorframe ~2 meters away.
+2. In Step 8 (`Lidar on camera` in RViz), point the car straight at a distinct vertical feature such as a hallway corner or doorframe ~2 meters away.
 3. Verify that the `/scan` range inflection (the corner in the laser scan) aligns horizontally with the visual doorframe in `/camera_0/image_rect`. If straight walls near the edges of the image still look curved, re-check your **intrinsic** `D` vector and `.air` mount; if straight lines are crisp but *all* LiDAR points are shifted uniformly left or right, you have an **extrinsic/mount yaw offset** (note this in your Lab Notebook and ask a peer mentor before altering hardware).
 
-### 7. Project Lidar into the Image
+### 8. Project Lidar into the Image
 
-1. Now that you have created the camera calibration file you can launch the `teleop` plan to start the camera, lidar, robot description, teleop nodes, and RViz:
-
-   ```bash
-   cd ~/roboracer_ws
-   airfield project up teleop
-   ```
-
-   > The camera node picks up `params/cameras/0/calibration.txt` as it starts, so this launch is the first one that publishes rectified images. If the camera pane logs `proceeding without rectification`, revisit the tip in step 4.
-
-2. Connect to the car with the [TurboVNC viewer](../tools/vnc.md) at `<your car>:5909`. RViz is already open there.
-3. In RViz's **Displays** panel, tick the **Lidar on camera** display. A new panel opens with the rectified camera image (`/camera_0/image_rect`), and the lidar points drawn on top of it where the camera sees them.
-    - The image is undistorted: compare it with the raw image in the **Image** panel, and notice that straight edges near the corners of the raw image are curved. The calibration moved the pixels to undo the lens distortion.
-    - The lidar points are placed using the camera's intrinsics from your calibration and the extrinsics between `base_link` and `camera_frame` from the robot description. If the points don't line up with the objects they hit, one of the two is off.
-    - To make the points easier to see, expand the **LaserScan** display and increase **Size (m)**.
-    - To make the panel bigger, drag its edge, or double-click its title bar to float it as its own window.
-    ![LiDAR points drawn on the camera image in RViz](../img/rviz_lidar_on_camera.png)
-4. When you are done, tear the session down cleanly:
-
-   ```bash
-   airfield project down
-   ```
-
-??? note "An alternative: launch teleop with tmuxinator"
-
-    The car previously launched teleop from a tmuxinator configuration inside the container shell. This flow still works if airfield is unavailable, and it is the only flow available on a car that has not been migrated.
+1. Launch the `teleop` plan to start the camera (now loading `params/cameras/0/calibration.txt`), lidar, robot description, teleop nodes, and RViz:
 
     ```bash
-    cd ~/roboracer_ws/tmux/teleop/
-    tmuxinator
+    cd ~/roboracer_ws
+    airfield project up teleop
     ```
 
-    That configuration doesn't start RViz. Start the VNC desktop with `vnc` and then `rviz2` from another container shell, and add the **LaserScan** and **Camera** displays yourself with **Add**. See [Simulation](../tools/simulation.md) for the same steps on a laptop.
+    > If the camera pane logs `proceeding without rectification`, confirm `~/roboracer_ws/params` is in `~/roboracer_ws/.air` (Step 4).
+
+2. Connect to the car with the [TurboVNC viewer](../tools/vnc.md) at `<your car>:5909`. RViz is already open there.
+3. In RViz's **Displays** panel, tick the **Lidar on camera** display. A new panel opens with the rectified camera image (`/camera_0/image_rect`) and projected lidar points overlaid on top.
+    - Compare it with the raw image in the **Image** panel: straight edges near the corners are undistorted.
+    - To make the points easier to see, expand the **LaserScan** display and increase **Size (m)**.
+    - To resize the panel, drag its edge or double-click its title bar to float it.
+    ![LiDAR points drawn on the camera image in RViz](../img/rviz_lidar_on_camera.png)
+4. When you are done, tear the session down cleanly with `airfield project down`.
 
 !!! success "Lab Notebook: Calibration, Projection & Visual Diagnosis"
     1. Paste your saved `~/roboracer_ws/params/cameras/0/calibration.txt` matrices (`K`, `D`, `R`, `P`) and the output of `grep params ~/roboracer_ws/.air`.

@@ -146,71 +146,14 @@ For reference, recall the `git` workflow is:
 
 ## Updating the Code in the Course Repositories
 
-It's good practice to keep your local codebase up to date with the latest changes from the course repositories. This ensures you have access to the most recent tutorials, bug fixes, and features. Follow these steps regularly to sync your local repository with the remote course repository.
+Keep your `~/roboracer_ws` workspace and course packages up to date regularly. Because Airfield manages each ROS 2 package as its own git repository under `packages/`, you can update everything in one command (or pass `-- --no-build` to skip rebuilding):
 
-The workspace is managed with airfield, which keeps each ROS2 package in its own git repository and records where each one comes from in `~/roboracer_ws/airfield.yaml`. Updating is therefore two steps: pull the workspace itself, then pull the packages inside it.
+```bash
+cd ~/roboracer_ws
+airfield run update -- --no-build
+```
 
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your machine has a `src/` folder and a `container` script instead, it is still on the older layout and you should follow the fallback instructions below. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
-
-1. Navigate to your local repository:
-
-   ```bash
-   cd ~/roboracer_ws/
-   ```
-
-2. Fetch the latest changes for the workspace itself:
-
-   ```bash
-   git pull
-   ```
-
-3. Clone any packages that are listed in `airfield.yaml` but are missing from your `packages/` folder:
-
-   ```bash
-   airfield subpackages checkout
-   ```
-
-4. Pull the latest changes in every package:
-
-   ```bash
-   airfield subpackages pull
-   ```
-
-   It asks before pulling each package that is behind, and the default answer is no, so type `y` for each one. To pull them all without being asked, run `airfield subpackages pull --auto`.
-
-??? note "`pull` finds nothing to pull?"
-
-    If `pull` reports nothing to pull although your partner or the course has pushed changes, your airfield is older than November 2026 and compares against the remote without fetching it first. Update airfield, then run `pull` again:
-
-    ```bash
-    airfield system update --force
-    ```
-
-    Without `--force`, `airfield system update` can say airfield is up to date when it isn't.
-
-> `airfield subpackages status` prints the git status of every package at once. Run it before you start working to see which packages have uncommitted changes, and which are behind their remote.
-
-??? note "An alternative: update with the checkout script"
-
-    The workspace previously kept its packages in `~/roboracer_ws/src` and updated them with a shell script. This flow still works if airfield is unavailable, and it is the only flow available on a machine that has not been migrated.
-
-    1. Navigate to your local repository:
-
-       ```bash
-       cd ~/roboracer_ws/
-       ```
-
-    2. Fetch the latest changes from the remote repository:
-
-       ```bash
-       git pull
-       ```
-
-    3. Update the repositories in the workspace:
-
-       ```bash
-       ./scripts/checkout.sh
-       ```
+You can also inspect or pull package repositories directly with `airfield subpackages status` and `airfield subpackages pull --auto` (see [Updating the Code](../tools/ros_workspace.md#updating-the-code) for details).
 
 ## The Robot Operating System (ROS) 2
 
@@ -234,36 +177,16 @@ Read through the instructions and then decide with your teammate how the work wi
 
 If you haven't checked out the `roboracer_ws` repository yet, you can do so by following the instructions on the [ROS Workspace](../tools/ros_workspace.md) documentation page.
 
-#### 2. Create your airfield package
+#### 2. Create your Airfield package
 
-In airfield, a *package* is the unit everything else is built around: it is one buildable ROS2 package, it becomes one container image, and it is its own git repository. Creating one is the first thing you do, and it happens on the host (there is no container to enter first).
-
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your lab machine has a `src/` folder and a `container` script instead, follow the container shell instructions at the end of this step. The full airfield reference for this workspace is the [Airfield](../tools/airfield.md) guide.
-
-> Note: only one team member should create the new package.
+In Airfield, a *package* is one buildable ROS 2 package, its own container image, and its own git repository under `~/roboracer_ws/packages/`. Only one team member should initialize it:
 
 ```bash
 cd ~/roboracer_ws
 airfield package init team_tutorial
 ```
 
-The output in your terminal should look like this:
-
-```bash
-jet$ airfield package init team_tutorial
-Initialized Airfield package team_tutorial at /u/tsoi/roboracer_ws/packages/team_tutorial
-```
-
-Airfield created the package under `packages/`:
-
-```text
-packages/team_tutorial/
-  airfield.yaml     what to build, what to install, and how to run it
-  src/              your ROS2 code goes here (empty for now)
-  README.md
-```
-
-The `airfield.yaml` file is short, and it is the file that makes this folder a package:
+Airfield creates `packages/team_tutorial/` with a starter `airfield.yaml` and an empty `src/` folder:
 
 ```yaml
 kind: package
@@ -273,42 +196,7 @@ source_path: src
 ros_distro: jazzy
 ```
 
-> `dependencies` lists what your package's container image needs beyond what your ROS code declares itself. The ROS package you create below lists `rclpy` and `std_msgs` in its own `package.xml`. Airfield reads that file when it builds the image (and both come with the ROS2 base image anyway), so you can leave this list empty. You only add a name here for something no `package.xml` mentions, such as a tool you want in the container (see [Dependencies](../tools/airfield.md#dependencies)).
-
-!!! tip "On a lab machine, override the base image"
-    The workspace `airfield.yaml` pins a container base image built for the car's Jetson (`roboracer/l4t-jazzy:r39.2.1`), and every package inherits it. That image only exists on the cars, so on a lab machine add a base image line to `packages/team_tutorial/airfield.yaml`:
-
-    ```yaml
-    base_image: osrf/ros:jazzy-desktop
-    ```
-
-    Leave it out when you build the same package on the car, so it inherits the car's image.
-
-??? note "An alternative: create the package in the container shell"
-
-    The workspace previously kept its packages in `~/roboracer_ws/src` and entered a single container for the whole workspace. This flow still works if airfield is unavailable, and it is the only flow available on a machine that has not been migrated.
-
-    > If you haven't checked out the `roboracer_ws` repository or built your container yet, be sure to follow the [ROS Workspace](../tools/ros_workspace.md) documentation page.
-
-    !!! tip "Be sure to build your container once, before calling `./container shell`"
-        Run `./container build` once, before calling `./container shell`.
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    ```
-
-    > Note: read more about what a container is and why we're using it on the [containers](../tools/containers.md) documentation page.
-
-    Then create the ROS2 package in the workspace `src` directory and exit the container:
-
-    ```bash
-    cd ~/roboracer_ws/src
-    ros2 pkg create team_tutorial --build-type ament_python --license MIT --dependencies rclpy std_msgs
-    exit
-    ```
-
-    Your package is then at `~/roboracer_ws/src/team_tutorial` rather than `~/roboracer_ws/packages/team_tutorial/src/team_tutorial`. Use that path everywhere the rest of this tutorial refers to your package, and build with `colcon build --packages-select team_tutorial` from inside the container shell instead of the airfield commands below.
+> Airfield reads ROS dependencies (`rclpy`, `std_msgs`, etc.) directly from `package.xml`, so `dependencies` can stay empty unless you need extra non-ROS tools (see [Dependencies](../tools/airfield.md#dependencies)). On `x86_64` UTCS lab machines, Airfield automatically selects `osrf/ros:jazzy-desktop` while Jetson cars use the L4T image (make sure Apptainer is configured per [UTCS Linux Lab Machines](../tools/airfield.md#utcs-linux-lab-machines-apptainer-podman)).
 
 #### 3. Where your source code lives
 
@@ -373,225 +261,49 @@ jet$ ls src/team_tutorial
 LICENSE  package.xml  resource  setup.cfg  setup.py  team_tutorial  test
 ```
 
-> If you want an interactive shell in the container instead of a single command, use `airfield package shell team_tutorial`. It is the airfield equivalent of the old `./container shell`, except that it is scoped to one package and it starts you in that package's source folder. Type `exit` to leave it.
+> If you want an interactive shell in the package's container instead of running a single command, use `airfield package shell team_tutorial` (type `exit` to leave it).
 
-#### 5. Initialize git in your new package
+#### 5. Initialize git and share the package on GitHub
 
-> Note: only one team member should initialize the git repository.
+> Note: only one team member should initialize and push the initial git repository.
 
-In order to create a new git repository and share the code with your partner for your new ros package, you will run the `git init` command from the root directory of the project.
-
-Initialize git at the root of the *airfield* package, `packages/team_tutorial`, not at the ROS2 package inside it. That way the repository holds both your code and the `airfield.yaml` that says how to build and run it, and your teammate gets a package that works as soon as they clone it.
-
-Use the `pwd` command to check your current directory. You should be in your new team_tutorial package.
+Initialize git at the root of the **Airfield** package (`~/roboracer_ws/packages/team_tutorial`), not inside `src/team_tutorial`, so the repository includes both your ROS 2 code and `airfield.yaml` (the generated `.gitignore` already excludes `build/`, `install/`, `log/`, `.airfield/`, and `.air`):
 
 ```bash
-jet$ pwd
-/u/tsoi/roboracer_ws/packages/team_tutorial
-```
-
-Now run the `git init` command to initialize the git repository, you'll see this output:
-
-```bash
-jet$ git init .
-hint: Using 'master' as the name for the initial branch. This default branch name
-hint: will change to "main" in Git 3.0. To configure the initial branch name
-hint: to use in all of your new repositories, which will suppress this warning,
-hint: call:
-hint:
-hint:  git config --global init.defaultBranch <name>
-hint:
-hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
-hint: 'development'. The just-created branch can be renamed via this command:
-hint:
-hint:  git branch -m <name>
-hint:
-hint: Disable this message with "git config set advice.defaultBranchName false"
-Initialized empty Git repository in /u/tsoi/roboracer_ws/packages/team_tutorial/.git/
-```
-
-Check the status of your git repository by running `git status`.
-
-> Note: that `git status` is a great command to run anytime you're wondering what state your git repository is in.
-
-You should see output in your terminal like this:
-
-```bash
-jet$ git status
-On branch master
-
-No commits yet
-
-Untracked files:
-  (use "git add <file>..." to include in what will be committed)
- .dockerignore
- .gitignore
- README.md
- airfield.yaml
- src/
-
-nothing added to commit but untracked files present (use "git add" to track)
-```
-
-All of the files are currently "untracked" meaning that git does not know about them.
-
-> The `.gitignore` that `airfield package init` wrote already excludes the build output (`build/`, `install/`, `log/`), airfield's scratch folder (`.airfield/`), and the per-machine `.air` config. Those are generated files that differ on every machine, so they should never be committed.
-
-Add all the files in the current directory (represented by the `.`) to git with the `git add .` command:
-
-```bash
+cd ~/roboracer_ws/packages/team_tutorial
+git init .
 git add .
-```
-
-Check the `git status` again and you'll see that all the files are now ready to be committed (aka "staged"):
-
-```bash
-jet$ git status
-On branch master
-
-No commits yet
-
-Changes to be committed:
-  (use "git rm --cached <file>..." to unstage)
- new file:   .dockerignore
- new file:   .gitignore
- new file:   README.md
- new file:   airfield.yaml
- new file:   src/team_tutorial/LICENSE
- new file:   src/team_tutorial/package.xml
- new file:   src/team_tutorial/resource/team_tutorial
- new file:   src/team_tutorial/setup.cfg
- new file:   src/team_tutorial/setup.py
- new file:   src/team_tutorial/team_tutorial/__init__.py
- new file:   src/team_tutorial/test/test_copyright.py
- new file:   src/team_tutorial/test/test_flake8.py
- new file:   src/team_tutorial/test/test_pep257.py
-```
-
-So, we can commit the staged files with the `git commit` command:
-
-> Note: every git commit needs a descriptive message. The `-m` flag allows you to easily add this commit message. Run:
-
-```bash
 git commit -m "Initial commit"
 ```
 
-> Note: If you haven't configured your git username and email, or they were configured automatically, for example, on the lab machines, you'll be prompted to do this before pushing. Follow the instructions returned by the `git commit` command as necessary
+> If git asks for your name or email on a new lab machine, run `git config --global user.name "..."` and `git config --global user.email "..."`, then re-run `git commit`.
 
-The output will look something like this:
-
-```bash
-[master (root-commit) d2e1091] Initial Commit
- 13 files changed, 228 insertions(+)
- create mode 100644 .dockerignore
- create mode 100644 .gitignore
- create mode 100644 README.md
- create mode 100644 airfield.yaml
- create mode 100644 src/team_tutorial/LICENSE
- create mode 100644 src/team_tutorial/package.xml
- create mode 100644 src/team_tutorial/resource/team_tutorial
- create mode 100644 src/team_tutorial/setup.cfg
- create mode 100644 src/team_tutorial/setup.py
- create mode 100644 src/team_tutorial/team_tutorial/__init__.py
- create mode 100644 src/team_tutorial/test/test_copyright.py
- create mode 100644 src/team_tutorial/test/test_flake8.py
- create mode 100644 src/team_tutorial/test/test_pep257.py
-```
-
-You can run `git status` again to see that your files are now committed and you'll see:
-
-```bash
-jet$ git status
-On branch master
-nothing to commit, working tree clean
-```
-
-But it looks like your files are gone? No, they're just tracked by git now. You can see the commit you just made by running `git log`:
-
-```bash
-jet$ git log
-commit d2e10917d932dcd7071d5d043c8f532cdcec56d2 (HEAD -> master)
-Author: Nathan Tsoi <tsoi@cs.utexas.edu>
-Date:   Wed Jan 14 10:40:46 2026 -0600
-
-    Initial Commit
-```
-
-Now that your local git repository is up to date, we'll share our code by pushing it to github.
-
-Try to push the files to the remote repository using the `git push` command, it will fail with a useful error message:
-
-```bash
-jet$ git push
-fatal: No configured push destination.
-Either specify the URL from the command-line or configure a remote repository using
-
-    git remote add <name> <url>
-
-and then push using the remote name
-
-    git push <name>
-```
-
-This means that we need to configure our new project with a remote repository, telling git where it should push the code.
-
-Go to github.com and create a new repository. Name it `team_tutorial`, leaving all the other configurations as default. Importantly, don't initialize the repository with a README.
+Next, create a new empty repository named `team_tutorial` on [github.com](https://github.com) (**do not** initialize it with a README) and add your teammate under **Settings → Collaborators**.
 
 ![team_tutorial](../img/team_tutorial.png)
 
-> Note: be sure to go to "Settings" in your new repository and share it with your team members.
-
-Upon creation, you'll be presented with a series of commands to run to push to your new repository, we've already completed most of the steps. The only command you need to run is the `git remote add` command. Be sure to use the correct URL for your repository:
+Connect your local repo to GitHub and push (replace `<username>` with your GitHub username):
 
 ```bash
-git remote add origin git@github.com:nathantsoi/team_tutorial.git
-```
-
-Once you've configured the remote repository, you can push your code to it using the `git push` command, this command will fail again, but when it does, re-run the command with the suggested flag. This is what it will look like the first time:
-
-```bash
-jet$ git push
-fatal: The current branch master has no upstream branch.
-To push the current branch and set the remote as upstream, use
-
-    git push --set-upstream origin master
-
-To have this happen automatically for branches without a tracking
-upstream, see 'push.autoSetupRemote' in 'git help config'.
-```
-
-Then re-run it with the `--set-upstream` flag:
-
-```bash
+git remote add origin git@github.com:<username>/team_tutorial.git
 git push --set-upstream origin master
 ```
 
-Now, check github to make sure your new project has been pushed. You should see the code on github:
+Confirm your code appears on GitHub:
 
 ![team_tutorial_code](../img/team_tutorial_code.png)
 
-Have your partner checkout the new repository.
-
-Your partner gets the package by cloning it into the `packages/` folder of their own workspace:
+Your partner then clones the repository into `~/roboracer_ws/packages/` on their machine:
 
 ```bash
 cd ~/roboracer_ws/packages
-git clone git@github.com:nathantsoi/team_tutorial.git
+git clone git@github.com:<username>/team_tutorial.git
 ```
 
-Use the URL of your own repository. That is all airfield needs: it finds every package in `packages/` by its `airfield.yaml`, so `airfield package cmd team_tutorial ...` works for your partner right away. Because the folder is a git repository, `airfield subpackages status`, `pull`, `commit` and `push` include it along with the course packages.
+Airfield automatically discovers every package in `packages/` by its `airfield.yaml`, so your partner can build and run `team_tutorial` immediately (and `airfield subpackages status`/`pull`/`push` will include it).
 
 !!! warning "Don't run `airfield subpackages track` in the course workspace"
-    `track` adds your package to the `subprojects` list in `~/roboracer_ws/airfield.yaml`, which is the course's file, not yours. It rewrites the whole file, deleting its comments. The change also stays on your machine: your partner's `airfield.yaml` never gets the entry, so `airfield subpackages checkout` on their side clones nothing, and the edited file can block your next `git pull` of the workspace. If you already ran it, undo it with `git -C ~/roboracer_ws checkout airfield.yaml`.
-
-??? note "An alternative: share the package by hand"
-
-    On a workspace that has not been migrated to airfield, packages live in the workspace source folder instead. Your partner clones your repository there:
-
-    ```bash
-    cd ~/roboracer_ws/src
-    git clone git@github.com:nathantsoi/team_tutorial.git
-    ```
+    `track` modifies `~/roboracer_ws/airfield.yaml`, which is tracked by the course repo and can cause conflicts on future updates. If you ran it by accident, undo it with `git -C ~/roboracer_ws checkout airfield.yaml`.
 
 #### 6. Implement the two nodes in separate Python files within the `team_tutorial` package
 
@@ -663,59 +375,14 @@ To run the node using `ros2 run`, you need to register the entry point in `setup
 
 #### 9. Build the workspace to install the new node
 
-`colcon` is the ROS2 build tool, and like `ros2` it lives in the container. Run it through airfield, from the shared workspace root (`~/workspace`) inside the container, so the result lands in the shared `install/` folder that every container reads:
+Build `team_tutorial` into the shared workspace (`~/roboracer_ws/.airfield/workspace/install`):
 
 ```bash
 cd ~/roboracer_ws
-airfield package cmd team_tutorial -- bash -lc "cd ~/workspace && colcon build --packages-select team_tutorial"
+scripts/build team_tutorial
 ```
 
-You'll get output like this:
-
-```bash
-jet$ airfield package cmd team_tutorial -- bash -lc "cd ~/workspace && colcon build --packages-select team_tutorial"
-Loading package team_tutorial...
-Build successful. Running command in airfield-pkg-team_tutorial:latest: bash -lc 'cd ~/workspace && colcon build --packages-select team_tutorial'
-Starting >>> team_tutorial
-Finished <<< team_tutorial [1.04s]
-
-Summary: 1 package finished [1.48s]
-```
-
-> "Build successful" in the second line refers to the *container image*, not to your ROS2 code. Airfield makes sure the image is up to date before it runs anything in it. The `colcon` lines below it are your package being compiled.
-
-Unlike the old workflow, you do not need to `source install/setup.bash` afterwards. Every airfield command starts a fresh login shell in the container, and that shell sources `~/workspace/install/setup.bash` for you, so the next command already knows about the node you just built.
-
-> Airfield will also build a package for you the first time you run something from it, so if you forget this step, the `ros2 run` command in the next section builds `team_tutorial` before starting the node. It only does that when the package has never been built; after you change your code, rebuild it yourself with the command above.
-
-??? note "An alternative: build in the container shell"
-
-    The workspace previously built every package at once from a single container shell. This flow still works if airfield is unavailable.
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    colcon build --packages-select team_tutorial
-    ```
-
-    You'll get output like this:
-
-    ```bash
-    [docker]:tsoi@jet:~/roboracer_ws$ colcon build --packages-select team_tutorial
-    [0.394s] colcon.colcon_ros.prefix_path.ament WARNING The path '/home/tsoi/roboracer_ws/src/amrl_maps/install' in the environment variable AMENT_PREFIX_PATH doesn't exist
-    [0.394s] colcon.colcon_ros.prefix_path.ament WARNING The path '/home/tsoi/roboracer_ws/src/amrl_msgs/install' in the environment variable AMENT_PREFIX_PATH doesn't exist
-    Starting >>> team_tutorial
-    Finished <<< team_tutorial [1.04s]
-
-    Summary: 1 package finished [1.48s]
-    ```
-
-    In that flow you do have to re-source the environment variables in your shell after creating a package, by running `source install/setup.bash`. There is no output from this command, so the expected output is an empty line:
-
-    ```bash
-    [docker]:tsoi@jet:~/roboracer_ws$ source install/setup.bash
-    [docker]:tsoi@jet:~/roboracer_ws$
-    ```
+> Under the hood, `scripts/build team_tutorial` runs `colcon build --packages-up-to team_tutorial` inside your package's container. Every subsequent `airfield` command automatically sources `~/workspace/install/setup.bash`, so you never need to `source install/setup.bash` manually. Remember to re-run `scripts/build team_tutorial` whenever you edit code or `setup.py`.
 
 #### 10. Edit `node_b.py` to subscribe to the message and print it
 
@@ -764,30 +431,12 @@ entry_points={
 
 #### 12. Rebuild the workspace
 
-Make the Python files executable:
-
-```bash
-cd ~/roboracer_ws/packages/team_tutorial/src/team_tutorial/team_tutorial
-chmod +x node_a.py node_b.py
-```
-
-Then rebuild, the same way you built the first time:
+Rebuild so `node_b` and its `setup.py` entry point are installed:
 
 ```bash
 cd ~/roboracer_ws
-airfield package cmd team_tutorial -- bash -lc "cd ~/workspace && colcon build --packages-select team_tutorial"
+scripts/build team_tutorial
 ```
-
-> Rebuild whenever you change your code or add an entry point. `colcon build` copies your Python files into `install/`, so the running nodes use the built copy rather than the file you just edited.
-
-??? note "An alternative: rebuild in the container shell"
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    colcon build --packages-select team_tutorial
-    source install/setup.bash
-    ```
 
 ### Running the Nodes
 
@@ -860,30 +509,7 @@ airfield project up team_tutorial
 airfield project down
 ```
 
-This opens one tmux window with both nodes side by side, which is the same thing the car does with a dozen panes when it brings up teleoperation.
-
-> As in the previous tutorial, always shut down with `airfield project down` rather than killing the tmux session, so the containers stop with it.
-
-??? note "An alternative: run the nodes in the container shell"
-
-    Open 2 shell windows by using [tmux panes](../tools/tmux.md) and enter the container shell in each one:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    ```
-
-    In the first pane, run Node A:
-
-    ```bash
-    ros2 run team_tutorial node_a
-    ```
-
-    In the second pane, run Node B:
-
-    ```bash
-    ros2 run team_tutorial node_b
-    ```
+This opens one tmux window with both nodes side by side. Always shut down with `airfield project down` so every container stops cleanly.
 
 ### Engineering a ROS 2 Diagnostics Node (`node_c`) with an AI Coding Agent
 

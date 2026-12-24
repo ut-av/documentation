@@ -4,4 +4,4 @@ The display on the car is connected via HDMI to the NVIDIA Jetson Orin Nano. It 
 
 ![Display](../img/display.jpg)
 
-Running the automata gui, either via the command line, `ros2 run ut_automata gui`, or via the button in the top-left corner of the screen, will allow you to visualize the camera feed, and start or stop tmuxinator configurations for teleoperation or autonomous driving.
+Running the automata GUI, either via the command line (`ros2 run ut_automata gui`) or via the button in the top-left corner of the screen, lets you monitor sensor status, inspect live drive commands, and start or stop Airfield plans for teleoperation or autonomous driving.

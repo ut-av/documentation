@@ -29,13 +29,13 @@ scripts/build
 airfield package shell ut_automata
 ```
 
-### ROS2 Concepts
+### ROS 2 Concepts
 
-- [**Nodes**](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Nodes/Understanding-ROS2-Nodes.html): The basic building blocks of a ROS2 system. Each node is a separate process that performs a specific function. For example, a node might read data from a sensor, process that data, or control an actuator.
-- [**Topics**](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html): A publish/subscribe messaging system that allows nodes to communicate with each other asynchronously. For example, a sensor node might publish data to a topic, and a processing node might subscribe to that topic to receive the data. Topics names are typically in the format of `/namespace/topic_name`.
-- [**Messages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Custom-ROS2-Interfaces.html): The data structures used for communication between nodes.
-- [**Services**](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html): A request/reply messaging system that allows nodes to communicate synchronously.
-- [**Packages**](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Creating-Your-First-ROS2-Package.html): A collection of nodes, messages, services, and other resources that are organized together.
+- [**Nodes**](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Nodes/Understanding-ROS2-Nodes.html): The basic building blocks of a ROS 2 system. Each node is a separate process that performs a specific function. For example, a node might read data from a sensor, process that data, or control an actuator.
+- [**Topics**](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html): A publish/subscribe messaging system that allows nodes to communicate with each other asynchronously. For example, a sensor node might publish data to a topic, and a processing node might subscribe to that topic to receive the data. Topic names are typically in the format of `/namespace/topic_name`.
+- [**Messages**](https://docs.ros.org/en/jazzy/Tutorials/Beginner-Client-Libraries/Custom-ROS2-Interfaces.html): The data structures used for communication between nodes.
+- [**Services**](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html): A request/reply messaging system that allows nodes to communicate synchronously.
+- [**Packages**](https://docs.ros.org/en/jazzy/Tutorials/Beginner-Client-Libraries/Creating-Your-First-ROS2-Package.html): A collection of nodes, messages, services, and other resources that are organized together.
 
 #### TF (Transform) Tree
 
@@ -53,35 +53,32 @@ To visualize the TF tree, you can use the `view_frames` tool from the `tf2_tools
 ros2 run tf2_tools view_frames
 ```
 
-### Working with ROS2
+### Working with ROS 2
 
-ROS projects are organized into packages. All packages for the project are placed in a workspace. This workspace is a folder in the home directory of the user. The workspace we'll use for the car is `roboracer_ws`. Within this workspace, there is a `src` directory where all the ROS2 packages are stored.
-Each package contains nodes, message definitions, and other resources needed for a specific functionality.
+ROS projects are organized into packages inside a workspace. The workspace we use for the car is `~/roboracer_ws`. Within this Airfield workspace, each ROS 2 package lives in its own repository under `~/roboracer_ws/packages/` and contains nodes, message definitions, and configuration files needed for a specific functionality.
 
-## ROS2 Tutorials
+## ROS 2 Tutorials
 
-If you're not familiar with ROS2, it is highly recommended that you complete the following [ROS2 tutorials](https://docs.ros.org/en/humble/Tutorials.html). These tutorials should be completed on your computer, not on the car.
+If you're not familiar with ROS 2, it is highly recommended that you complete the following [ROS 2 Jazzy tutorials](https://docs.ros.org/en/jazzy/Tutorials.html). These tutorials should be completed on your computer, not on the car.
 
-- [Understanding Nodes](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Nodes/Understanding-ROS2-Nodes.html)
-- [Understanding Topics](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html)
-- [Launching Nodes](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Launching-Multiple-Nodes/Launching-Multiple-Nodes.html)
-- [Recording and Playing Back Data](https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html)
+- [Understanding Nodes](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Nodes/Understanding-ROS2-Nodes.html)
+- [Understanding Topics](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html)
+- [Launching Nodes](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Launching-Multiple-Nodes/Launching-Multiple-Nodes.html)
+- [Recording and Playing Back Data](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html)
 
 ## Alternative ROS 2 Installation Methods
 
-There are many ways to install ROS2 on your computer. The recommended way is to use the [roboracer_ws](#install-ros-2-via-airfield) repository via Docker/Airfield. Using containers ensures that all of the necessary dependencies are installed and that the environment is consistent across different machines.
+The recommended way to run ROS 2 is through [roboracer_ws](#install-ros-2-via-airfield) with [Airfield](airfield.md). Using containers ensures all dependencies are installed consistently across macOS, Windows, UTCS Linux workstations, and the Jetson Orin Nano.
 
-If you know what you're doing, here are some other options:
+If you need a native installation of **ROS 2 [Jazzy Jalisco](https://docs.ros.org/en/jazzy/index.html)** (Ubuntu 24.04 Noble Numbat):
 
-- [Install ROS 2 on Ubuntu 22.04](#install-ros-2-on-ubuntu-2204)
-- [Install ROS 2 on MacOS](#install-ros-2-on-macos)
+- [Install ROS 2 on Ubuntu 24.04](#install-ros-2-on-ubuntu-2404)
+- [Install ROS 2 on macOS](#install-ros-2-on-macos)
 - [Install ROS 2 on Windows](#install-ros-2-on-windows)
 
-We are using **ROS 2 [Jazzy Jalisco](https://docs.ros.org/en/jazzy/index.html)**, which officially targets Ubuntu 24.04 (Noble Numbat). Using [Airfield](airfield.md) containers avoids host-OS conflicts across macOS, Windows, UTCS Linux workstations, and the Jetson Orin Nano.
+## Install ROS 2 on Ubuntu 24.04
 
-## Install ROS 2 on Ubuntu 22.04
-
-Follow the official ROS 2 Humble installation instructions for Ubuntu 22.04: [Install ROS2 on Ubuntu 22.04](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html). The steps are summarized below:
+Follow the official ROS 2 Jazzy installation instructions for Ubuntu 24.04: [Install ROS 2 on Ubuntu 24.04](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). The steps are summarized below:
 
 ```bash
 # setup locale
@@ -101,27 +98,21 @@ sudo dpkg -i /tmp/ros2-apt-source.deb
 # install ROS 2 packages
 sudo apt update
 sudo apt upgrade
-sudo apt install ros-humble-desktop ros-dev-tools
+sudo apt install ros-jazzy-desktop ros-dev-tools
 ```
 
-### Using ROS2 on Ubuntu
+### Using ROS 2 on Ubuntu
 
-To use ROS2, you need to source the ROS2 setup script in each terminal session. You can do this by running the following command:
+To use a native ROS 2 installation, source its setup script in each terminal session:
 
 ```bash
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 ```
 
-## Install ROS 2 on MacOS
+## Install ROS 2 on macOS
 
-Using [docker](#install-ros-2-via-airfield) is the recommended way to install ROS2 on MacOS. However, you can also install ROS2 on MacOS using a virtual machine.
-
-### ROS2 on MacOS using a Virtual Machine
-
-Install the free [VMWare Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) and create a new virtual machine using the [Ubuntu 22.04 Desktop image](https://releases.ubuntu.com/jammy/). Follow the same installation instructions as for Ubuntu 22.04 above to install ROS2 Humble inside the virtual machine.
+Using [Airfield and Docker](#install-ros-2-via-airfield) is the recommended way to run ROS 2 on macOS. Alternatively, you can create an [Ubuntu 24.04 Desktop](https://releases.ubuntu.com/noble/) virtual machine in [VMware Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) and follow the Ubuntu 24.04 instructions above.
 
 ## Install ROS 2 on Windows
 
-Using [docker](#install-ros-2-via-airfield) is the recommended way to install ROS2 on Windows. However, you can also install ROS2 on Windows using WSL2 (Windows Subsystem for Linux). Follow the official ROS 2 Jazzy installation instructions for Windows using WSL2: [Install ROS2 on Windows](https://docs.ros.org/en/jazzy/How-To-Guides/Installing-on-Windows.html).
-
-Be sure to use the [Ubuntu 22.04 distribution for WSL2](https://apps.microsoft.com/detail/9pn20msr04dw?hl=en-US&gl=US), as that is the only version that ROS2 Humble supports.
+Using [Airfield and Docker with WSL 2](docker.md#windows) is the recommended way to run ROS 2 on Windows. Alternatively, follow the official [Install ROS 2 Jazzy on Windows](https://docs.ros.org/en/jazzy/Installation/Windows-Install-Binary.html) guide or install Ubuntu 24.04 in WSL 2 and follow the Ubuntu instructions above.

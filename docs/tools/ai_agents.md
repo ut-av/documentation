@@ -23,7 +23,7 @@ Copy and adapt this starter template for `roboracer_ws`:
 
 ## Platform & Build System
 - Target ROS 2 distribution: **ROS 2 Jazzy** (Python 3.12 / `rclpy`). Do NOT use ROS 1 or ROS 2 Humble-only APIs.
-- Build and run system: **Airfield** (`~/roboracer_ws`), NOT `./container` or `tmuxinator`.
+- Build and run system: **Airfield** (`~/roboracer_ws`) — use `scripts/build`, `airfield package cmd`, and `airfield project up`/`down`.
   - Rebuild after edits: `cd ~/roboracer_ws && scripts/build <package_name>`
   - Run a node: `airfield package cmd <package_name> -- ros2 run <package_name> <executable>`
 - Visualization: **RViz2** over TurboVNC (`:5909`), NOT Foxglove.
@@ -54,7 +54,7 @@ Good prompts focus on one node with clear inputs, outputs, units, and edge cases
 
 Before committing or running any AI-generated code on hardware:
 
-1. **Check Environment & APIs:** Make sure the tool did not invent nonexistent packages, `./container` commands, `Foxglove` references, or ROS 1 (`rospy`) syntax.
+1. **Check Environment & APIs:** Make sure the tool did not invent nonexistent packages, legacy shell wrapper scripts, `Foxglove` references, or ROS 1 (`rospy`) syntax.
 2. **Verify Units, Signs, and Frames:** Check that angles are in radians, velocities in `m/s`, curvatures in `1/m` (left-positive), and frame IDs match `base_link`, `laser`, and `camera_frame`.
 3. **Build & Test Live:** Run `scripts/build <package>` (or `colcon build --packages-select <package>`), launch the node, and inspect live topics with `ros2 topic hz` and `ros2 topic echo`.
 4. **Dry Run & Code Walkthrough:** Check outputs in dry-run mode or on the [on-car GUI](gui.md) *while motors are disengaged*, and make sure **you** can explain every function and parameter to your peer mentor or instructor.

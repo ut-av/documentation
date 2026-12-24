@@ -180,11 +180,11 @@ cd ~/roboracer_ws
 dependencies/arm64/l4t-jazzy/build.sh
 ```
 
-The script reads the car's L4T version, pins every NVIDIA package in the image to it, and tags the image with it. Nothing in the script is tied to one JetPack release. The project's `airfield.yaml` names the image every package uses (`base_image:`) and says not to download it (`pull_base_image: false`).
+The script reads the car's L4T version, pins every NVIDIA package in the image to it, and tags the image with it. Nothing in the script is tied to one JetPack release. The project's `airfield.yaml` scopes that image to `arm64` (`base_image.arm64:` and `pull_base_image.arm64: false`), so Jetson cars use the locally-built L4T image while `x86_64` lab machines and desktops automatically fall back to Airfield's default `osrf/ros:jazzy-desktop` image.
 
 - **A car on the fleet's JetPack:** run `build.sh`. The setup script does.
-- **A car on another JetPack:** `build.sh` still works, tags the image for that version, and warns that it isn't the one `airfield.yaml` names. Reflash the car to the fleet's version, or point `base_image:` at the tag it built, locally and uncommitted.
-- **The whole fleet moving to a new JetPack:** change `base_image:` once, then rebuild on every car.
+- **A car on another JetPack:** `build.sh` still works, tags the image for that version, and warns that it isn't the one `airfield.yaml` names. Reflash the car to the fleet's version, or point `base_image.arm64:` at the tag it built, locally and uncommitted.
+- **The whole fleet moving to a new JetPack:** change `base_image.arm64:` once, then rebuild on every car.
 - **`build.sh` fails its first check:** NVIDIA has removed that L4T version from its package server. The error lists what's still available. `L4T_VERSION=<version> dependencies/arm64/l4t-jazzy/build.sh` builds with one of those, but the image then no longer matches the car exactly.
 
 ## Updating
@@ -246,7 +246,7 @@ export APPTAINER_CACHEDIR="/var/local/$USER-apptainer/cache"
 mkdir -p "$APPTAINER_TMPDIR" "$APPTAINER_CACHEDIR"
 ```
 
-Verify the setup with `airfield doctor` (confirm `Container engine: apptainer ...` and `GPU accelerator: ...` both pass). Make sure your `airfield` installation is up to date (`airfield system update --force` or reinstall) so `AIRFIELD_CONTAINER_ENGINE=apptainer` properly takes precedence over `/usr/bin/docker` when passing `--nv` GPU flags.
+Verify the setup with `airfield doctor` (confirm `Container engine: apptainer ...` and `GPU accelerator: ...` both pass). Make sure your `airfield` installation is up to date (`airfield system update --force` or reinstall) so `AIRFIELD_CONTAINER_ENGINE=apptainer` properly takes precedence over `/usr/bin/docker` when passing `--nv` GPU flags and per-architecture `base_image` resolution selects `osrf/ros:jazzy-desktop` automatically on `x86_64`.
 
 > Note: Local unprivileged `apptainer build` succeeds on UTCS hosts that have an `/etc/subuid` mapping (such as `nuummite`) or an unconfined `/usr/bin/apptainer` AppArmor rule. On hosts without either, `airfield doctor` warns at build time and you should pull prebuilt images via `image_registry`.
 

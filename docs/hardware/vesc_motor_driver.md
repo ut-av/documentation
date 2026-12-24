@@ -53,8 +53,9 @@ To flash firmware `3.62` and apply the parity configuration blobs on a mismatche
 
 1. Stop any running Airfield plan (`airfield project down`).
 2. With a charged battery connected (minimum `9.5 V` guard), run on the car host outside containers:
-   ```bash
-   ~/roboracer_ws/scripts/vesc_provision.py --all
-   ```
+
+    ```bash
+    ~/roboracer_ws/scripts/vesc_provision.py --all
+    ```
 
 The script backs up the existing VESC state to `~/vesc_backups/<host>_<timestamp>/` before writing. **Do not disconnect battery power** for ~15 seconds while the VESC bootloader finishes flashing firmware.

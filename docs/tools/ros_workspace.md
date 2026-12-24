@@ -22,8 +22,6 @@ There are 2 steps to acquire the code:
 1. Clone the [roboracer_ws](https://github.com/ut-av/roboracer_ws) repository.
 2. Check out the package repositories with `airfield subpackages checkout`.
 
-> Airfield requires a workspace that has been migrated to it. Check for an `airfield.yaml` file and a `packages/` folder in `~/roboracer_ws`. If your machine has a `src/` folder and a `container` script instead, it is still on the older layout; follow the instructions in the box at the end of this page.
-
 ### Cloning the Repositories
 
 SSH into the machine (car or lab computer), then clone the `roboracer_ws` repository into your home directory. It has to be at `~/roboracer_ws`:
@@ -76,26 +74,3 @@ git pull
 airfield subpackages pull
 scripts/build
 ```
-
-??? note "On the older layout: checkout.sh"
-
-    Clone the repository as above, then run the checkout script:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./scripts/checkout.sh
-    ```
-
-    > Note: the checkout script is idempotent, meaning it can be run multiple times without any negative effects.
-
-    To update:
-
-    1. Run `git pull` to update the `roboracer_ws` repository.
-    2. Run `./scripts/checkout.sh` to update all of the repositories in the `src` folder.
-    3. Rebuild the container if necessary using the `./container build` command.
-
-    ```bash
-    cd ~/roboracer_ws
-    git pull
-    ./scripts/checkout.sh
-    ```

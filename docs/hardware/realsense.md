@@ -1,17 +1,10 @@
 # Intel RealSense (optional)
 
-The F1TENTH cars don't come with an Intel RealSense depth camera, but `roboracer_ws` has scripts for adding one. They date from the older container workflow and JetPack 6, so expect to adapt them on a current car.
+Standard F1TENTH cars do not come with an Intel RealSense depth camera. `roboracer_ws` still includes experimental helper scripts (`scripts/install_realsense_kernel_patch.sh` and `scripts/install_realsense_library.sh`) and the `librealsense` subproject pinned for JetPack 6 / L4T 36.4.4, so expect to adapt them if you integrate a RealSense on a JetPack 7 car.
 
-Both scripts use Intel's librealsense source in `~/roboracer_ws/external/librealsense`. The older `scripts/checkout.sh` downloads it, at a version made for L4T 36 (JetPack 6).
-
-Using the RealSense takes two steps:
-
-1. Build and install the kernel modules, on the car itself (not inside a container):
+1. Build and install the kernel modules on the car host (outside containers):
     ```bash
     cd ~/roboracer_ws
     ./scripts/install_realsense_kernel_patch.sh
     ```
-2. Build and install the librealsense library inside the container. In the older container workflow this happens when the container is built:
-    ```bash
-    ./scripts/install_realsense_library.sh
-    ```
+2. Build and install `librealsense` inside your target Airfield package image or dependency recipe (using `scripts/install_realsense_library.sh` as a reference).

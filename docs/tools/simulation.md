@@ -43,33 +43,17 @@ The simulator is a package of the `roboracer_ws` [airfield](airfield.md) project
 
 5. Download and install the [TurboVNC viewer](vnc.md) on your computer, and connect it to the machine's address followed by `:5909` (`localhost:5909` if you're sitting at it).
 
-6. Back in the container shell, launch the simulator on the VNC display:
+6. Back in the `simulator` shell, launch the simulator on the VNC display:
 
     ```bash
     DISPLAY=:9 ./simulator/build/linux/sim.x86_64 --scene circuit_launch --port 9999
     ```
 
-    You should see the simulator window in the viewer. Press `Ctrl-C` to stop it, and `exit` to leave the container.
-
-??? note "An alternative: set up with the container shell"
-
-    On a machine that has not been migrated to airfield, the older single-container workspace still works. The setup script clones the simulator into `~/roboracer_ws/simulator` and downloads its binary there:
-
-    ```bash
-    cd ~
-    git clone https://github.com/ut-av/roboracer_ws.git
-    cd ~/roboracer_ws
-    ./scripts/checkout.sh
-    ./container build
-    ./container shell
-    vnc
-    ```
-
-    Then connect the TurboVNC viewer to `localhost:5909`, and install the Python dependencies with `cd ~/roboracer_ws/simulator && uv sync`.
+    You should see the simulator window in the viewer. Press `Ctrl-C` to stop it, and `exit` to leave the shell.
 
 ### Launch the Simulator with ROS
 
-The `sim_teleop` plan runs the Unity simulator together with the ROS bridge (`av_sim`), `av_description`, `ut_automata` (`gui` + `joystick`), and `rviz2` on `x86_64` Linux workstations (via the `simulator` and `sim_teleop` packages, both using `osrf/ros:jazzy-desktop` so the car's Jetson-targeted packages remain untouched):
+The `sim_teleop` plan runs the Unity simulator together with the ROS bridge (`av_sim`), `av_description`, `ut_automata` (`gui` + `joystick`), and `rviz2` on `x86_64` Linux workstations (via the `simulator` and `sim_teleop` packages):
 
 ```bash
 cd ~/roboracer_ws
@@ -77,18 +61,6 @@ airfield project up sim_teleop
 ```
 
 Connect your TurboVNC viewer to `<machine>:5909` to see the simulator, GUI, and RViz windows, and press `Ctrl-b d` to detach or run `airfield project down` to shut down cleanly.
-
-??? note "An alternative: sim_teleop with tmuxinator"
-
-    A workspace that still has the older layout (a `tmux/` folder and a `container` script) can run it from the container shell:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    make
-    cd ~/roboracer_ws/tmux/sim_teleop
-    tmuxinator
-    ```
 
 ### (Optional) Setup Unity
 
@@ -100,7 +72,7 @@ If you want to modify the simulator, you will need to setup Unity.
 
 3. Open the simulator project in Unity Hub
 
-- Click "Add", "Add project from disk", then choose the directory `~/roboracer_ws/packages/simulator/simulator/unity` (`~/roboracer_ws/simulator/simulator/unity` on the older container workspace)
+- Click "Add", "Add project from disk", then choose the directory `~/roboracer_ws/packages/simulator/simulator/unity`
 
 - When prompted, Install the latest LTS version of Unity.
 

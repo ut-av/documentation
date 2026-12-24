@@ -39,26 +39,26 @@ Complete these items during Week 1 before Tutorial 2 begins:
 4. **GitHub + Copilot Pro:** Activate the [GitHub Student Developer Pack](https://education.github.com/pack) for free GitHub Copilot Pro.
 5. **TACC Account:** Create your [TACC](https://tacc.utexas.edu/) account using your UT EID email during Week 1 so compute allocations activate well before Phase 2.
 
-## 2. Connectivity
+## 3. Connectivity
 
 These tools will allow you to connect to your robot car remotely.
 
 - [WireGuard](tools/wireguard.md): A modern VPN solution that allows you to securely connect to the FRI network from anywhere.
 - [SSH](tools/ssh.md): A secure protocol for connecting to remote machines, essential for accessing your robot car remotely.
 
-## 3. Visualization & Remote Access
+## 4. Visualization & Remote Access
 
 Tools to see what the robot sees.
 
 - [VNC and RViz](tools/vnc.md): RViz, the ROS visualization tool, runs on the car, on a remote desktop that you open from your laptop with the TurboVNC viewer. The simulator's screen works the same way.
 
-## 4. Verification
+## 5. Verification
 
 Now that you've configured your computer, test the simulator to ensure that everything is working correctly.
 
 - [Test the Simulator](tools/simulation.md)
 
-## 5. Next Steps
+## 6. Next Steps
 
 Once your environment is set up and verified, you are ready to start the tutorials.
 

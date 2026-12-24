@@ -2,7 +2,7 @@
 
 The software on the car all lives inside the [ROS2](../tools/ros.md) workspace named `roboracer_ws`, which is located at the path `~/roboracer_ws`. It's built and launched with [airfield](airfield.md).
 
-> If you're not familiar with ROS2, it is highly recommended that you complete the following [ROS2 tutorials](../tools/ros.md#ros2-tutorials). These tutorials should be completed on your computer, not on the car.
+> If you're not familiar with ROS2, it is highly recommended that you complete the following [ROS 2 tutorials](../tools/ros.md#ros-2-tutorials). These tutorials should be completed on your computer, not on the car.
 
 ## Initial Setup
 
@@ -16,36 +16,15 @@ There are a few steps you need to complete the first time you set up your car. T
 
 ### Build the workspace
 
-Before running any ROS2 nodes on the car, you need to build the `roboracer_ws` workspace to compile all the packages and code. You only need to build the workspace when the source code has changed, such as after pulling new changes from git or modifying code files.
+Before running any ROS 2 nodes on the car, build the `roboracer_ws` workspace to compile the packages. You only need to rebuild when source code or configuration files change (for example, after pulling updates or editing a package).
 
-> Airfield requires a workspace that has been migrated to it. Check for the `scripts/build` file and a `plans/` folder in `~/roboracer_ws`. If your car does not have them, it is still on the older layout; follow the instructions in the box below.
-
-Open a shell on the car (either directly or via ssh), then build:
+Open a shell on the car (directly or over SSH) and run:
 
 ```bash
 cd ~/roboracer_ws
 scripts/build
 ```
 
-There is no container to enter first. `scripts/build` builds a container image for each package, then compiles the code once into a workspace that every package's container shares. It goes one package at a time so the Orin doesn't run out of memory.
+`scripts/build` builds each package's container image (if needed) and compiles the ROS 2 packages serially into the shared workspace at `~/roboracer_ws/.airfield/workspace/install`, keeping memory usage within the Orin Nano's 8 GB RAM limit.
 
-After you change one package, rebuild just that one, for example `scripts/build ut_automata`. Read more in the [Airfield](airfield.md#building) guide.
-
-??? note "On the older layout: the container shell"
-
-    Enter [the container](../tools/containers.md) and change directory to the `roboracer_ws` workspace:
-
-    ```bash
-    cd ~/roboracer_ws
-    ./container shell
-    ```
-
-    > Note: All ros2 commands need to be run inside the container. If something is not working, be sure that you're inside the container by running `./container shell` from the `roboracer_ws` directory. Once you're in the container, your terminal prompt will change to show: `[docker]:utav03@utav03:~/roboracer_ws$`, where `utav03` is the hostname of the car.
-
-    Then, in the container, build the workspace:
-
-    ```bash-container
-    make
-    ```
-
-    > Note that make runs the command `colcon build --cmake-args -DCMAKE_BUILD_MODE="Hardware"`. `colcon build` is the standard way to build the ROS2 workspace, and the additional CMAKE_BUILD_MODE is required to build the correct software packages for the car.
+After editing a single package, rebuild just that package, for example `scripts/build ut_automata`. See [Building](airfield.md#building) in the Airfield guide for details.

@@ -90,7 +90,7 @@ Things that are easy to get wrong:
 
 ## Driving with the controller
 
-The controller drives the car whenever the teleop or navigation plan is running, for example `airfield project up teleop` (see [Intro to Car Hardware](../tutorials/intro_car_hardware.md#7-run-the-teleoperation-node-via-ssh)). The joystick and the VESC driver each run in their own pane.
+The controller drives the car whenever the teleop or navigation plan is running, for example `airfield project up teleop` (see [Intro to Car Hardware](../tutorials/intro_car_hardware.md#7-run-teleoperation-via-ssh)). The joystick and the VESC driver each run in their own pane.
 
 | Control | What it does |
 |---|---|
@@ -153,19 +153,24 @@ If `airfield run joystick-status` flags the controller with `[NOT BONDED - re-ru
 ### Bluetooth is connected, but `Joystick device: (none)`
 
 1. Confirm the `hid_playstation` kernel driver is loaded:
-   ```bash
-   grep hid_playstation /proc/modules
-   ```
-   If nothing is printed, install and load it on the host:
-   ```bash
-   cd ~/roboracer_ws
-   airfield run install-ds4-driver
-   ```
+
+    ```bash
+    grep hid_playstation /proc/modules
+    ```
+
+    If nothing is printed, install and load it on the host:
+
+    ```bash
+    cd ~/roboracer_ws
+    airfield run install-ds4-driver
+    ```
+
 2. Check recent Bluetooth logs and re-run pairing:
-   ```bash
-   journalctl -u bluetooth -n 30
-   cd ~/roboracer_ws && airfield run pair-joystick
-   ```
+
+    ```bash
+    journalctl -u bluetooth -n 30
+    cd ~/roboracer_ws && airfield run pair-joystick
+    ```
 
 ### The wrong device is used as the joystick
 
@@ -177,12 +182,15 @@ The car's touchscreen can also appear as `/dev/input/js0`. Run `airfield run joy
 
 1. Connect and pair the controller in a plain SSH shell on the car using `cd ~/roboracer_ws && airfield run pair-joystick` (see [Pair a controller](#pair-a-controller), or plug it in via USB).
 2. Confirm the controller is bonded and a device node (usually `/dev/input/js1`, since `/dev/input/js0` is the touchscreen) appeared on the host:
-   ```bash
-   cd ~/roboracer_ws && airfield run joystick-status
-   ls -l /dev/input/js*
-   ```
+
+    ```bash
+    cd ~/roboracer_ws && airfield run joystick-status
+    ls -l /dev/input/js*
+    ```
+
 3. Restart the Airfield plan so the new controller is picked up:
-   ```bash
-   airfield project down
-   airfield project up <plan>
-   ```
+
+    ```bash
+    airfield project down
+    airfield project up <plan>
+    ```

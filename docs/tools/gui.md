@@ -10,11 +10,11 @@ The on-car GUI shows live system status boxes and the exact `velocity` (`m/s`) a
 2. Predict aloud what your controller *should* command in the current physical pose (e.g., *"Turning left should command positive curvature"*).
 3. Inspect the GUI's live commanded velocity/curvature vector while holding the car stationary (`R1` released). Only hold `R1` once the commanded actions match your prediction.
 
-## Start the GUI and Launch the Teleoperation tmux Configuration
+## Start the GUI and Launch the Teleoperation Plan
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/D0qN_9ZtApI?si=TC3LUzv_NGAJhANL" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-## Stop the currently running tmux configuration session if it's running:
+## Stop the Currently Running Plan
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/G4tO0hgtId0?si=-pPXfdUdfujHen20" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
