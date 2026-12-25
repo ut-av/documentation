@@ -128,18 +128,29 @@ Every command below is run from that shell. This is the default training command
 ```bash
 cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
+  --env-name donkey-roboracingleague-track-v0 \
+  --img-w 160 \
+  --img-h 120 \
+  --num-envs 4 \
+  --num-steps 512 \
+  --update-epochs 4 \
+  --total-timesteps 307200 \
+  --learning-rate 3e-4 \
+  --anneal-lr \
+  --target-kl 0.03 \
+  --max-speed 2.0 \
+  --max-episode-steps 1500 \
   --random-spawn \
   --random-spawn-max-cte-offset 0.8 \
   --random-spawn-max-rotation-offset 10.0 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
-  --visualize \
-  --env-name donkey-roboracingleague-track-v0
+  --reward-done-penalty -5.0 \
+  --reward-steer-smooth-weight 0.05 \
+  --visualize
 ```
 
-> Note that while the total timesteps is set to 2M, you can stop the training when the policy achieves the desired level of performance.
+> On a UTCS workstation with a Quadro P1000 GPU (`special-k`), this configuration runs at **~50–53 SPS average** (using **~2.1 / 4.0 GiB VRAM** via VirtualGL EGL), finishing all `307,200` timesteps (150 updates) in **~1h 37m** (`5754.17s`) — roughly **93× faster** than the previous software-rendered `llvmpipe` setup (`~0.57 SPS`). You can stop early once playback performance meets your target, or add `--record-videos --record-video-freq 15` to save periodic MP4 rollouts (`update_1.mp4` is always recorded).
 
-> Note: to train faster, you can try use `--num-envs 4` to use 4 environments in parallel. There are many options you can use to modify the training behavior of the PPO policy in the `ppo_pufferlib.py` script. Inspect the `ppo_pufferlib.py` script or run the help command to see the available options: `uv run python src/algorithms/ppo_pufferlib.py --help`.
+> Note: `--num-envs 4` (with `--backend serial`) is now the default. There are many options to customize PPO training in `ppo_pufferlib.py` — inspect the script or run `uv run python src/algorithms/ppo_pufferlib.py --help` to see all available flags.
 
 The environments you can try are:
 
@@ -155,23 +166,33 @@ You'll first see the simulator window open, then you'll see the visualization wi
 - The simulator window shows a 3rd person view of the car.
 - The visualization window shows the car's camera view, the steering and throttle values, and the reward.
 
-    As the model trains, you should see the performance of the car improve. For example, here is my car at step 37:
+    As the model trains, you should see the car stay on track longer and achieve higher rollout returns. For example, from reference run `2026-12-24_22-42-38` (`Entropy ≈ 2.83` throughout stochastic training), here is Update 120:
 
     ```
-    Update 37/97 | Step 75776 | SPS: 19
-      CTE: 2.364 | Speed: 2.91 | Collisions: 0.00%
-      Termination: off_track: 4 | car_fully_crossed: 2
-      PG Loss: -0.0851 | V Loss: 120.2045
-      Entropy: 1.5089 | KL: 0.7787
+    Update 120/150 | Step 245760 | SPS: 53
+      Mean Return: 70.67 ± 80.36 | Length: 88.5
+      CTE: 0.538 | Speed: 1.04 | Distance: 6.5m | KL: 0.0472
     ```
 
+    | Update | Timesteps | Mean Return ± Std | Length | CTE (m) | Speed (m/s) | Dist (m) | KL | Notes |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | 1 | 2,048 | 5.58 ± 7.64 | 36.2 | 0.691 | 0.57 | 2.4 | 0.0002 | `off_track: 55` |
+    | 15 | 30,720 | 16.05 ± 18.67 | 35.2 | 0.730 | 0.94 | 3.4 | 0.0417 | — |
+    | 45 | 92,160 | 38.69 ± 28.60 | 52.8 | 0.643 | 1.14 | 5.4 | 0.1379 | — |
+    | 90 | 184,320 | 36.98 ± 23.41 | 69.3 | 0.670 | 0.92 | 5.5 | 0.1488 | — |
+    | 100 | 204,800 | 49.11 ± 34.93 | 80.0 | 0.677 | 1.02 | 6.7 | 0.0643 | — |
+    | 120 | 245,760 | 70.67 ± 80.36 | 88.5 | 0.538 | 1.04 | 6.5 | 0.0472 | — |
+    | 134 | 274,432 | 81.21 ± 63.69 | 107.5 | 0.558 | 0.96 | 7.5 | 0.0589 | Saved `ppo_donkey_best.pt` |
+    | 150 | 307,200 | 71.56 ± 50.37 | 92.0 | 0.620 | 1.14 | 8.2 | 0.1017 | Saved `ppo_donkey_final.pt` |
+
+    <!-- TODO(youtube): replace embed ID after uploading 03_late_training_update120.mp4 (or 02_mid_training_update45.mp4) -->
     <iframe width="560" height="315" src="https://www.youtube.com/embed/f5kQBD96aVg?si=_RiXFX5RnAk4ik_y" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 As you train, the associated data will be saved in 3 folders within the `output` directory: `~/workspace/src/simulator/output` in the container, which is `~/roboracer_ws/packages/simulator/output` on the lab machine, so it's kept after the container exits. Within each of the following folders, a new run folder is created corresponding to the time at which the run was started:
 
-- `models`: Contains periodic (`ppo_donkey_update<N>.pt`, controlled by `--save-model-freq`, default every 10 updates), interrupt (`ppo_donkey_interrupt.pt` on `Ctrl-C`), and final (`ppo_donkey_final.pt`) policy checkpoints.
-- `tensorboard`: Contains the training metrics.
-- `videos`: Contains the videos of the car following the lane.
+- `models`: Contains periodic (`ppo_donkey_update<N>.pt`, controlled by `--save-model-freq`, default every 10 updates), best rollout (`ppo_donkey_best.pt`, updated starting at update 5 by `total_laps * 1000.0 + mean_ret`), interrupt (`ppo_donkey_interrupt.pt` on `Ctrl-C`), and final (`ppo_donkey_final.pt`) policy checkpoints. With the default `compact` CNN (`160×120`), checkpoints are **`~6.8 MB`** (down from **`352 MB`** for the `legacy` `320×240` network) and store `arch`, `img_w`, `img_h`, `frame_stack`, and `max_speed` metadata so playback and resume auto-detect them.
+- `tensorboard`: Contains step-averaged training metrics, including `termination/stuck`, `termination/time_limit`, and `steer_smooth_penalty_mean`.
+- `videos`: Contains H.264 MP4 rollouts encoded via the bundled `imageio-ffmpeg` package (no system `ffmpeg` needed). When `--record-videos` is set, training saves `update_1.mp4` and then every `--record-video-freq` updates; playback saves up to `min(3, num_episodes)` episodes from environment 0.
 
 As the policy begins to train, launch tensorboard to view the training metrics, from a second `airfield package shell simulator`:
 
@@ -190,7 +211,7 @@ You'll also be able to view the videos of the car in tensorboard:
 
 After a period of time, you should start to see the car follow the lane and make it further along the race track.
 
-> Note: Training for more timesteps does not always monotonically improve performance — policies can peak and then degrade. Monitor both TensorBoard metrics and saved videos to decide when to stop and which checkpoint to evaluate.
+> Note: **Stochastic training vs. deterministic playback.** Training rollouts sample noisy actions (`Entropy ≈ 2.83`), so episode return during training does not always rank checkpoints identically to deterministic `--playback`. In reference run `2026-12-24_22-42-38`, `ppo_donkey_best.pt` (Update 134) had the highest stochastic rollout return (`81.21` vs. `71.56`) yet stalled (`stuck: 10`, `0/10` laps) during deterministic playback, while `ppo_donkey_final.pt` (Update 150) completed **20/20 laps across 10/10 episodes**. Always evaluate both `ppo_donkey_final.pt` and `ppo_donkey_best.pt` (plus nearby periodic checkpoints) in playback mode.
 
 !!! success "Lab Notebook: PPO Training & Diagnostics"
     1. Record your training machine hostname and exact training command.
@@ -204,40 +225,61 @@ If you are satisfied with the performance of the policy, press `Ctrl-C` to stop 
 ```bash
 cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
+  --env-name donkey-roboracingleague-track-v0 \
+  --img-w 160 \
+  --img-h 120 \
+  --num-envs 4 \
+  --num-steps 512 \
+  --update-epochs 4 \
+  --total-timesteps 307200 \
+  --learning-rate 3e-4 \
+  --anneal-lr \
+  --target-kl 0.03 \
+  --max-speed 2.0 \
+  --max-episode-steps 1500 \
   --random-spawn \
   --random-spawn-max-cte-offset 0.8 \
   --random-spawn-max-rotation-offset 10.0 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
+  --reward-done-penalty -5.0 \
+  --reward-steer-smooth-weight 0.05 \
   --visualize \
-  --env-name donkey-roboracingleague-track-v0 \
-  --model-path ./output/models/2025-12-03_15-56-49/ppo_donkey_update10.pt
+  --model-path ./output/models/2026-12-24_22-42-38/ppo_donkey_update120.pt
 ```
 
-When resuming, `ppo_pufferlib.py` restores the model weights, optimizer state, update counter, and global step, and reports SPS relative to the resumed session while writing new logs and checkpoints into a fresh timestamped run folder. Be sure to write down both the old run name (`2025-12-03_15-56-49`) and the new run name (`2025-12-04_10-03-27`) along with the training commands so someone else can reproduce your results.
+When resuming, `ppo_pufferlib.py` restores the model weights, optimizer state, update counter, global step, and saved architecture metadata (`arch`, `img_w`, `img_h`, `frame_stack`, `max_speed`), and reports SPS relative to the resumed session while writing new logs and checkpoints into a fresh timestamped run folder. Be sure to write down both the old run name (`2026-12-24_22-42-38`) and the new run name along with the training commands so someone else can reproduce your results.
 
 ```bash
 ============================================================
 Starting PPO training with PufferLib
 ============================================================
-Total timesteps: 2000000
-Num environments: 1
-Steps per rollout: 2048
+Total timesteps: 307200
+Num environments: 4
+Steps per rollout: 512
 Batch size: 2048
 Minibatch size: 64
 Device: cuda
-Tensorboard logs: ./output/tensorboard/2025-12-04_10-03-27
-Model checkpoints: ./output/models/2025-12-04_10-03-27
+Tensorboard logs: ./output/tensorboard/2026-12-24_22-42-38
+Model checkpoints: ./output/models/2026-12-24_22-42-38
 ============================================================
 ```
 
 #### Replaying a Pretrained Policy
 
-To give you an idea of how well your policy might perform, I trained a policy until around step 200 and the car was able to make a complete lap:
+With the updated compact GPU PPO pipeline (`2026-12-24_22-42-38`), `ppo_donkey_final.pt` (Update 150, `307,200` timesteps, `6.8 MB`) completes **2 full laps on every single deterministic playback episode** (`10/10` episodes, `20/20` total laps, `0.0%` collisions and off-track events, evaluated in run `2026-12-25_00-21-23`):
 
+<!-- TODO(youtube): replace embed ID after uploading 04_trained_2laps_playback_ep1.mp4 -->
 <iframe width="560" height="315" src="https://www.youtube.com/embed/WLiWNv4UDfk?si=TKhrlkonwEgEoC5K" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-If you would like to replay this trained policy, download the model weights ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) to the `~/roboracer_ws/packages/simulator/output/models/2025-12-03_15-56-49` folder on the lab machine (which you will need to create) and run the following command:
+| Checkpoint | Arch / Res | Size | Episodes w/ Laps | Total Laps | Lap Time (s) | CTE (m) | Speed (m/s) | Termination |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ppo_donkey_final.pt` (Update 150) | `compact` `160×120` | `6.8 MB` | **10/10** | **20/20** | **28.14 ± 0.06** (best `28.02`, worst `28.25`) | **0.409 ± 0.004** | **1.73 ± 0.00** | `time_limit: 10` |
+| `ppo_donkey_best.pt` (Update 134) | `compact` `160×120` | `6.8 MB` | 0/10 | 0/20 | — | 0.353 ± 0.013 | 0.86 ± 0.08 | `stuck: 10` |
+| Legacy `update_217.pt` | `legacy` `320×240` | `352 MB` | 1/10 | 2 | 28.71 ± 0.00 | 1.767 ± 0.774 | 1.67 ± 0.91 | — |
+
+> `ppo_donkey_final.pt` (Update 150) achieves `Mean Return: 2254.28 ± 7.03` across 10 episodes (`Length: 1501.0`, `0.0%` collisions, `0.0%` off-track, proximity best lap ~`26.68s`).
+
+<!-- TODO(release): add ppo_donkey_final_update150.pt release link -->
+You can also replay the earlier legacy checkpoint ([update_217.pt](https://github.com/ut-av/simulator/releases/download/v1.0.0/update_217.pt)) by placing it in `~/roboracer_ws/packages/simulator/output/models/2025-12-03_15-56-49` and running the command below. Because `ppo_pufferlib.py` auto-infers `arch`, `img_w`, `img_h`, `frame_stack`, and `max_speed` from saved checkpoints (including older legacy files), no extra architecture flags are needed:
 
 ```bash
 cd ~/workspace/src/simulator
@@ -248,7 +290,7 @@ uv run python src/algorithms/ppo_pufferlib.py \
   --model-path ./output/models/2025-12-03_15-56-49/update_217.pt
 ```
 
-You'll see a summary of the performance once all 10 playback episodes are complete.
+For reference, the legacy `update_217.pt` checkpoint produced the following 10-episode summary:
 
 ```bash
 ============================================================
@@ -281,18 +323,20 @@ Collision Statistics:
 
 ### 2. Testing the Policy
 
-Once the policy is trained, you can test it by running the following command, replace `2025-11-21_14-10-20` with the name of your run folder and ppo_donkey_final.pt with the model checkpoint you want to test:
+Once the policy is trained, you can test it by running the following command — replace `2026-12-24_22-42-38` with your run folder and `ppo_donkey_final.pt` with the checkpoint you want to evaluate (add `--record-videos` to save up to 3 MP4 playback episodes):
 
 ```bash
 cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
+  --max-speed 2.0 \
+  --max-episode-steps 1500 \
   --env-name donkey-roboracingleague-track-v0 \
-  --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
+  --model-path ./output/models/2026-12-24_22-42-38/ppo_donkey_final.pt
 ```
 
-> Note: Use `--env-name donkey-roboracingleague-track-v0` (matching training) to evaluate **in-distribution** performance.
+> Note: Use `--env-name donkey-roboracingleague-track-v0` (matching training) to evaluate **in-distribution** performance. Playback also prints a `Termination Reasons` breakdown (`time_limit`, `stuck`, `off_track`, `car_fully_crossed`).
 
 Next, test **out-of-distribution** generalization on an unseen track:
 
@@ -301,9 +345,14 @@ cd ~/workspace/src/simulator
 uv run python src/algorithms/ppo_pufferlib.py \
   --playback \
   --visualize \
+  --max-speed 2.0 \
+  --max-episode-steps 1500 \
+  --max-cte 5.0 \
   --env-name donkey-circuit-launch-track-v0 \
-  --model-path ./output/models/2025-11-21_14-10-20/ppo_donkey_final.pt
+  --model-path ./output/models/2026-12-24_22-42-38/ppo_donkey_final.pt
 ```
+
+> Note: On `donkey-circuit-launch-track-v0`, the car spawns ~`3.95 m` from the centerline — beyond the default `--max-cte 2.0` — so without `--max-cte 5.0` episodes terminate immediately after 2–3 steps (`car_fully_crossed`).
 
 !!! success "Lab Notebook: Baseline In-Distribution vs. Out-of-Distribution Evaluation"
     Record both playback commands, include screenshots from each track, and summarize your subjective and quantitative observations comparing in-distribution (`donkey-roboracingleague-track-v0`) vs. out-of-distribution (`donkey-circuit-launch-track-v0`) performance.
@@ -314,18 +363,50 @@ Many different techniques can be used to improve the policy. Here are a few exam
 
 #### Curriculum Learning
 
-Curriculum learning is a technique that gradually increases the difficulty of the task as the policy learns. We'll use this technique to gradually increase the speed of the car as the policy learns.
+Curriculum learning is a technique that gradually increases the difficulty of the task as the policy learns. We'll use this technique to gradually increase the speed of the car as the policy learns (note that `--max-speed` is ignored when `--curriculum-learning` is enabled).
 
 ```bash
 uv run python src/algorithms/ppo_pufferlib.py \
   --curriculum-learning \
   --curriculum-initial-speed 0.25 \
   --curriculum-target-speed 2.5 \
-  --num-envs 1 \
-  --total-timesteps 2000000 \
+  --img-w 160 \
+  --img-h 120 \
+  --num-envs 4 \
+  --num-steps 512 \
+  --update-epochs 4 \
+  --total-timesteps 307200 \
+  --anneal-lr \
+  --target-kl 0.03 \
   --visualize \
   --env-name donkey-roboracingleague-track-v0
 ```
+
+#### Camera Resolution, Rendering Quality & CNN Architecture
+
+The updated defaults are tuned for fast iteration on 4 GiB lab GPUs without sacrificing lane visibility:
+
+- `--img-w 160 --img-h 120`: Lower camera resolution cuts transfer, encoding, and CNN overhead (auto-inferred from checkpoints during playback/resume).
+- `--img-quality 80 --super-sampling 1 --anti-aliasing 1`: Reduces simulator JPEG and MSAA overhead compared to the older `q=100, SS=4, AA=4` settings.
+- `--cnn-arch compact` (default) vs. `legacy`: The `compact` encoder uses a 4-layer strided CNN with `AdaptiveAvgPool2d((3, 5))` feeding a `960`-dim spatial vector (`587,589` parameters at `--frame-stack 1`, `592,389` at `--frame-stack 3`, `~6.8 MB` checkpoints), compared to `30.75M` parameters (`352 MB`) for `legacy`. `legacy` remains available for backwards compatibility with older checkpoints.
+- Rollout observations are buffered in CPU `uint8` memory (`RolloutBuffer.obs`) and streamed to the GPU per minibatch, keeping VRAM usage low (`~2.1 / 4.0 GiB` with 4 envs).
+
+#### Batching, Learning-Rate Annealing & Stability
+
+- `--num-envs 4 --num-steps 512 --update-epochs 4 --num-minibatches 32`: Collects `2,048` transitions per update (`64`-sample minibatches) with fewer epochs per rollout to limit policy drift.
+- `--anneal-lr`: Linearly decays the learning rate from `--learning-rate` (`3e-4`) down to `5%` of its initial value across training.
+- `--target-kl 0.03`: Stops remaining PPO update epochs early if approximate KL divergence exceeds the threshold.
+- `--max-speed 2.0`: Caps fixed maximum vehicle speed in `m/s` (ignored when `--curriculum-learning` is enabled).
+- `--max-episode-steps 1500`: Truncates episodes after `N` steps (`termination_reason="time_limit"`; `0` = unlimited during training, defaults to `1500` during playback).
+
+#### Sim-to-Real Robustness
+
+Several flags help narrow the sim-to-real gap and can be combined with the default command:
+
+- `--reward-steer-smooth-weight 0.05`: Adds a quadratic penalty on step-to-step steering changes (enabled by default in `rl_ppo.yaml`; logged as `steer_smooth_penalty_mean`).
+- `--domain-rand`: Enables pure-PyTorch GPU visual domain randomization (applied consistently before action sampling and buffer storage).
+- `--frame-stack 3`: Stacks consecutive RGB frames along channels to give the policy temporal/velocity cues (default `1`).
+- `--action-delay-steps 1`: Delays executed commands by `N` control steps to emulate camera-to-actuation pipeline latency (default `0`).
 
 #### Varying the starting position
 

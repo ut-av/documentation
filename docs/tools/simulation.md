@@ -39,7 +39,9 @@ The simulator is a package of the `roboracer_ws` [airfield](airfield.md) project
     ~/roboracer_ws/scripts/vnc
     ```
 
-    > `download_sim.sh` downloads the simulator only the first time. `uv sync` installs PyTorch and the other Python dependencies into `.venv`, in the package folder, so they are kept after the container exits. The first sync takes a few minutes.
+    > `download_sim.sh` downloads the simulator only the first time. `uv sync` installs PyTorch and the other Python dependencies into `.venv`, in the package folder, so they are kept after the container exits. The first sync takes a few minutes. It also bundles `imageio-ffmpeg`, so MP4 video recording in `ppo_pufferlib.py` works without a system `ffmpeg` installation.
+    >
+    > Inside Apptainer/Docker containers with `/dev/nvidia0` or `/dev/dri/renderD128`, `src/utils/sim_starter.py` automatically launches Unity under VirtualGL (`vglrun -d egl`) for hardware-accelerated GPU rendering instead of software `llvmpipe`. Set `SIM_USE_VGL=0` (or `1`) to override this behavior.
 
 5. Download and install the [TurboVNC viewer](vnc.md) on your computer, and connect it to the machine's address followed by `:5909` (`localhost:5909` if you're sitting at it).
 
